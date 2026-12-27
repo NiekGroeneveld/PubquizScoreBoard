@@ -16,25 +16,28 @@ export function useControle(b, spel) {
   const vraag = useRef(null)
   useEffect(() => {
     if (!verbonden) return
-    let wacht
+    const wacht = new Set()
+    let laatste
     const controleer = () => {
       if (document.visibilityState === 'hidden') return
       const t = Date.now()
+      laatste = t
       spel.current.ping(t)
-      clearTimeout(wacht)
-      wacht = setTimeout(() => {
+      const klok = setTimeout(() => {
+        wacht.delete(klok)
         const q = spel.current.nu().quiz
-        // Another director's window may have asked again in the meantime.
-        if (q.ping !== t) return
-        setStil(Object.fromEntries(Object.keys(q.online || {}).filter((id) => q.pong?.[id] !== t).map((id) => [id, t])))
+        // Another director's window asks with its own clock; it can tell then.
+        if (q.ping !== laatste) return
+        setStil(Object.fromEntries(Object.keys(q.online || {}).filter((id) => !(q.pong?.[id] >= t)).map((id) => [id, t])))
       }, GEDULD)
+      wacht.add(klok)
     }
     vraag.current = controleer
     controleer()
     const elke = setInterval(controleer, PING)
     return () => {
       clearInterval(elke)
-      clearTimeout(wacht)
+      wacht.forEach(clearTimeout)
     }
   }, [verbonden, spel])
   return {
