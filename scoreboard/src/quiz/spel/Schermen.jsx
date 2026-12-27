@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { bewaarLokaal, leesLokaal } from '../opslag'
 import { magGeluid, maakWakker, speel, wekMetKlik } from './geluid'
+import { knoppen } from './knoppen'
 import { luister, roep } from './media'
 
 const KEUZE = 'boysquiz:tvscherm'
@@ -25,13 +26,15 @@ export function useToetsen(acties, { verder, terug, aan = true }) {
     const [v, t] = lijst.split('|').map((x) => x.split(','))
     let laatste = 0
     const toets = (e) => {
-      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || (e.shiftKey && e.key !== '+')) return
       if (e.target.closest?.('input, textarea, select, [contenteditable]')) return
       const heen = v.includes(e.key)
-      if (!heen && !t.includes(e.key)) return
+      const los = knoppen(acties.beeld(), acties).find((k) => k.toets === e.key.toUpperCase() || (k.toets === '+' && e.key === '='))
+      if (!heen && !t.includes(e.key) && !los) return
       e.preventDefault()
       if (performance.now() - laatste < 300) return
       laatste = performance.now()
+      if (los) return los.doe()
       const b = acties.beeld()
       if (!heen) acties.terug()
       else if (b.fase !== 'eind' && (!b.wacht || b.regie.kijk != null)) acties.verder()

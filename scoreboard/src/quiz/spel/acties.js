@@ -6,6 +6,9 @@ import { compleet, goedTekst, heeftFilm, invoerKey, kandidaten, maakBeeld, ordeP
 const nu = () => Date.now()
 const lijstVan = (rij) => (rij ? rij.split(',') : [])
 
+// Seconds to finish an answer, and what one tap adds.
+const TELLEN = 10
+
 export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
   const regieVan = (data) => ({ ...REGIE, ...data.quiz.regie })
   const beeld = (data = lees(), regie = regieVan(data)) => maakBeeld(quiz, data, alle, regie)
@@ -38,8 +41,8 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
         inzet: Boolean(ronde.inzet),
         van: vraag.van || null,
         eigen: vraag.opdracht ? 'opdracht' : vraag.tekening ? 'tekening' : null,
-        // C is on the card too, so there is nothing to type.
-        vasteC: Boolean(vraag.opdrachten?.[2]) || null,
+        // How many exercises are on the card. The next letter is their own.
+        kaart: vraag.opdrachten?.length || null,
         geheim: Boolean(vraag.geheim),
         onthuld: b.onthuld,
         goed: b.onthuld ? goedTekst(b, naam) : null,
@@ -171,6 +174,7 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
       const b = beeld(data)
       if (b.regie.kijk != null) return zet(data, {}, {})
       if (b.fase === 'dicht') return opTv(iedereen(b))
+      if (['open', 'stem'].includes(b.fase) && !b.telt && !b.allesBinnen) return acties.aftellen(TELLEN)
       if (b.fase === 'orde' && !b.orde.klaar) return acties.ordeGeef()
       if (b.lijst && !b.lijst.klaar) return b.lijst.toon ? acties.lijstGeef() : b.lijst.af && acties.lijstToon()
       if (b.fase === 'lees' && heeftFilm(b.vraag) && !b.regie.film) return acties.film()
@@ -204,6 +208,15 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
     slaOver() {
       const b = beeld()
       naar(quiz.loop.findIndex((x, i) => i > b.i && x.f === 'goed'))
+    },
+    // Closes the question without a countdown.
+    sluit() {
+      naar(beeld().i + 1)
+    },
+    langer() {
+      const data = lees()
+      const straks = nu() + data.verschil
+      zet(data, {}, { aftelTot: Math.max(straks, regieVan(data).aftelTot || 0) + TELLEN * 1000 })
     },
     aftellen(seconden) {
       const data = lees()

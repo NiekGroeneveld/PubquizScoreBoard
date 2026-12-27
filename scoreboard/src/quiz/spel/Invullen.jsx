@@ -220,14 +220,20 @@ function Rang({ vraag, v, zet }) {
   )
 }
 
-export const OPDRACHTEN = [['A', 'De eerste op je kaartje'], ['B', 'De tweede op je kaartje'], ['C', 'Zelf bedacht'], ['geen', 'Ik heb niets gedaan']]
-export function Wedden({ v, zet, metC, vasteC }) {
+const PLEK = ['eerste', 'tweede', 'derde']
+// What a player can choose, for a card with `kaart` exercises on it.
+export const opdrachtKeuzes = (kaart) => [
+  ...PLEK.slice(0, kaart).map((p, i) => [letter(i), `De ${p} op je kaartje`]),
+  [letter(kaart), 'Zelf bedacht, in overleg met de spelleider'],
+  ['geen', 'Ik heb niets gedaan'],
+]
+export function Wedden({ v, zet, kaart, metEigen }) {
   return (
     <div className="keuzes inz">
-      {OPDRACHTEN.filter(([k]) => k !== 'C' || metC).map(([k, tekst]) => (
+      {opdrachtKeuzes(kaart).filter(([k]) => k !== letter(kaart) || metEigen).map(([k, tekst]) => (
         <button key={k} type="button" className={v === k ? 'kies' : ''} aria-pressed={v === k} onClick={() => zet(k)}>
           <b>{k === 'geen' ? 'Geen' : k}</b>
-          {k === 'C' && vasteC ? 'De derde op je kaartje' : tekst}
+          {tekst}
         </button>
       ))}
     </div>

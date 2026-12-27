@@ -23,6 +23,10 @@ export const SOORTEN = ['wie', 'meer', 'keuze', 'wijs', 'tekst', 'teken', 'rang'
 export const FILM = /\.(mov|mp4|m4v|webm)$/i
 export const heeftFilm = (vraag) => Boolean(vraag?.media?.some((naam) => FILM.test(naam)))
 
+// Extra points for an exercise that nobody guessed. With everyone there, less
+// the director and the player, that makes 10.
+const ONGERADEN = 3
+
 // A song this high in someone's list is worth double, for finding that person.
 const DUBBEL = 3
 export const isDubbel = (vraag, id) => vraag.plek?.[id] <= DUBBEL
@@ -40,7 +44,7 @@ const regels = {
   tekst: (p) => `${p} punten voor het goede antwoord`,
   teken: (p) => `${p} ${p === 1 ? 'punt' : 'punten'} per stem op jouw tekening`,
   rang: (p) => `Goede plek: ${p} punten. Eén plek ernaast: ${half(p)}`,
-  opdracht: (p) => `Raad de rest en laat jezelf niet raden. ${p} punten per goede gok`,
+  opdracht: (p) => `Goed geraden: ${p} punten. Raadt niemand jou: ${SPELERS.length - 2 + ONGERADEN}`,
   schets: (p) => `${p} punten als je het raadt. Je tekening zelf: ${p}, ${half(p)} of 0`,
   video: (p) => `${p} punten voor het goede antwoord`,
   foto: (p) => `${p} punten voor het goede antwoord`,
@@ -275,14 +279,16 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
 
   // After closing, only the frozen answers count.
   const record = (key, id) => (q.gesloten?.[key] ? q.vast : q.antw)?.[key]?.[id]
-  // The exercise a player bets on: A or B of the card, or C, one they made up.
+  // The exercise a player did: one of the card, or the letter after those, for
+  // one they made up.
   const betVan = (v) => (v?.opdracht ? record(`${v.key}-bet`, v.van)?.v : null)
   const basis = st.q == null ? null : ronde.vragen[st.q]
   const ruweBet = betVan(basis)
-  const zelf = isBrief(ruweBet) ? leesBrief(ruweBet) : basis?.opdrachten?.[2] || ''
-  // C can also be on the card. "typt": C is chosen, but there is no text yet.
-  const bet = isBrief(ruweBet) || ruweBet === 'C' ? (zelf ? 'C' : 'typt') : ruweBet
-  const vraag = basis?.opdracht ? { ...basis, goed: { A: basis.opdrachten[0], B: basis.opdrachten[1], C: zelf }[bet] || '' } : basis
+  const zelf = isBrief(ruweBet) ? leesBrief(ruweBet) : ''
+  // "typt": their own one is chosen, but there is no text yet.
+  const eigen = basis?.opdracht ? letter(basis.opdrachten.length) : null
+  const bet = isBrief(ruweBet) || (eigen && ruweBet === eigen) ? (zelf ? eigen : 'typt') : ruweBet
+  const vraag = basis?.opdracht ? { ...basis, goed: (bet === eigen ? zelf : basis.opdrachten[LETTERS.indexOf(bet)]) || '' } : basis
   const raders = vraag?.van ? spelers.filter((id) => id !== vraag.van) : spelers
 
   const antwoord = (id) => vraag && record(vraag.key, id)?.v
@@ -292,11 +298,11 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
   const winnaar = vraag && q.winnaar?.[vraag.key]
   // The points the director gave for this question, 0 included. "A" is only
   // for the owner of an exercise: one point per player who did not guess it,
-  // and one extra if nobody did. It moves along with the other judgements.
+  // and three extra if nobody did. It moves along with the other judgements.
   const ruw = (id) => q.oordeel?.[vraag.key]?.[id]
   const eigenPunten = () => {
     const geraden = raders.filter((id) => ruw(id) >= ronde.punten).length
-    return geraden ? raders.length - geraden : raders.length + 1
+    return geraden ? raders.length - geraden : raders.length + ONGERADEN
   }
   const oordeel = (id) => vraag && (ruw(id) === 'A' ? eigenPunten() : ruw(id))
 
@@ -371,7 +377,12 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
     || (st.f === 'lees' && Boolean(vraag.opdracht) && !betKlaar)
     || (st.s === 'orde' && !orde.klaar && (orde.v || '').split(',').filter(Boolean).length < spelers.length)
 
+  // "Next" first lets people finish: it starts a countdown, unless everyone is in.
+  const invoer = st.f === 'open' || st.f === 'stem'
+  const allesBinnen = invoer && (st.f === 'stem' ? spelers : raders).every(heeft)
+
   return {
+    telt: invoer && Boolean(regie.aftelTot), allesBinnen,
     quiz, data, regie, i, st, teller: teller(), bet, ruweBet, betKlaar, raders, bezoekbaar,
     tekening: vraag?.tekening ? record(vraag.tekening, vraag.van)?.v : null,
     isA: (id) => Boolean(vraag) && ruw(id) === 'A',
