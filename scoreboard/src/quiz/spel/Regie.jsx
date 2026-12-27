@@ -8,6 +8,7 @@ import Invullen, { Gezicht, Inzetten, OPDRACHTEN, Stemmen } from './Invullen'
 import { useKlok } from './klok'
 import { Bestanden, MediaMelding } from './Media'
 import Muziek from './Muziek'
+import { TvKnoppen, useTv } from './Schermen'
 import Spelers, { Telefoons, useControle } from './Spelers'
 import Tv from './Tv'
 
@@ -569,7 +570,7 @@ function Punten({ b, acties, spel }) {
   )
 }
 
-function QuizTab({ b, acties, spel, links, onBestand }) {
+function QuizTab({ b, acties, spel, links, tv, onBestand }) {
   const [melding, setMelding] = useState('')
   const kies = useRef(null)
   const kopieer = (tekst, wat) =>
@@ -603,8 +604,8 @@ function QuizTab({ b, acties, spel, links, onBestand }) {
     <div className="r-quiz">
       {melding && <p className="r-meld" role="status">{melding}</p>}
       <h3>Schermen</h3>
+      <TvKnoppen tv={tv} />
       <div className="r-bar">
-        <button type="button" onClick={() => window.open(links.tv, `tv-${b.data.naam}`, 'popup,width=1280,height=720')}>Open de tv</button>
         <button type="button" onClick={() => kopieer(links.speler, 'De link voor spelers is')}>Kopieer de link voor spelers</button>
         <button type="button" onClick={() => kopieer(links.regie, 'De regielink is')}>Kopieer de regielink</button>
       </div>
@@ -614,7 +615,8 @@ function QuizTab({ b, acties, spel, links, onBestand }) {
         <ol>
           <li>Kabel: sluit de laptop aan met HDMI. AirPlay: kies de tv bij Schermsynchronisatie in het bedieningspaneel.</li>
           <li>Kies bij Systeeminstellingen, Beeldschermen voor de tv: gebruik als uitgebreid beeldscherm. Anders ziet iedereen dit scherm.</li>
-          <li>Tik op Open de tv, sleep dat venster naar de tv en druk op F of dubbelklik.</li>
+          <li>Tik in Chrome op Open de tv, sta Vensterbeheer toe en kies de tv. Tik daarna op Zet de tv op volledig scherm. In een andere browser sleep je het venster zelf naar de tv en druk je op F.</li>
+          <li>Wordt dit scherm zwart als de tv volledig scherm is? Zet bij Systeeminstellingen, Bureaublad en Dock aan: Beeldschermen hebben aparte Spaces.</li>
           <li>Sluit de oplader aan. Vallen de randen weg, zet de tv dan op volledig beeld of Just Scan.</li>
         </ol>
       </details>
@@ -668,6 +670,10 @@ const stapVan = (quiz, { i, antw }) => (antw ? quiz.loop.findLastIndex((st, j) =
 /* ---------- the whole screen ---------- */
 const TABS = [['antw', 'Antwoorden'], ['punten', 'Punten'], ['spelers', 'Spelers'], ['terug', 'Terugkijken'], ['quiz', 'Quiz']]
 const LIJF = { antw: Antwoorden, punten: Punten, spelers: Spelers, terug: Terugkijken, quiz: QuizTab }
+
+// A phone can direct too, but the TV hangs on a computer.
+const LAPTOP = matchMedia('(pointer: fine)').matches
+const spelId = (adres) => new URL(adres).searchParams.get('game')
 
 export default function Regie({ b: spelBeeld, acties, spel, offline, links, onBestand, onAnders }) {
   const [tab, setTab] = useState('antw')
@@ -723,9 +729,11 @@ export default function Regie({ b: spelBeeld, acties, spel, offline, links, onBe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fase, b.vraag?.key])
 
+  const tv = useTv(links.tv, `tv-${spelId(links.tv)}`)
   const Lijf = LIJF[tab]
   const extra = (
     <>
+      {LAPTOP && (tv.stand !== 'volledig' || tv.schermen) && <div className="r-tvknop"><TvKnoppen tv={tv} /></div>}
       <Telefoons b={b} onOpen={() => setTab('spelers')} />
       <Muziek b={b} stil={Boolean(terug)} />
     </>
@@ -764,7 +772,7 @@ export default function Regie({ b: spelBeeld, acties, spel, offline, links, onBe
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{t}</button>
           ))}
         </div>
-        <Lijf b={tab === 'antw' ? toon : b} acties={tab === 'antw' && terug ? terugActies : acties} spel={spel} links={links} onKijk={(i) => bekijk({ i, antw: false })} onBestand={laad} onAnders={onAnders} />
+        <Lijf b={tab === 'antw' ? toon : b} acties={tab === 'antw' && terug ? terugActies : acties} spel={spel} links={links} tv={tv} onKijk={(i) => bekijk({ i, antw: false })} onBestand={laad} onAnders={onAnders} />
       </section>
     </main>
   )

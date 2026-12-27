@@ -6,6 +6,7 @@ import { QUIZZEN } from '../quizzen'
 import { maakActies } from './acties'
 import { bewaarInhoud, leesBestand, leesGeheim, leesInhoud, maakGeheim, ontsleutel, versleutel } from './inhoud'
 import { maakBeeld, maakQuiz, REGIE } from './loop'
+import { useTvVenster, volledig as vulScherm } from './Schermen'
 import { sluitOp } from './slot'
 import { naamVan, Thema } from './Beeld'
 import Regie from './Regie'
@@ -77,12 +78,13 @@ function TvVenster({ b, acties, joinUrl, stijl }) {
   const klaar = useBeelden(stijl)
   const [stil, setStil] = useState(true)
   useWakker()
+  useTvVenster()
   // A presenter remote works on whichever window has the focus. Keys, not
   // buttons: the TV shows only slides.
   useEffect(() => {
     const volledig = () => {
-      const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()
-      p?.catch(() => {})
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+      else vulScherm()
     }
     let laatste = 0
     const toets = (e) => {
