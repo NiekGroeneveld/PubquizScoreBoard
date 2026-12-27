@@ -5,10 +5,13 @@ import { STIJLEN } from './stijlen'
 import { laadLetters } from './stijl'
 import Scherm from './Scherm'
 import Invoer from './Invoer'
+import Diashow from './Diashow'
 import './letters.css'
 import './quiz.css'
+import './diashow.css'
 
 // ?game=<id>              enter points (phone)
+// ?game=<id>&mode=quiz    the quiz itself, as slides for the TV
 // ?game=<id>&mode=scherm  score screen for the TV, press P to enter points there
 // ?game=<id>&mode=view    score screen, read only
 const params = new URLSearchParams(window.location.search)
@@ -55,7 +58,7 @@ function Quiz() {
   }, [])
 
   useEffect(() => {
-    if (mode !== 'scherm') return
+    if (mode !== 'scherm' && mode !== 'quiz') return
     const toets = (e) => {
       if (e.key.toLowerCase() === 'p' && e.target.tagName !== 'INPUT') setPaneel((p) => !p)
     }
@@ -84,6 +87,14 @@ function Quiz() {
   const stijl = STIJLEN[data.stijl] || STIJLEN.kerstnacht
   const offline = traag && !data.verbonden
   const invoer = <Invoer gameId={gameId} data={data} stijl={stijl} quiz={quiz} offline={offline} />
+  if (mode === 'quiz' && stijl.quiz) {
+    return (
+      <>
+        <Diashow gameId={gameId} data={data} stijl={stijl} offline={offline} onPunten={() => setPaneel((p) => !p)} />
+        {paneel && <aside className="paneel">{invoer}</aside>}
+      </>
+    )
+  }
   if (mode !== 'scherm' && mode !== 'view') return invoer
   return (
     <>

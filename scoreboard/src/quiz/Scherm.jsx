@@ -1,7 +1,6 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { SPELERS } from './spelers'
-
-const rustig = matchMedia('(prefers-reduced-motion: reduce)').matches
+import { rustig, useSchaal, useVuur, useWakker } from './podium'
 
 function Getal({ waarde }) {
   const [nu, setNu] = useState(waarde)
@@ -40,48 +39,22 @@ function laatstGetoond(gameId) {
   }
 }
 
-export default function Scherm({ gameId, data, stijl, naam, offline }) {
+// `begin`: the scores to start from when this device never showed any.
+export default function Scherm({ gameId, data, stijl, naam, offline, begin }) {
   const kerst = naam !== 'vuurwerknacht'
-  const [schaal, setSchaal] = useState(1)
+  const schaal = useSchaal()
   // Opens with the score it showed last, then moves to the current one, so
   // the room sees what changed since the previous round.
-  const [getoond, setGetoond] = useState(() => laatstGetoond(gameId) || data.scores)
+  const [getoond, setGetoond] = useState(() => laatstGetoond(gameId) || begin || data.scores)
   const [winst, setWinst] = useState({})
   const [klaar, setKlaar] = useState(rustig)
   const podium = useRef(null)
-  const vuur = useRef(null)
-
-  useLayoutEffect(() => {
-    const maat = () => setSchaal(Math.min(innerWidth / 1920, innerHeight / 1080))
-    maat()
-    addEventListener('resize', maat)
-    return () => removeEventListener('resize', maat)
-  }, [])
+  const vuur = useVuur(podium, stijl, stijl.sfeer)
+  useWakker()
 
   useEffect(() => {
-    const achter = stijl.Vuur(podium.current, 'achter')
-    vuur.current = stijl.Vuur(podium.current)
-    if (!rustig) achter.sfeer = stijl.sfeer
     const t = setTimeout(() => setKlaar(true), 3000)
-    return () => {
-      clearTimeout(t)
-      podium.current?.querySelectorAll('canvas').forEach((c) => c.remove())
-    }
-  }, [stijl])
-
-  // Keeps a laptop awake while the score is on the TV.
-  useEffect(() => {
-    let slot
-    const vraag = () => {
-      if (document.visibilityState !== 'visible') return
-      navigator.wakeLock?.request('screen').then((s) => (slot = s), () => {})
-    }
-    vraag()
-    document.addEventListener('visibilitychange', vraag)
-    return () => {
-      document.removeEventListener('visibilitychange', vraag)
-      slot?.release()
-    }
+    return () => clearTimeout(t)
   }, [])
 
   const spelers = useMemo(() => SPELERS.filter((s) => !data.nietMee[s.id]), [data.nietMee])
@@ -135,7 +108,7 @@ export default function Scherm({ gameId, data, stijl, naam, offline }) {
 
   return (
     <div className={`quiz ${kerst ? 'kerstnacht' : 'vuurwerknacht'}`}>
-      <div className="podium" ref={podium} style={{ transform: `translate(-50%,-50%) scale(${schaal})` }}>
+      <div className="podium" ref={podium} style={schaal}>
         <div className="decor" style={{ backgroundImage: `url(${stijl.decor})` }} />
         <div className="laag" />
         <h1 className="titel stand">Tussenstand</h1>

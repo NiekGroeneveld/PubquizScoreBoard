@@ -178,6 +178,9 @@ export default function Invoer({ gameId, data, stijl, quiz, offline }) {
             </label>
           ))}
         </div>
+        {stijl.quiz && (
+          <a className="knop" href={deel('quiz')} target="_blank" rel="noreferrer">Open de quiz voor op tv</a>
+        )}
         <a className="knop" href={deel('scherm')} target="_blank" rel="noreferrer">Open het scorescherm</a>
         <button
           className="knop licht"
