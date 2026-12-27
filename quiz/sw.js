@@ -1,0 +1,40 @@
+// Offline copy of the quiz page. vite.config.js fills in the two constants.
+const VERSION = "13a334808a"
+const FILES = ["./","../assets/quiz-CYGA9skz.js","../assets/opslag-Bn5wtWFe.js","../assets/quiz-Ch40rwkC.css","../assets/press-start-2p-Bysbw2JZ.woff2","../assets/holtwood-one-sc-DEZXiPni.woff2","../assets/alfa-slab-one-xZI0l6MJ.woff2","../assets/titan-one-Cm8t3323.woff2","../assets/anton-BN8C3kLj.woff2","../assets/chango-3WsSfY8m.woff2","../assets/cinzel-decorative-qV0VkFzj.woff2","../assets/kanit-B5COOEx-.woff2","../assets/tilt-neon-BG3SBqnV.woff2","../assets/familjen-grotesk-500-BeGxCfyd.woff2","../assets/playwrite-nl-BqvV0ES_.woff2","../assets/familjen-grotesk-De9bGeDv.woff2","../assets/bodoni-moda-B-zQbziw.woff2","../assets/bart-DDUB9d5T.webp","../assets/elise-BE3rIugD.webp","../assets/folker-CS439GGQ.webp","../assets/gordijn-CmUM64rP.webp","../assets/ivan-DFy5JgtJ.webp","../assets/jente-DRqHuyDw.webp","../assets/levi-DOrgID28.webp","../assets/mattias-DIBZGGX4.webp","../assets/niek-DnCZ0IyS.webp","../assets/thijs-Ck8Cq0a4.webp","../assets/bart-CT7vezfT.webp","../assets/elise-Bxy3LDVf.webp","../assets/folker-UvtcVSoH.webp","../assets/ivan-DVq2n8ad.webp","../assets/jente-DbE0jUlV.webp","../assets/levi-T-sYB8S0.webp","../assets/mattias-CloS5q2P.webp","../assets/niek-DCYpDFN0.webp","../assets/skyline-DJQ37sAs.webp","../assets/thijs-BGpwF_Iz.webp","../assets/vuurpijl-B2arZv_4.webp"]
+const CACHE = `boysquiz-${VERSION}`
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) => cache.addAll(FILES))
+      .then(() => self.skipWaiting())
+  )
+})
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(keys.filter((k) => k.startsWith('boysquiz-') && k !== CACHE).map((k) => caches.delete(k)))
+      )
+      .then(() => self.clients.claim())
+  )
+})
+
+self.addEventListener('fetch', (e) => {
+  const url = new URL(e.request.url)
+  if (e.request.method !== 'GET' || url.origin !== self.location.origin) return
+
+  // The page itself: newest version, or the copy when the network fails or hangs.
+  if (e.request.mode === 'navigate') {
+    const wait = new Promise((_, stop) => setTimeout(() => stop(new Error('slow network')), 4000))
+    e.respondWith(
+      Promise.race([fetch(e.request), wait]).catch(async () => (await caches.match('./')) || Response.error())
+    )
+    return
+  }
+  // Other files have a hash in their name, so a copy is never out of date.
+  e.respondWith(caches.match(e.request).then((copy) => copy || fetch(e.request)))
+})
