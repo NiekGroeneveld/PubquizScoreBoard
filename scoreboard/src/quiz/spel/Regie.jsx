@@ -2,7 +2,7 @@
 // points are given until the director does it here.
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { SPELERS } from '../spelers'
-import { goedTekst, half, heeftFilm, kandidaten, lees, letter, lijktGoed, ordePunten, WINNAAR } from './loop'
+import { FILM, goedTekst, half, heeftFilm, kandidaten, lees, letter, lijktGoed, ordePunten, WINNAAR } from './loop'
 import { Antwoord, Kop, Naam, naamVan, teken, Tekening, Thema } from './Beeld'
 import Invullen, { Gezicht, Inzetten, OPDRACHTEN, Stemmen } from './Invullen'
 import { useKlok } from './klok'
@@ -155,8 +155,8 @@ function Stuur({ b, acties }) {
           {over ? `Sluit over ${over}. Stop met tellen` : 'Nog 10 tellen'}
         </button>
       )}
-      {heeftFilm(b.vraag) && ((b.fase === 'lees' && b.regie.film > 0) || (b.fase === 'goed' && !b.vraag.antwoordfoto)) && (
-        <button type="button" className="r-klein" onClick={acties.film}>{b.fase === 'goed' ? 'Speel het hele filmpje' : 'Speel het nog een keer'}</button>
+      {heeftFilm(b.vraag) && ((b.fase === 'lees' && b.regie.film > 0) || (b.fase === 'goed' && (!b.vraag.antwoordfoto || FILM.test(b.vraag.antwoordfoto)))) && (
+        <button type="button" className="r-klein" onClick={acties.film}>{b.fase === 'goed' ? b.vraag.antwoordfoto ? 'Speel het nog een keer' : 'Speel het hele filmpje' : 'Speel het nog een keer'}</button>
       )}
       {b.fase === 'dicht' && (
         <>
@@ -200,7 +200,8 @@ function Meldingen({ b, acties, laat, offline }) {
 const voorInvoer = (vraag) => ({
   key: vraag.key,
   soort: vraag.soort,
-  opties: vraag.opties,
+  opties: vraag.opties || vraag.woorden,
+  balken: vraag.balken,
   slots: vraag.slots?.map((s) => s[0]),
   kandidaten: vraag.soort === 'rang' ? kandidaten(vraag) : undefined,
   aantal: Array.isArray(vraag.goed) ? vraag.goed.length : null,

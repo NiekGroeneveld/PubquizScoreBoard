@@ -59,6 +59,7 @@ export function controleer(inhoud) {
       }
       if (ronde.soort === 'meer') {
         eis(isTekst(v.lied), plek, 'geen nummer')
+        eis(v.hoes == null || /^https:\/\/[\w.-]+\.(spotifycdn\.com|scdn\.co)\//.test(v.hoes), plek, 'hoes is geen link naar een albumhoes van Spotify')
         eis(v.goed && Object.keys(v.goed).length, plek, 'niemand had dit nummer')
         for (const [id, n] of Object.entries(v.goed)) {
           speler(id, plek)
@@ -72,6 +73,7 @@ export function controleer(inhoud) {
         return
       }
       eis(isTekst(v.vraag), plek, 'geen vraag')
+      eis(v.uitleg == null || isTekst(v.uitleg), plek, 'uitleg is geen tekst')
       if (ronde.soort === 'video' || ronde.soort === 'foto') {
         const bestanden = v.bestanden || [v.bestand]
         eis(Array.isArray(bestanden) && bestanden.every(isTekst), plek, 'geen bestand')
@@ -96,8 +98,12 @@ export function controleer(inhoud) {
       }
       if (ronde.soort === 'rang') {
         eis(Array.isArray(v.volgorde) && v.volgorde.length > 2 && new Set(v.volgorde).size === v.volgorde.length, plek, 'geef een volgorde zonder dubbele namen')
-        for (const id of v.volgorde) speler(id, plek)
+        // People, or words. One wrong name between people is a mistake.
+        const mensen = v.volgorde.filter((id) => SPELERS.some((s) => s.id === id)).length
+        if (mensen) for (const id of v.volgorde) speler(id, plek)
+        else eis(v.volgorde.every(isTekst) && v.volgorde.length < 7, plek, 'geef 3 tot 6 woorden')
         eis(v.waarden == null || (Array.isArray(v.waarden) && v.waarden.length === v.volgorde.length), plek, 'geef bij elke plek een getal')
+        eis(!v.balken || v.waarden?.every((n, i) => n > 0 && (!i || n <= v.waarden[i - 1])), plek, 'voor balken zijn getallen van hoog naar laag nodig')
       }
       if (soortVan(ronde, v) === 'tekst') eis(isTekst(v.goed), plek, 'geen goed antwoord')
       if (soortVan(ronde, v) === 'keuze') {

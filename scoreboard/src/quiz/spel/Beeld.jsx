@@ -1,7 +1,7 @@
 // Small pictures every screen uses: names, faces, drawings and answers.
 import { createContext, useContext, useMemo } from 'react'
 import { SPELERS } from '../spelers'
-import { lees } from './loop'
+import { LETTERS, lees } from './loop'
 
 export const Thema = createContext(null)
 
@@ -64,10 +64,19 @@ export function Antwoord({ vraag, v }) {
     case 'wie':
       return a.map((id, i) => <Mini key={i} id={id} rand={Array.isArray(vraag.slots[i]) ? vraag.slots[i][0] : vraag.slots[i]} />)
     case 'rang':
+      if (vraag.woorden || vraag.opties) {
+        return (
+          <ol className="rangwoorden">
+            {a.map((x, i) => (
+              <li key={i}>{(vraag.woorden || vraag.opties)[LETTERS.indexOf(x)] || '?'}</li>
+            ))}
+          </ol>
+        )
+      }
       return (
         <span className="rangrij">
           {a.map((id, i) => (
-            <span key={id}>
+            <span key={i}>
               <Mini id={id} />
               <b>{i + 1}</b>
             </span>

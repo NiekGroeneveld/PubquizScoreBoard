@@ -7,15 +7,16 @@ import { bestandenVan, bewaarBestanden, isKlank, luister, mediaVan, muziekVan, p
 
 export const plekBal = (vraag, bestand) => (vraag.bal ? (bestand?.bal ?? (vraag.bal === true ? null : vraag.bal)) : null)
 
-function Film({ b, url, stil, rust, onVorm }) {
+function Film({ b, url, antwoord, stil, rust, onVorm }) {
   const el = useRef(null)
   // `stil`: the sound would give the answer away. It can name music to play
   // instead. `antwoord: 'opnieuw'` plays the same piece again at the answer.
-  const { stop } = b.vraag
-  const opnieuw = b.vraag.antwoord === 'opnieuw'
+  // A video of its own with the answer (`antwoord`) plays from start to end.
+  const stop = antwoord ? null : b.vraag.stop
+  const opnieuw = antwoord || b.vraag.antwoord === 'opnieuw'
   // `begin`: what comes before it gives the answer away. A little later than
   // asked, because the frame at that moment may have started before it.
-  const begin = b.vraag.begin ? b.vraag.begin + 0.04 : 0
+  const begin = b.vraag.begin && !antwoord ? b.vraag.begin + 0.04 : 0
   const [klaar, setKlaar] = useState(false)
   const { fase } = b
   const film = b.regie.film || 0
@@ -144,7 +145,7 @@ function Stuk({ b, naam, i, stil, rust }) {
         <Beeldje bestand={bestand} vorm={vorm} onMaat={setMaat}>
           {(meet) =>
             bestand.film ? (
-              <Film b={b} url={bestand.url} stil={stil} rust={rust} onVorm={meet} />
+              <Film b={b} url={bestand.url} antwoord={antwoord} stil={stil} rust={rust} onVorm={meet} />
             ) : (
               <img src={bestand.url} alt="" onLoad={(e) => meet(e.target.naturalWidth, e.target.naturalHeight)} />
             )

@@ -208,3 +208,16 @@
 .t-main.v-wie{z-index:8}[data-f=lees] .t-chat.lang .bel{max-width:810px;animation-delay:calc(.5s + var(--i)*400ms)}
 .t-chat .bel img.strook{display:block;width:690px;max-width:100%;height:auto;margin:.2em 0}[data-f=goed] .t-chat .bel img.strook{width:440px}
 [data-f=lees] .t-chat.lang{align-items:start}
+/* Ranking words, and a small line under a question. */
+.t-vraag small{display:block;margin-top:.5em;font-size:.55em;line-height:1.25;color:#ffe39a}.t-kort h2+p:not(.t-kk){flex:1 0 100%;color:#ffe39a}
+.t-vraag:has(~.t-balken){left:110px;right:110px;top:10px;height:200px;text-align:left;display:grid;align-content:center;transition:none}[data-f=goed] .t-vraag:has(~.t-balken){top:135px;height:86px;font-size:56px}
+.t-balken{position:absolute;left:110px;top:225px;width:1120px;height:620px;margin:0;padding:0;list-style:none;display:grid;grid-auto-rows:1fr;gap:12px}[data-f=goed] .t-balken{top:228px;width:1700px;height:506px;gap:8px}
+.t-balken li{position:relative;display:flex;align-items:center;min-height:0}.t-balken .nr{width:80px;flex:none;font-size:56px;line-height:1}.t-balken i{position:absolute;left:90px;top:0;bottom:0;width:calc((100% - 90px)*var(--lang)/100);border-radius:14px;background:linear-gradient(90deg,color-mix(in srgb,var(--accent,var(--goud)) 72%,#000),var(--accent,var(--goud)));box-shadow:0 0 0 3px rgba(255,255,255,.28),0 8px 20px rgba(0,0,0,.4);transform-origin:0 50%;animation:balk .7s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(.4s + var(--i)*110ms)}@keyframes balk{from{transform:scaleX(0)}}
+[data-f=goed] .t-balken i{width:calc((100% - 660px)*var(--lang)/100);animation:none}
+.t-balken strong{position:relative;z-index:2;margin-left:calc(26px + (100% - 660px)*var(--lang)/100 + 8px);display:flex;align-items:center;gap:18px;font-size:46px;line-height:1;white-space:nowrap;animation:hap .5s cubic-bezier(.2,1.35,.4,1) both;text-shadow:0 4px 14px rgba(0,0,0,.7)}.t-balken strong span{color:#ffe39a;font-size:42px}
+.t-los{position:absolute;right:90px;top:225px;width:470px;height:620px;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:18px}.t-los>span{display:flex;align-items:center;gap:12px;padding:12px 30px;border-radius:20px;background:var(--sneeuw);color:#1d0a0e;font-size:46px;font-weight:700;box-shadow:0 0 0 5px var(--accent,var(--goud))}.t-los:has(.mini){gap:14px}.t-los>span:has(.mini){padding:6px 14px;background:rgba(74,5,16,.85)}.t-los .mini{width:62px;height:62px;border-width:4px}
+.t-inh .rangwoorden{grid-template-columns:1fr 1fr;font-size:27px}.t-doek .rangwoorden{font-size:64px;gap:6px 70px;grid-template-columns:1fr 1fr}
+.t-los.emoji{gap:26px}.t-los.emoji>span{font-size:96px;line-height:1.1;padding:12px 26px}.t-balken em{font-style:normal}
+.t-balken li>.nr.nr.nr{font-family:inherit;font-style:normal;font-weight:800;background:none;color:#fff;-webkit-text-fill-color:#fff;filter:none;text-shadow:0 3px 12px #000}.t-balken .mini{width:56px;height:56px;border-width:4px}
+.t-hoes{position:absolute;left:100px;top:405px;width:400px;height:400px;object-fit:cover;border-radius:18px;box-shadow:0 0 0 5px var(--accent,var(--goud)),0 20px 50px rgba(0,0,0,.6);transition:width .6s,height .6s}[data-f=lees] .t-hoes{width:470px;height:470px}
+[data-f=goed] .t-hoes{width:322px;height:322px}

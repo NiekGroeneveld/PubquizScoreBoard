@@ -144,3 +144,20 @@ export function useStatus(namen) {
   }, [lijst])
   return stand
 }
+
+// Album covers come from Spotify's own server. All of them are fetched when the
+// quiz opens and kept in this browser, so they are there without internet too.
+const hoezen = new Map()
+export function haalHoezen(links) {
+  for (const link of links) {
+    if (hoezen.has(link)) continue
+    const beeld = new Image()
+    beeld.src = link
+    hoezen.set(link, beeld)
+    if ('caches' in window)
+      caches
+        .open('hoezen')
+        .then(async (kist) => (await kist.match(link)) || kist.put(link, await fetch(link, { mode: 'no-cors' })))
+        .catch(() => {})
+  }
+}

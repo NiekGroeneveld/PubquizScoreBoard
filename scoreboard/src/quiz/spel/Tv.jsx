@@ -2,10 +2,10 @@
 // director chose. Slides are 1920 x 1080 and scaled to the screen.
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { rustig, useSchaal, useVuur } from '../podium'
-import { goedeLetters, isDubbel, lees, letter, zoveelStemmen } from './loop'
+import { goedeLetters, isDubbel, kandidaten, lees, letter, zoveelStemmen } from './loop'
 import { Antwoord, Kop, Mini, lichtVan, Naam, naamVan, teken, Tekening, Thema } from './Beeld'
 import Media, { VraagMedia } from './Media'
-import { useBestand } from './media'
+import { haalHoezen, useBestand } from './media'
 import { useKlok } from './klok'
 import { qrSvg } from './qr'
 
@@ -289,13 +289,14 @@ function VraagWie({ b, vuur }) {
 }
 
 function VraagMeer({ b }) {
-  const { lied, artiest, goed, plek } = b.vraag
+  const { lied, artiest, goed, plek, hoes } = b.vraag
+  const [mis, setMis] = useState(null)
   const titel = usePassend(130, 60, [lied])
   return (
     <>
       <h1 className="titel t-lied" ref={titel}>{lied}</h1>
       <p className="t-artiest">{artiest}</p>
-      {!b.beeld && <Plaat naam="ronde-2" className="t-plaat" />}
+      {!b.beeld && (hoes && mis !== hoes ? <img className="t-hoes" src={hoes} alt="" onError={() => setMis(hoes)} /> : <Plaat naam="ronde-2" className="t-plaat" />)}
       <div className={`t-had ${goed.length > 4 ? 'veel' : ''}`}>
         {goed.map((id, i) => (
           <div key={id} style={{ '--i': i }}>
@@ -349,18 +350,49 @@ function VraagKeuze({ b }) {
 
 // Next to a picture there is less room, so there the text finds its own size.
 function Vraagtekst({ b }) {
-  const ref = usePassend(b.beeld ? 88 : b.vraag.opties ? 92 : 0, 34, [b.vraag.key, b.fase, b.beeld])
-  return <h2 className="t-vraag" ref={ref}>{b.vraag.vraag}</h2>
+  const ref = usePassend(b.beeld ? 88 : b.vraag.opties ? 92 : b.vraag.balken ? 76 : 0, 34, [b.vraag.key, b.fase, b.beeld])
+  return <h2 className="t-vraag" ref={ref}>
+      {b.vraag.vraag}
+      {b.vraag.uitleg && b.fase !== 'goed' && <small>{b.vraag.uitleg}</small>}
+    </h2>
 }
 
 // The places open from last to first.
 function VraagRang({ b, vuur }) {
-  const { vraag, volgorde, waarden } = b.vraag
+  const { volgorde, waarden, balken, woorden, ongeveer } = b.vraag
   const vanaf = volgorde.length - (b.fase === 'goed' ? b.regie.onth : 0)
   const winnaar = vanaf <= 0
   useEffect(() => {
     if (winnaar && !rustig) vuur.current?.knal(170, 330, '#F2C14E', 180, 7)
   }, [winnaar, vuur])
+  const getal = (i) => waarden && <span>{ongeveer ? 'ongeveer ' : ''}{typeof waarden[i] === 'number' ? waarden[i].toLocaleString('nl-NL') : waarden[i]}</span>
+  if (balken) {
+    // Everything to place stands next to the bars, in an order that says nothing.
+    return (
+      <>
+        <Vraagtekst b={b} />
+        <ol className="t-balken">
+          {volgorde.map((x, i) => (
+            <li key={x} className={i >= vanaf ? 'op' : ''} style={{ '--lang': balken[i], '--i': i }}>
+              <b className="nr">{i + 1}</b>
+              <i />
+              {i >= vanaf && (
+                <strong>
+                  {woorden ? <em>{x}</em> : <><Mini id={x} /><Naam id={x} breed={170} hoog={56} /></>}
+                  {getal(i)}
+                </strong>
+              )}
+            </li>
+          ))}
+        </ol>
+        {b.fase !== 'goed' && (
+          <div className={`t-los ${woorden && woorden.every((x) => /^\p{Extended_Pictographic}/u.test(x)) ? 'emoji' : ''}`}>
+            {woorden ? woorden.map((x) => <span key={x}>{x}</span>) : kandidaten(b.vraag).map((id) => <span key={id}><Mini id={id} /><Naam id={id} breed={190} hoog={60} /></span>)}
+          </div>
+        )}
+      </>
+    )
+  }
   return (
     <>
       <Vraagtekst b={b} />
@@ -372,7 +404,7 @@ function VraagRang({ b, vuur }) {
               <div className="t-op">
                 <Kop id={id} maat={132} />
                 <Naam id={id} breed={190} hoog={72} />
-                {waarden && <span>{typeof waarden[i] === 'number' ? waarden[i].toLocaleString('nl-NL') : waarden[i]}</span>}
+                {getal(i)}
               </div>
             )}
           </div>
@@ -511,6 +543,14 @@ function Kort({ b, boven }) {
     inhoud = (
       <>
         <h2>{v.vraag}</h2>
+        {v.uitleg && <p>{v.uitleg}</p>}
+        {v.woorden && (
+          <p className="t-kk">
+            {v.woorden.map((woord) => (
+              <span key={woord}>{woord}</span>
+            ))}
+          </p>
+        )}
         {v.opties && !(v.media?.length > 1) && (
           <p className="t-kk">
             {v.opties.map((o, i) => (
@@ -818,6 +858,8 @@ export default function Tv({ b, joinUrl, klein }) {
   const vak = useRef(null)
   const schaal = useSchaal(vak)
   const key = dia(b)
+  const { rondes } = b.quiz
+  useEffect(() => haalHoezen(rondes.flatMap((r) => r.vragen.map((v) => v.hoes)).filter(Boolean)), [rondes])
   // The slide that is leaving stays as it was until the transition is over.
   const [oud, setOud] = useState(null)
   const vorig = useRef({ key, b })

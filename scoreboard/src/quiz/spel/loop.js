@@ -12,7 +12,7 @@ export const PAPIER = [
   ['ivoor', 'Wit'],
   ['blauw', 'Blauw'],
 ]
-const LETTERS = 'ABCDEFGHIJKLMNOP'
+export const LETTERS = 'ABCDEFGHIJKLMNOP'
 export const letter = (i) => LETTERS[i]
 
 // Kinds of rounds. A question in them has a kind of its own (vraag.soort),
@@ -89,7 +89,18 @@ function maakVraag(ronde, vraag, r, v, naam) {
     q.goed = Object.keys(vraag.goed).sort((a, b) => vraag.goed[a] - vraag.goed[b])
     q.vraag ||= 'Wie hadden dit nummer?'
   }
-  if (q.soort === 'rang') q.goed = vraag.volgorde
+  if (q.soort === 'rang') {
+    q.goed = vraag.volgorde
+    // Words instead of people: shown in a mixed order, each with a letter,
+    // because an answer cannot hold a comma.
+    if (!q.goed.every(isSpeler)) {
+      q.woorden = hussel(vraag.volgorde, q.key)
+      q.goed = vraag.volgorde.map((x) => letter(q.woorden.indexOf(x)))
+    }
+    // The amounts as bars, to put the names or words on. Only how long they are
+    // goes to the phones, and a short one stays long enough to see.
+    if (vraag.balken || q.woorden) q.balken = vraag.volgorde.map((_, i) => (vraag.balken ? Math.max(6, Math.round((vraag.waarden[i] / vraag.waarden[0]) * 100)) : 100))
+  }
   if (q.soort === 'lijst') q.regels = vraag.lijst.map((x) => (typeof x === 'string' ? { naam: x } : x))
   // Questions about one player (van). That player does not guess.
   if (q.soort === 'opdracht') Object.assign(q, { soort: 'tekst', opdracht: true, van: q.speler, vraag: `Wat was de opdracht van ${naam(q.speler)}?` })
@@ -168,7 +179,7 @@ export function compleet(vraag, v) {
   const a = lees(vraag.soort, v)
   if (!a) return false
   if (vraag.soort === 'wie') return a.filter(Boolean).length === (vraag.slots?.length || vraag.aantal)
-  if (vraag.soort === 'meer' || vraag.soort === 'rang') return a.length === (vraag.goed?.length || vraag.aantal)
+  if (vraag.soort === 'meer' || vraag.soort === 'rang') return a.filter(Boolean).length === (vraag.goed?.length || vraag.aantal)
   if (vraag.soort === 'keuze') return a.split(',').length === (vraag.goed ? goedeLetters(vraag).length : vraag.aantal || 1)
   if (vraag.soort === 'teken') return a.length > 0
   return true
@@ -249,7 +260,7 @@ export const invoerKey = (st, vraag) =>
   !vraag ? null : st.s === 'inzet' ? `${vraag.key}-inzet` : st.f === 'stem' ? `${vraag.key}-stem` : st.f === 'lees' && vraag.opdracht ? `${vraag.key}-bet` : vraag.key
 
 // A ranking can leave people out.
-export const kandidaten = (vraag) => SPELERS.map((s) => s.id).filter((id) => vraag.goed.includes(id))
+export const kandidaten = (vraag) => (vraag.woorden ? vraag.woorden.map((_, i) => letter(i)) : SPELERS.map((s) => s.id).filter((id) => vraag.goed.includes(id)))
 
 // How many times "next" it takes to show the whole right answer.
 export const stappen = (vraag) => (vraag.soort === 'wie' || vraag.soort === 'rang' ? vraag.goed.length : 1)
@@ -317,6 +328,7 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
     if (vraag.soort === 'meer') return samen(a)
     if (vraag.soort === 'rang') {
       return a.reduce((som, x, n) => {
+        if (!x) return som
         const naast = Math.abs(n - vraag.goed.indexOf(x))
         return som + (naast > 1 ? 0 : naast ? half(ronde.punten) : ronde.punten)
       }, 0)
@@ -382,7 +394,7 @@ export function goedTekst(b, naam) {
     case 'wie':
       return vraag.goed.length > 1 ? vraag.goed.map((g, i) => `${vraag.slots[i][1]} is ${naam(g)}`).join(', ') : naam(vraag.goed[0])
     case 'rang':
-      return vraag.goed.map((id, i) => `${i + 1} ${naam(id)}`).join(', ')
+      return vraag.goed.map((id, i) => `${i + 1} ${vraag.woorden ? vraag.volgorde[i] : naam(id)}`).join(', ')
     case 'meer':
       return vraag.goed.map((id) => naam(id) + (isDubbel(vraag, id) ? ' (dubbel)' : '')).join(', ')
     case 'keuze':

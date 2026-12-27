@@ -28,7 +28,9 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
         invoer: invoerKey(st, vraag),
         soort: vraag.soort,
         vraag: vraag.vraag,
-        opties: vraag.opties || null,
+        opties: vraag.opties || vraag.woorden || null,
+        uitleg: vraag.uitleg || null,
+        balken: vraag.balken || null,
         slots: vraag.slots ? vraag.slots.map((s) => s[0]) : null,
         // Who can be tapped in a ranking, in the fixed order.
         kandidaten: vraag.soort === 'rang' ? kandidaten(vraag) : null,
