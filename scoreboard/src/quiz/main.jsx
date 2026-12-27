@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Component, useEffect, useRef, useState } from 'react'
 import ReactDOM from 'react-dom/client'
 import { openQuiz, maakQuiz, laatsteQuiz } from './opslag'
 import { STIJLEN } from './stijlen'
@@ -43,6 +43,31 @@ function Start() {
       <a href="../">Naar het gewone scorebord</a>
     </main>
   )
+}
+
+// If a screen breaks during the evening it opens again by itself. Everything is
+// stored, so it comes back where it was.
+class Vangnet extends Component {
+  state = { fout: false }
+  static getDerivedStateFromError() {
+    return { fout: true }
+  }
+  componentDidCatch(err) {
+    console.error(err)
+    const vorige = Number(sessionStorage.getItem('boysquiz:herstart')) || 0
+    if (Date.now() - vorige < 15000) return
+    sessionStorage.setItem('boysquiz:herstart', Date.now())
+    window.location.reload()
+  }
+  render() {
+    if (!this.state.fout) return this.props.children
+    return (
+      <main className="start">
+        <h1>Er ging iets mis</h1>
+        <button type="button" className="knop" onClick={() => window.location.reload()}>Open opnieuw</button>
+      </main>
+    )
+  }
 }
 
 function Quiz() {
@@ -114,5 +139,5 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 }
 
 laadLetters().then(() => {
-  ReactDOM.createRoot(document.getElementById('root')).render(gameId ? <Quiz /> : <Start />)
+  ReactDOM.createRoot(document.getElementById('root')).render(<Vangnet>{gameId ? <Quiz /> : <Start />}</Vangnet>)
 })

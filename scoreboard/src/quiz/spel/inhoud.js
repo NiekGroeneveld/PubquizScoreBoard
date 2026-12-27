@@ -64,6 +64,18 @@ export function controleer(inhoud) {
         return
       }
       eis(isTekst(v.vraag), plek, 'geen vraag')
+      if (ronde.soort === 'video' || ronde.soort === 'foto') {
+        const bestanden = v.bestanden || [v.bestand]
+        eis(Array.isArray(bestanden) && bestanden.every(isTekst), plek, 'geen bestand')
+        eis(v.stop == null || v.stop > 0, plek, 'stop is geen aantal seconden')
+        const deel = (n) => Number.isFinite(n) && n >= 0 && n <= 1
+        eis(v.bal == null || typeof v.bal === 'boolean' || (deel(v.bal.x) && deel(v.bal.y) && deel(v.bal.r)), plek, 'geef bij bal x, y en r tussen 0 en 1')
+        eis(v.zoom == null || (typeof v.zoom === 'object' && (v.zoom.maal == null || (deel(v.zoom.x) && deel(v.zoom.y) && v.zoom.maal > 1))), plek, 'geef bij zoom x en y tussen 0 en 1, en maal')
+        eis(v.antwoordfoto == null || isTekst(v.antwoordfoto), plek, 'antwoordfoto is geen bestandsnaam')
+        const opties = v.opties || (v.bestanden && bestanden)
+        eis(opties ? opties.some((_, n) => letter(n) === v.goed) : [v.goed].flat().every(isTekst), plek, 'geen goed antwoord')
+        return
+      }
       if (ronde.soort === 'rang') {
         eis(Array.isArray(v.volgorde) && v.volgorde.length > 2 && new Set(v.volgorde).size === v.volgorde.length, plek, 'geef een volgorde zonder dubbele namen')
         for (const id of v.volgorde) speler(id, plek)

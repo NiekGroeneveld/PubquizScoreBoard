@@ -4,6 +4,7 @@ import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { rustig, useSchaal, useVuur } from '../podium'
 import { zoveelStemmen, letter, lees } from './loop'
 import { Antwoord, Kop, lichtVan, Naam, naamVan, teken, Tekening, Thema } from './Beeld'
+import Media, { VraagMedia } from './Media'
 import { useKlok } from './klok'
 import { qrSvg } from './qr'
 
@@ -405,8 +406,8 @@ function TekstGoed({ goed, toon }) {
   return <div className="t-goed titel" ref={ref}>{toon && goed}</div>
 }
 
-function Vraag({ b, vuur }) {
-  const { soort } = b.vraag
+function Vraag({ b, vuur, stil, rust }) {
+  const soort = b.vraag.media ? 'media' : b.vraag.soort
   const donker = soort === 'wie' || soort === 'meer'
   return (
     <>
@@ -415,12 +416,13 @@ function Vraag({ b, vuur }) {
       <Kopje b={b} />
       {soort === 'meer' && <div className="aantal t-aantal">{b.vraag.goed.length}</div>}
       <div className={`t-main v-${soort}`}>
+        {soort === 'media' && <VraagMedia b={b} stil={stil} rust={rust} />}
         {soort === 'wie' && <VraagWie b={b} vuur={vuur} />}
         {soort === 'meer' && <VraagMeer b={b} />}
         {soort === 'keuze' && <VraagKeuze b={b} />}
         {soort === 'rang' && <VraagRang b={b} vuur={vuur} />}
         {b.vraag.van && <VraagVan b={b} />}
-        {!donker && !b.vraag.van && soort !== 'keuze' && soort !== 'rang' && (
+        {!donker && !b.vraag.van && soort !== 'keuze' && soort !== 'rang' && soort !== 'media' && (
           <>
             <h2 className="t-vraag">{b.vraag.vraag}</h2>
             <Uitslag b={b} vuur={vuur} />
@@ -441,7 +443,7 @@ function Kort({ b, boven }) {
     inhoud = v.berichten.map(([wie, tekst], i) => (
       <span key={i} className={`t-bel bel-${v.slots[v.goed.indexOf(wie)][0]}`}>{tekst}</span>
     ))
-  } else if (v.soort === 'meer') {
+  } else if (v.soort === 'meer' && !v.media) {
     inhoud = (
       <>
         <h2>{v.lied}, {v.artiest}</h2>
@@ -452,7 +454,7 @@ function Kort({ b, boven }) {
     inhoud = (
       <>
         <h2>{v.vraag}</h2>
-        {v.opties && (
+        {v.opties && !(v.media?.length > 1) && (
           <p className="t-kk">
             {v.opties.map((o, i) => (
               <span key={i}><b>{letter(i)}</b> {o}</span>
@@ -465,7 +467,7 @@ function Kort({ b, boven }) {
   return <div className={`t-kort ${boven ? 't-boven' : ''}`} ref={ref}>{inhoud}</div>
 }
 
-function Wacht({ b }) {
+function Wacht({ b, stil, rust }) {
   const over = useKlok(b.fase === 'open' ? b.regie.aftelTot : null, b.data.verschil)
   const n = b.raders.filter(b.heeft).length
   const m = b.raders.length
@@ -480,7 +482,8 @@ function Wacht({ b }) {
           <Tekening lijnen={lees('teken', b.tekening)} />
         </div>
       )}
-      <div className={`t-teller ${b.vraag.tekening ? 't-naast' : ''}`}>
+      {b.vraag.media && <Media b={b} stil={stil} rust={rust} />}
+      <div className={`t-teller ${b.vraag.tekening || b.vraag.media ? 't-naast' : ''}`}>
         <b className="nr">{n} van {m}</b>
         <p>
           {dicht ? 'De antwoorden zijn gesloten' : n === m ? 'Iedereen is klaar' : b.vraag.soort === 'teken' ? 'tekeningen zijn binnen' : 'antwoorden zijn binnen'}
@@ -675,7 +678,7 @@ const dia = (b) => {
   return [groep, st.r ?? '', st.q ?? ''].join('-')
 }
 
-function Dia({ b, schaal, className, joinUrl }) {
+function Dia({ b, schaal, className, joinUrl, klein }) {
   const { stijl } = useContext(Thema)
   const podium = useRef(null)
   const goud = !b.ronde || !b.ronde.decor || b.ronde.decor === 'gordijn' || ['stand', 'eind', 'inzet', 'orde'].includes(b.st.s)
@@ -683,7 +686,7 @@ function Dia({ b, schaal, className, joinUrl }) {
   const Soort = DIAS[b.fase]
   return (
     <div className={`podium s-${b.st.s} ${className}`} ref={podium} style={schaal} data-f={b.fase}>
-      <Soort b={b} vuur={vuur} joinUrl={joinUrl} />
+      <Soort b={b} vuur={vuur} joinUrl={joinUrl} stil={klein} rust={className === 'oud'} />
     </div>
   )
 }
@@ -712,8 +715,8 @@ export default function Tv({ b, joinUrl, klein }) {
   }, [oud])
   return (
     <div className={`quiz kerstnacht t-show ${richting} ${klein ? 'klein' : ''} ${b.regie.kalm ? 'rustig' : ''}`} ref={vak} aria-hidden={klein}>
-      {oud && oud.key !== key && <Dia key={oud.key} b={oud.b} schaal={schaal} className="oud" joinUrl={joinUrl} />}
-      <Dia key={key} b={b} schaal={schaal} className={richting ? 'in' : ''} joinUrl={joinUrl} />
+      {oud && oud.key !== key && <Dia key={oud.key} b={oud.b} schaal={schaal} className="oud" joinUrl={joinUrl} klein={klein} />}
+      <Dia key={key} b={b} schaal={schaal} className={richting ? 'in' : ''} joinUrl={joinUrl} klein={klein} />
     </div>
   )
 }

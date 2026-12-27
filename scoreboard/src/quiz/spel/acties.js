@@ -1,7 +1,7 @@
 // Everything the director can do. Each action returns the changes to store as
 // one update, so a step and its consequences always arrive together.
 import { pasToe, telPunten } from '../opslag'
-import { compleet, goedTekst, invoerKey, maakBeeld, ordePunten, REGIE } from './loop'
+import { compleet, goedTekst, heeftFilm, invoerKey, maakBeeld, ordePunten, REGIE } from './loop'
 
 const nu = () => Date.now()
 const lijstVan = (rij) => (rij ? rij.split(',') : [])
@@ -102,7 +102,7 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
     }
     // Back to the answers, or on to the vote: everything is on the TV.
     const tv = doel.f === 'antw' || doel.f === 'stem' ? iedereen(b) : null
-    const verandering = { i: j, onth: doel.f === 'goed' ? 1 : 0, groot: null, tv, aftelTot: null, ...extra }
+    const verandering = { i: j, onth: doel.f === 'goed' ? 1 : 0, groot: null, tv, film: 0, aftelTot: null, ...extra }
     if (doel.f === 'lees') verandering.namen = vraagVan(doel).soort !== 'teken'
     zet(data, wijziging, verandering)
   }
@@ -119,7 +119,7 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
   // Looking back at step i: the same question with everything shown, while the
   // game stays where it is. Points can still change, nothing else.
   const terugRegie = (data, i) => {
-    const regie = { ...regieVan(data), i, onth: 99, groot: null, aftelTot: null, namen: true }
+    const regie = { ...regieVan(data), i, onth: 99, groot: null, film: 0, aftelTot: null, namen: true }
     return { ...regie, tv: iedereen(beeld(data, regie)) }
   }
 
@@ -164,6 +164,7 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
       const b = beeld(data)
       if (b.regie.kijk != null) return zet(data, {}, {})
       if (b.fase === 'dicht') return opTv(iedereen(b))
+      if (b.fase === 'lees' && heeftFilm(b.vraag) && !b.regie.film) return acties.film()
       if (b.fase === 'goed' && !b.onthuld) return zet(data, {}, { onth: b.regie.onth + 1 })
       if (b.fase === 'antw' && b.vraag.soort === 'teken' && b.winnaar) return naar(b.i + 2)
       let j = b.i + 1
@@ -183,6 +184,11 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
       let j = b.i - 1
       while (!b.bezoekbaar(j)) j--
       return naar(j)
+    },
+    // Plays the video on the TV, again if it already did.
+    film() {
+      const data = lees()
+      zet(data, {}, { film: (regieVan(data).film || 0) + 1 })
     },
     spring: naar,
     // Straight to the right answer, without showing everybody's answers.

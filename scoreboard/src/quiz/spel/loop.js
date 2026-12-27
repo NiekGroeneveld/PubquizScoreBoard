@@ -3,6 +3,7 @@
 // `inhoud` is one quiz: rounds with questions. The evening is one flat list of
 // steps (the loop), and the director's position is an index in it. The TV and
 // the director derive everything from inhoud + the stored game data.
+import { SPELERS } from '../spelers'
 
 export const PAPIER = [
   ['rood', 'Rood'],
@@ -14,8 +15,13 @@ export const letter = (i) => LETTERS[i]
 
 // Kinds of rounds. A question in them has a kind of its own (vraag.soort),
 // which decides how people answer it: "opdracht" and "schets" are typed.
-export const SOORTEN = ['wie', 'meer', 'keuze', 'wijs', 'tekst', 'teken', 'rang', 'opdracht', 'schets', 'orde']
+export const SOORTEN = ['wie', 'meer', 'keuze', 'wijs', 'tekst', 'teken', 'rang', 'opdracht', 'schets', 'orde', 'video', 'foto']
 
+// Videos and photos stay on the director's computer; a quiz has only names.
+export const FILM = /\.(mov|mp4|m4v|webm)$/i
+export const heeftFilm = (vraag) => Boolean(vraag?.media?.some((naam) => FILM.test(naam)))
+
+const isSpeler = (id) => SPELERS.some((s) => s.id === id)
 export const half = (n) => Math.round(n / 2)
 
 const regels = {
@@ -28,6 +34,8 @@ const regels = {
   rang: (p) => `Goede plek: ${p} punten. Eén plek ernaast: ${half(p)}`,
   opdracht: (p) => `Raad de rest en laat jezelf niet raden. ${p} punten per goede gok`,
   schets: (p) => `${p} punten als je het raadt. Je tekening zelf: ${p}, ${half(p)} of 0`,
+  video: (p) => `${p} punten voor het goede antwoord`,
+  foto: (p) => `${p} punten voor het goede antwoord`,
   orde: () => 'De beste krijgt de meeste punten, elke plek lager 2 minder',
 }
 // The same small scale in every round: 2 is right, 1 almost, 0 wrong.
@@ -41,6 +49,15 @@ const lijst = (woorden) =>
 // Fills in everything a question can leave out.
 function maakVraag(ronde, vraag, r, v, naam) {
   const q = { ...vraag, soort: ronde.soort, key: `r${r}v${v}`, nummer: v + 1 }
+  // How people answer a question with a video or photo follows from the answer.
+  if (q.soort === 'video' || q.soort === 'foto') {
+    q.media = vraag.bestanden || [vraag.bestand]
+    if (vraag.bestanden) q.opties ||= vraag.bestanden.map((_, i) => `Foto ${letter(i)}`)
+    const wie = [vraag.goed].flat()
+    q.soort = q.opties ? 'keuze' : wie.every(isSpeler) ? 'meer' : 'tekst'
+    if (q.soort === 'meer') q.goed = wie
+    return q
+  }
   if (q.soort === 'wie') {
     q.goed = [...new Set(vraag.berichten.map(([wie]) => wie))]
     q.slots = PAPIER.slice(0, q.goed.length)

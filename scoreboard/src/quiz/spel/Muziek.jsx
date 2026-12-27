@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { bewaarLokaal, leesLokaal } from '../opslag'
 import { useKlok } from './klok'
+import { heeftFilm } from './loop'
 import { klankVoor, maakWakker, moment, speel } from './geluid'
 
 // Spotify's "Christmas Hits". A quiz file can name another one with "muziek".
@@ -155,7 +156,7 @@ export default function Muziek({ b, stil }) {
       )}
       {kerstOoit && (
         <div className={`m-vak ${lied ? 'weg' : ''}`}>
-          <Speler adres={b.quiz.muziek || KERST} aan={keuze.kerst && !liedAan} onStand={stand} online={verbonden} />
+          <Speler adres={b.quiz.muziek || KERST} aan={keuze.kerst && !liedAan && !(b.st.s === 'vraag' && heeftFilm(b.vraag))} onStand={stand} online={verbonden} />
         </div>
       )}
       {fragment && (liedAan || keuze.kerst) && (

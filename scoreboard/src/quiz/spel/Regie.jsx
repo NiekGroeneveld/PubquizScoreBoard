@@ -2,10 +2,11 @@
 // points are given until the director does it here.
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { SPELERS } from '../spelers'
-import { goedTekst, half, lees, letter, lijktGoed, ordePunten, WINNAAR } from './loop'
+import { goedTekst, half, heeftFilm, lees, letter, lijktGoed, ordePunten, WINNAAR } from './loop'
 import { Antwoord, Kop, Naam, naamVan, teken, Tekening, Thema } from './Beeld'
 import Invullen, { Gezicht, Inzetten, OPDRACHTEN, Stemmen } from './Invullen'
 import { useKlok } from './klok'
+import { Bestanden, MediaMelding } from './Media'
 import Muziek from './Muziek'
 import Spelers, { Telefoons, useControle } from './Spelers'
 import Tv from './Tv'
@@ -40,6 +41,7 @@ function volgendeNaam(b) {
       return 'Stel de spelers voor'
     case 'lees':
       if (vraag.geheim) return 'Start met tekenen'
+      if (heeftFilm(vraag) && !b.regie.film) return 'Speel het filmpje'
       if (vraag.opdracht && !b.bet) return `${naamVan(vraag.van)} kiest nog`
       return b.bet === 'geen' ? `Sla ${naamVan(vraag.van)} over` : 'Start antwoorden'
     case 'open':
@@ -146,6 +148,9 @@ function Stuur({ b, acties }) {
           {over ? `Sluit over ${over}. Stop met tellen` : 'Nog 10 tellen'}
         </button>
       )}
+      {heeftFilm(b.vraag) && ((b.fase === 'lees' && b.regie.film > 0) || (b.fase === 'goed' && !b.vraag.antwoordfoto)) && (
+        <button type="button" className="r-klein" onClick={acties.film}>{b.fase === 'goed' ? 'Speel het hele filmpje' : 'Speel het nog een keer'}</button>
+      )}
       {b.fase === 'dicht' && (
         <>
           <button type="button" className="r-klein" onClick={acties.volgende}>Toon ze één voor één</button>
@@ -163,6 +168,7 @@ function Gezichtje({ id }) {
 function Meldingen({ b, acties, laat, offline }) {
   return (
     <>
+      <MediaMelding b={b} />
       {offline && (
         <div className="r-meld">
           <b>Geen internet.</b> De tv en dit scherm lopen gewoon door. Laat iedereen het antwoord zeggen of aanwijzen, en tik op Vul in.
@@ -622,6 +628,8 @@ function QuizTab({ b, acties, spel, links, onBestand }) {
         <button type="button" onClick={() => kies.current.click()}>Laad een quizbestand</button>
         <input ref={kies} type="file" accept=".json,application/json" hidden onChange={laad} />
       </div>
+
+      <Bestanden quiz={b.quiz} />
 
       <h3>Ga naar</h3>
       <ul className="r-ga">
