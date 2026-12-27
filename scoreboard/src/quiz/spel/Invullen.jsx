@@ -141,7 +141,6 @@ function Balken({ vraag, v, zet }) {
     type: 'button',
     onPointerDown: (e) => {
       if (start.current) return
-      delete e.currentTarget.dataset.gesleept
       e.currentTarget.setPointerCapture(e.pointerId)
       start.current = { id: e.pointerId, x: e.clientX, y: e.clientY }
     },
@@ -155,24 +154,21 @@ function Balken({ vraag, v, zet }) {
     onPointerUp: (e) => {
       const s = start.current
       if (s?.id !== e.pointerId) return
-      // The click after a drag must not count as a tap. A click without a
-      // pointer (a keyboard) still does.
+      // A tap counts here and not at the click: a browser can leave out the
+      // click when the next tap comes fast.
       start.current = null
       if (s.los) {
         const plek = onder(e)
         leg(x, plek == null ? null : Number(plek))
-        e.currentTarget.dataset.gesleept = '1'
-      }
+      } else tik(x)
       setSleep(null)
     },
     onPointerCancel: () => {
       start.current = null
       setSleep(null)
     },
-    onClick: (e) => {
-      if (e.currentTarget.dataset.gesleept) delete e.currentTarget.dataset.gesleept
-      else tik(x)
-    },
+    // Only a click without a pointer, from a keyboard.
+    onClick: (e) => e.detail === 0 && tik(x),
     className: `b-stuk ${sleep?.wat === x ? 'los' : ''}`,
     style: sleep?.wat === x ? { transform: `translate(${sleep.dx}px,${sleep.dy}px)` } : undefined,
   })
