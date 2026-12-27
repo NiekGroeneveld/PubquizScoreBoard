@@ -1,7 +1,7 @@
 // The phone of a player.
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { bewaarLokaal, leesLokaal } from '../opslag'
-import { compleet, hussel } from './loop'
+import { compleet, hussel, letter } from './loop'
 import { Antwoord, Kop, Naam, naamVan, teken, Thema } from './Beeld'
 import { isBrief, maakSlot, opent, schrijfBrief } from './slot'
 import Invullen, { Gezicht, Inzetten, Stemmen, Typen, Wedden } from './Invullen'
@@ -53,7 +53,7 @@ function useGeheim({ gameId, q, spel, ik, meedoen }) {
   return tekst
 }
 
-// The turn of the player whose exercise it is. C is one they made up: the text
+// The turn of the player whose exercise it is. One they made up is typed: the text
 // goes to the director only, and the choice counts once it is sent.
 function Beurt({ gameId, nu, record, brievenbus, stuur, los }) {
   const v = record?.v
@@ -62,7 +62,9 @@ function Beurt({ gameId, nu, record, brievenbus, stuur, los }) {
     const oud = leesLokaal(naam)
     return oud?.key === nu.key ? oud.tekst : ''
   })
-  const c = v === 'C' || isBrief(v)
+  const kaart = nu.kaart || 2
+  const eigen = letter(kaart)
+  const c = v === eigen || isBrief(v)
   const doorRegie = record?.door === 'regie'
   const verstuur = async (tekst) => {
     bewaarLokaal(naam, { key: nu.key, tekst })
@@ -71,11 +73,11 @@ function Beurt({ gameId, nu, record, brievenbus, stuur, los }) {
   }
   return (
     <>
-      <h2 className="vraagje">Jij bent aan de beurt. Op welke opdracht wed je?</h2>
-      <Wedden v={c ? 'C' : v} metC={Boolean(brievenbus)} zet={(k) => (k === 'C' && isBrief(v) ? null : stuur(k))} />
+      <h2 className="vraagje">Jij bent aan de beurt. Welke opdracht heb je gedaan?</h2>
+      <Wedden v={c ? eigen : v} kaart={kaart} metEigen={Boolean(brievenbus)} zet={(k) => (k === eigen && isBrief(v) ? null : stuur(k))} />
       {c && !doorRegie && <Typen key={nu.key} v={isBrief(v) ? zelf : ''} begin={zelf} zet={verstuur} lengte={90} label="Jouw eigen opdracht" plek="Wat moest je doen?" knop="Verander je opdracht" />}
       <p className="hulp">
-        {v == null ? 'Alleen de opdracht die je kiest, telt.' : v === 'C' ? 'Typ je opdracht en verstuur hem. Alleen de spelleider kan hem lezen.' : c && doorRegie ? 'De spelleider vulde je opdracht in.' : los ? 'Bewaard op je telefoon.' : 'Opgeslagen. Je mag nog wisselen.'}
+        {v == null ? 'Je mocht er één doen. Alleen de opdracht die je kiest, telt.' : v === eigen ? 'Typ je opdracht en verstuur hem. Alleen de spelleider kan hem lezen.' : c && doorRegie ? 'De spelleider vulde je opdracht in.' : los ? 'Bewaard op je telefoon.' : 'Opgeslagen. Je mag nog wisselen.'}
       </p>
     </>
   )

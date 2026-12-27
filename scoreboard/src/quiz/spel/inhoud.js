@@ -69,7 +69,7 @@ export function controleer(inhoud) {
       }
       if (ronde.soort === 'opdracht') {
         speler(v.speler, plek)
-        eis(Array.isArray(v.opdrachten) && v.opdrachten.length === 2 && v.opdrachten.every(isTekst), plek, 'geef twee opdrachten')
+        eis(Array.isArray(v.opdrachten) && [2, 3].includes(v.opdrachten.length) && v.opdrachten.every(isTekst), plek, 'geef twee of drie opdrachten')
         return
       }
       eis(isTekst(v.vraag), plek, 'geen vraag')

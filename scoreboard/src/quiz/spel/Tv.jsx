@@ -436,7 +436,7 @@ function VraagVan({ b }) {
       <div className="t-opt">
         <h2>{vraag}</h2>
         {opdracht && b.fase === 'lees' && (
-          <p className="t-kiest">{!b.betKlaar ? `${naamVan(van)} kiest: opdracht A, B of C` : b.bet === 'geen' ? 'Niets gedaan. Geen punten!' : 'De keuze staat vast'}</p>
+          <p className="t-kiest">{!b.betKlaar ? `${naamVan(van)} kiest welke opdracht het was` : b.bet === 'geen' ? 'Niets gedaan. Geen punten!' : 'De keuze staat vast'}</p>
         )}
         {b.fase === 'goed' && <p className="t-brief2" ref={antwoord}>{goed}</p>}
       </div>
@@ -567,7 +567,6 @@ function Kort({ b, boven, kaal }) {
 }
 
 function Wacht({ b, stil, rust }) {
-  const over = useKlok(b.fase === 'open' ? b.regie.aftelTot : null, b.data.verschil)
   const n = b.raders.filter(b.heeft).length
   const m = b.raders.length
   const dicht = b.fase === 'dicht'
@@ -590,9 +589,14 @@ function Wacht({ b, stil, rust }) {
         </p>
       </div>
       <Rij b={b} />
-      <div className={`t-klok ${over ? 'aan' : ''}`}>{over || ''}</div>
     </>
   )
+}
+
+// The countdown to the end of answering or voting.
+function Klok({ b }) {
+  const over = useKlok(b.telt ? b.regie.aftelTot : null, b.data.verschil)
+  return <div className={`t-klok ${over ? 'aan' : ''}`}>{over || ''}</div>
 }
 
 function Stempel({ b, id }) {
@@ -948,6 +952,7 @@ function Dia({ b: alles, schaal, className, joinUrl, klein }) {
   return (
     <div className={`podium s-${b.st.s} ${kleur ? 'gekleurd' : ''} ${eigen && b.beeld ? 'met-beeld' : ''} ${className}`} ref={podium} style={kleur ? { ...schaal, '--accent': kleur.accent, '--op': kleur.op, '--titel': kleur.titel } : schaal} data-f={b.fase}>
       <Soort b={b} vuur={vuur} joinUrl={joinUrl} stil={klein} rust={className === 'oud'} />
+      <Klok b={b} />
     </div>
   )
 }

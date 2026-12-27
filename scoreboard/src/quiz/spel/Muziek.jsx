@@ -8,6 +8,7 @@ import { useKlok } from './klok'
 import { heeftFilm } from './loop'
 import { klankVoor, maakWakker, moment, speel, wekMetKlik } from './geluid'
 import { luister, roep } from './media'
+import { Toets } from './Toets'
 
 // Spotify's "Christmas Hits". A quiz file can name another one with "muziek".
 const KERST = 'https://open.spotify.com/playlist/37i9dQZF1DX0Yxoavh5qJV'
@@ -147,6 +148,18 @@ export default function Muziek({ b, stil }) {
   }).current
 
   useEffect(wekMetKlik, [])
+  const liedKnop = () => setStop(liedAan ? lied.key : null)
+  const kerstKnop = () => zet({ kerst: !keuze.kerst })
+  const effectKnop = () => zet({ effecten: !keuze.effecten })
+  useEffect(() => {
+    const toets = (e) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea, select, [contenteditable]')) return
+      const doe = { K: lied ? liedKnop : kerstKnop, E: effectKnop }[e.key.toUpperCase()]
+      doe?.()
+    }
+    window.addEventListener('keydown', toets)
+    return () => window.removeEventListener('keydown', toets)
+  })
 
   const vorig = useRef(null)
   const nu = moment(b)
@@ -169,11 +182,11 @@ export default function Muziek({ b, stil }) {
         <b>{liedAan ? [lied.lied || 'Nummer bij de vraag', lied.artiest].filter(Boolean).join(', ') : keuze.kerst ? 'Kerstmuziek' : 'Uit'}</b>
       </p>
       {lied ? (
-        <button type="button" onClick={() => setStop(liedAan ? lied.key : null)}>{liedAan ? 'Stop het nummer' : 'Speel het nummer'}</button>
+        <button type="button" onClick={liedKnop}><Toets>K</Toets>{liedAan ? 'Stop het nummer' : 'Speel het nummer'}</button>
       ) : (
-        <button type="button" onClick={() => zet({ kerst: !keuze.kerst })}>Kerstmuziek {keuze.kerst ? 'uit' : 'aan'}</button>
+        <button type="button" onClick={kerstKnop}><Toets>K</Toets>Kerstmuziek {keuze.kerst ? 'uit' : 'aan'}</button>
       )}
-      <button type="button" onClick={() => zet({ effecten: !keuze.effecten })}>Effecten {keuze.effecten ? 'uit' : 'aan'}</button>
+      <button type="button" onClick={effectKnop}><Toets>E</Toets>Effecten {keuze.effecten ? 'uit' : 'aan'}</button>
       <Proef />
       {eerste && (
         <div className="m-vak">
