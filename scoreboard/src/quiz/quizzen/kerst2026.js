@@ -6,21 +6,38 @@
 // loads on the "Quiz" tab.
 //
 // Kinds of rounds (soort):
-//   wie     chat messages, who sent which colour   berichten: [[player, text], ...]
-//   meer    pick everyone who fits                 lied, artiest, goed: { player: rank }
-//   keuze   multiple choice, 2 to 4 options        vraag, opties, goed: 'A'
-//   wijs    vote for a person, the majority wins   vraag
-//   tekst   type the answer                        vraag, goed, ook: [other spellings]
-//   teken   draw, then vote                        vraag
-//   missies the dinner missions, no questions
-// Optional per round: punten, uitleg, prop and decor (pictures of the theme),
-// inzet: true (stake points first), nakijken: 'knop' or 'hand'.
+//   opdracht  the dinner exercises, one player at a time: the player bets on
+//             one of two, the others guess     speler, opdrachten: [A, B]
+//   wie       chat messages, who sent which colour   berichten: [[player, text], ...]
+//   meer      pick everyone who fits                 lied, artiest, goed: { player: rank }
+//   keuze     multiple choice, 2 to 4 options        vraag, opties, goed: 'A'
+//   tekst     type the answer                        vraag, goed, ook: [other spellings]
+//   rang      put people in order                    vraag, volgorde: [most, ..., least], waarden
+//   schets    everyone draws a secret subject, then each drawing is guessed
+//             geheim: { player: subject } on the round, no vragen
+//   teken     everyone draws the same, then votes    vraag
+//   wijs      vote for a person, the majority wins   vraag
+//   orde      a game in another app: the director taps the final order
+// Optional per round: punten (2), uitleg, prop and decor (pictures of the
+// theme), inzet: true (stake points first), nakijken: 'knop' or 'hand'.
+// Optional for keuze: wie and top, a player with a top 5 next to the options.
 export default {
   naam: 'Kerstquiz 2026',
   thema: 'kerstnacht',
   spelleider: 'niek',
   voorbeeld: true,
   rondes: [
+    {
+      soort: 'opdracht',
+      naam: 'De opdrachten',
+      uitleg: 'Wie deed wat tijdens het diner?',
+      prop: 'cadeau-rood-dicht',
+      decor: 'gordijn',
+      vragen: [
+        { speler: 'mattias', opdrachten: ['Laat iemand twee keer het zout doorgeven', 'Zeg vijf keer het woord ijsbeer'] },
+        { speler: 'thijs', opdrachten: ['Proost op iets dat nog moet gebeuren', 'Vraag drie mensen naar hun lievelingskaas'] },
+      ],
+    },
     {
       soort: 'wie',
       naam: 'Wie is het gesprek?',
@@ -67,33 +84,40 @@ export default {
           opties: ['18', '27', '42', '51'],
           goed: 'C',
         },
+        { vraag: 'Welk dier staat niet in de kerststal?', opties: ['Os', 'Ezel', 'Giraffe', 'Schaap'], goed: 'C' },
       ],
     },
     {
-      soort: 'wijs',
-      naam: 'Wijs maar aan',
-      uitleg: 'De meeste stemmen gelden.',
-      prop: 'ronde-4',
-      decor: 'gordijn',
-      vragen: [{ vraag: 'Wie raakt als eerste de weg kwijt in de IKEA?' }],
-    },
-    {
-      soort: 'teken',
-      naam: 'Teken het',
-      uitleg: 'Teken met je vinger. De mooiste wint, of de slechtste.',
+      soort: 'rang',
+      naam: 'Hoe goed kennen we elkaar?',
+      uitleg: 'Zet de groep op volgorde, van meest naar minst.',
       prop: 'boom',
-      decor: 'dorp',
-      vragen: [{ vraag: 'Een rendier dat te veel glühwein op heeft' }],
+      decor: 'kanaal',
+      vragen: [
+        {
+          vraag: 'Wie heeft de meeste paren schoenen?',
+          volgorde: ['elise', 'jente', 'ivan', 'bart', 'niek', 'levi', 'thijs', 'folker', 'mattias'],
+          waarden: [31, 28, 17, 12, 9, 7, 6, 5, 4],
+        },
+      ],
     },
-    { soort: 'missies' },
     {
-      soort: 'tekst',
-      naam: 'Slotknal',
-      uitleg: 'Zet je punten in voor de laatste vraag.',
+      soort: 'schets',
+      naam: 'Teken het',
+      uitleg: 'Iedereen tekent iets anders. De rest raadt wat het is.',
+      prop: 'ronde-4',
+      decor: 'dorp',
+      geheim: {
+        ivan: 'Een berg', thijs: 'Een voetbal', jente: 'Een ijsje', levi: 'Een politieauto',
+        bart: 'Een spaarvarken', mattias: 'Een skilift', folker: 'Een kampvuur', elise: 'Een schoolbord',
+      },
+    },
+    {
+      soort: 'orde',
+      naam: 'Quiplash',
+      uitleg: 'Pak je telefoon en ga naar jackbox.tv.',
       prop: 'ronde-5',
       decor: 'gordijn',
-      inzet: true,
-      vragen: [{ vraag: 'Welk nummer was in 2026 het grootst in Nederland?', goed: 'I Just Might, Bruno Mars', ook: ['I Just Might'] }],
     },
   ],
 }

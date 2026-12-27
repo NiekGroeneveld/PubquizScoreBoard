@@ -3,7 +3,8 @@ import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { bewaarLokaal, leesLokaal } from '../opslag'
 import { compleet, hussel } from './loop'
 import { Antwoord, Kop, Naam, naamVan, teken, Thema } from './Beeld'
-import Invullen, { Gezicht, Inzetten, Stemmen } from './Invullen'
+import { maakSlot, opent } from './slot'
+import Invullen, { Gezicht, Inzetten, Stemmen, Wedden } from './Invullen'
 import { useKlok } from './klok'
 
 function toestelId() {
@@ -23,6 +24,33 @@ const Midden = ({ boven, kop, children, className = '' }) => (
   </div>
 )
 
+// What only this player may read: the director locks it with this phone's key.
+function useGeheim({ gameId, q, spel, ik, meedoen }) {
+  const [slot, setSlot] = useState(null)
+  const [tekst, setTekst] = useState(null)
+  useEffect(() => {
+    let weg = false
+    maakSlot(gameId).then((s) => !weg && setSlot(s), (err) => console.error('No key on this phone:', err))
+    return () => {
+      weg = true
+    }
+  }, [gameId])
+  const bekend = q.slot?.[ik]
+  useEffect(() => {
+    if (slot && meedoen && bekend !== slot.publiek) spel.current.wijzig({ [`quiz/slot/${ik}`]: slot.publiek })
+  }, [slot, meedoen, bekend, ik, spel])
+  const pakket = q.nu?.geheim && q.geheim?.[q.nu.key]?.[ik]?.pakket
+  useEffect(() => {
+    let weg = false
+    setTekst(null)
+    if (slot && pakket) opent(pakket, slot).then((t) => !weg && setTekst(t), () => {})
+    return () => {
+      weg = true
+    }
+  }, [slot, pakket])
+  return tekst
+}
+
 export default function Telefoon({ gameId, data, quiz: spel }) {
   const { stijl } = useContext(Thema)
   const toestel = useMemo(toestelId, [])
@@ -35,6 +63,7 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
   const nu = q.nu
   const eigenaar = ik && q.wie?.[ik]
   const elders = Boolean(eigenaar) && eigenaar !== toestel
+  const geheim = useGeheim({ gameId, q, spel, ik, meedoen: eigenaar === toestel })
   const over = useKlok(nu?.f === 'open' || nu?.f === 'stem' ? nu.aftelTot : null, data.verschil)
 
   const word = (id) => {
@@ -168,11 +197,11 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
         </Midden>
       )
     }
-    if (nu.s === 'missies') {
-      const m = q.missie?.[ik]
+    if (nu.s === 'orde') {
       return (
-        <Midden boven={<Kop id={ik} maat={130} />} kop={m == null ? 'Is je missie gelukt?' : m > 0 ? `Missie: ${teken(m)}` : m < 0 ? `Vals alarm: ${teken(m)}` : 'Betrapt'}>
-          {m == null && <p>Vertel het hardop. De spelleider geeft de punten.</p>}
+        <Midden boven={<Kop id={ik} maat={130} />} kop={`Speel ${nu.naam}`}>
+          <p>{nu.uitleg}</p>
+          <p>Kom daarna hier terug.</p>
         </Midden>
       )
     }
@@ -196,6 +225,34 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
         </>
       )
     }
+    if (nu.van === ik && nu.eigen === 'opdracht' && nu.f === 'lees') {
+      const v = q.antw?.[nu.invoer]?.[ik]?.v
+      return (
+        <>
+          <h2 className="vraagje">Jij bent aan de beurt. Op welke opdracht wed je?</h2>
+          <Wedden v={v} zet={stuur} />
+          <p className="hulp">{v == null ? 'Alleen de opdracht die je kiest, telt.' : v === 'anders' ? 'De spelleider vulde een andere opdracht in.' : los ? 'Bewaard op je telefoon.' : 'Opgeslagen. Je mag nog wisselen.'}</p>
+        </>
+      )
+    }
+    if (nu.van === ik && nu.f !== 'goed') {
+      return nu.eigen === 'opdracht' ? (
+        <Midden boven={<Kop id={ik} maat={170} />} kop="De rest raadt jouw opdracht">
+          <p>Laat niets merken. Elke goede gok kost je een punt.</p>
+        </Midden>
+      ) : (
+        <Midden kop="De rest raadt jouw tekening">
+          <p>Niets verklappen.</p>
+        </Midden>
+      )
+    }
+    if (nu.geheim && nu.f === 'lees') {
+      return (
+        <Midden boven={prop(nu.prop)} kop="Straks teken jij iets geheims">
+          <p>Alleen jij ziet wat. Houd je telefoon voor jezelf.</p>
+        </Midden>
+      )
+    }
     if (nu.f === 'lees') {
       return (
         <Midden boven={prop(nu.prop)} kop="Kijk naar de tv">
@@ -206,11 +263,11 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
     if (nu.f === 'open') {
       return (
         <>
-          <h2 className="vraagje">{nu.vraag}</h2>
+          <h2 className="vraagje">{!nu.geheim ? nu.vraag : geheim ? `Teken: ${geheim}` : 'Vraag de spelleider wat je moet tekenen'}</h2>
           {mijn(key)?.door === 'regie' && <p className="hulp boven">De spelleider vulde dit voor je in. Je mag het veranderen.</p>}
           <Invullen key={`${key}-${mijn(key)?.door || ''}`} vraag={nu} v={eigen} zet={stuur} concept={concept} />
           {nu.soort !== 'tekst' && nu.soort !== 'teken' && (
-            <p className="hulp">{!eigen ? 'Tik om te kiezen.' : !compleet(nu, eigen) ? 'Je bent er nog niet.' : los ? 'Bewaard op je telefoon.' : 'Opgeslagen. Je mag nog wisselen.'}</p>
+            <p className="hulp">{!eigen ? (nu.soort === 'rang' ? 'Bovenaan staat de meeste.' : 'Tik om te kiezen.') : !compleet(nu, eigen) ? 'Je bent er nog niet.' : los ? 'Bewaard op je telefoon.' : 'Opgeslagen. Je mag nog wisselen.'}</p>
           )}
         </>
       )
@@ -224,7 +281,9 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
       )
     }
     if (nu.f === 'goed' && nu.onthuld) {
-      const n = q.oordeel?.[key]?.[ik]
+      const oordeel = q.oordeel?.[key]?.[ik]
+      // "A": the points of an exercise move along with what the others got.
+      const n = oordeel === 'A' ? q.punten?.[`v_${key}_${ik}`]?.punten ?? 0 : oordeel
       const stemmen = Object.values(q.vast?.[`${key}-stem`] || {}).filter((s) => s.v === ik).length
       return (
         <Midden
@@ -233,11 +292,11 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
           kop={n == null ? 'De spelleider geeft zo de punten' : n > 0 ? 'Lekker!' : 'Helaas'}
         >
           {antwoord}
-          <p>{nu.soort === 'teken' ? `${stemmen} ${stemmen === 1 ? 'stem' : 'stemmen'} op jouw tekening` : `${nu.soort === 'wijs' ? 'Meeste stemmen' : 'Goed antwoord'}: ${nu.goed}`}</p>
+          <p>{nu.van === ik ? `${nu.eigen === 'tekening' ? 'Je tekende' : 'Jouw opdracht'}: ${nu.goed}` : nu.soort === 'teken' ? `${stemmen} ${stemmen === 1 ? 'stem' : 'stemmen'} op jouw tekening` : `${nu.soort === 'wijs' ? 'Meeste stemmen' : 'Goed antwoord'}: ${nu.goed}`}</p>
         </Midden>
       )
     }
-    if (!eigen) {
+    if (!eigen && nu.van !== ik) {
       return (
         <Midden kop="Niet op tijd">
           <p>Zeg je antwoord tegen de spelleider. Die kan het nog invullen.</p>

@@ -6,6 +6,7 @@ import { QUIZZEN } from '../quizzen'
 import { maakActies } from './acties'
 import { bewaarInhoud, leesBestand, leesGeheim, leesInhoud, maakGeheim, ontsleutel, versleutel } from './inhoud'
 import { maakBeeld, maakQuiz, REGIE } from './loop'
+import { sluitOp } from './slot'
 import { naamVan, Thema } from './Beeld'
 import Regie from './Regie'
 import Telefoon from './Telefoon'
@@ -121,7 +122,7 @@ function TvVenster({ b, acties, joinUrl, stijl }) {
 
 function Leiding({ gameId, data, stijl, spel, offline, mode }) {
   const { inhoud, setInhoud, geheim, setGeheim, fout } = useInhoud(gameId, data)
-  const quiz = useMemo(() => inhoud && maakQuiz(inhoud), [inhoud])
+  const quiz = useMemo(() => inhoud && maakQuiz(inhoud, naamVan), [inhoud])
   const eigenaar = !data.quiz.inhoud || geheim
 
   // Puts new questions in this game, readable only with the director's link.
@@ -154,6 +155,24 @@ function Leiding({ gameId, data, stijl, spel, offline, mode }) {
     if (mode === 'regie' && acties && !heeftNu) acties.ververs()
   }, [mode, acties, heeftNu])
 
+  // Everyone's own drawing subject, locked for the phone it is meant for.
+  const { slot, geheim: verstuurd } = data.quiz
+  const bezig = useRef(new Set())
+  useEffect(() => {
+    if (mode !== 'regie' || !quiz || !slot) return
+    for (const vraag of quiz.rondes.flatMap((r) => r.vragen)) {
+      for (const [id, tekst] of Object.entries(vraag.geheim || {})) {
+        const wat = `${vraag.key}/${id}`
+        if (!slot[id] || verstuurd?.[vraag.key]?.[id]?.voor === slot[id] || bezig.current.has(wat)) continue
+        bezig.current.add(wat)
+        sluitOp(tekst, slot[id])
+          .then((pakket) => spel.current.wijzig({ [`quiz/geheim/${wat}`]: { voor: slot[id], pakket } }))
+          .catch((err) => console.error('Could not send the subject:', err))
+          .finally(() => bezig.current.delete(wat))
+      }
+    }
+  }, [mode, quiz, slot, verstuurd, spel])
+
   // Another window can be a moment behind on the director's last step. An older
   // step never replaces a newer one, so the TV does not jump back and forth.
   const hoogste = useRef(REGIE)
@@ -180,11 +199,18 @@ function Leiding({ gameId, data, stijl, spel, offline, mode }) {
       spel={spel}
       offline={offline}
       links={links}
+      onAnders={({ r, q }, anders) => {
+        // Rounds are numbered without the old missions round.
+        const nieuw = structuredClone(inhoud)
+        nieuw.rondes = nieuw.rondes.filter((ronde) => ronde.soort !== 'missies')
+        nieuw.rondes[r].vragen[q].anders = anders
+        return plaats(nieuw)
+      }}
       onBestand={async (tekst) => {
         const nieuw = leesBestand(tekst)
         await plaats(nieuw)
         // Other questions, so answers and points of the old ones are void.
-        const straks = maakQuiz(nieuw)
+        const straks = maakQuiz(nieuw, naamVan)
         maakActies({ quiz: straks, spelers: ALLE, naam: naamVan, lees: () => spel.current.nu(), wijzig: (d) => spel.current.wijzig(d) }).opnieuw()
         return straks.rondes.reduce((n, r) => n + r.vragen.length, 0)
       }}

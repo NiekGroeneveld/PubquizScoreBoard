@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { SPELERS } from './spelers'
-import { MISSIE } from './spel/loop'
 
-const BEDRAGEN = [10, 20, 50, 100, 200, 300]
+// The full quiz counts in small points: 2 for a right answer.
+const BEDRAGEN = { klein: [1, 2, 3, 5, 8, 10], groot: [10, 20, 50, 100, 200, 300] }
+const MISSIE = { klein: 8, groot: 200 }
 const naamVan = Object.fromEntries(SPELERS.map((s) => [s.id, s.naam]))
 const teken = (n) => (n < 0 ? `−${-n}` : `+${n}`)
 const tijd = (t) => new Date(t).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })
@@ -55,7 +56,8 @@ export default function Invoer({ gameId, data, stijl, quiz, offline }) {
     setEigen('')
   }
   const eigenPunten = Math.abs(parseInt(eigen, 10)) || 0
-  const missie = eigenPunten || MISSIE
+  const schaal = stijl.quiz ? 'klein' : 'groot'
+  const missie = eigenPunten || MISSIE[schaal]
 
   const deel = (mode) => {
     const url = new URL(window.location.href)
@@ -116,7 +118,7 @@ export default function Invoer({ gameId, data, stijl, quiz, offline }) {
           )}
         </div>
         <div className="bedragen">
-          {BEDRAGEN.map((n) => (
+          {BEDRAGEN[schaal].map((n) => (
             <button key={n} disabled={!actief.length} onClick={() => geef(n)}>
               {teken(min ? -n : n)}
             </button>

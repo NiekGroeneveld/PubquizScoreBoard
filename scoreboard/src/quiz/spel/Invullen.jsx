@@ -17,20 +17,21 @@ const KLEUREN = [
 ]
 const KLEURNAAM = { rood: 'Rood', groen: 'Groen', ivoor: 'Wit' }
 
-export function Gezicht({ id, gekozen, bezet, onClick, children }) {
+export function Gezicht({ id, gekozen, bezet, plek, disabled, onClick, children }) {
   const { stijl } = useContext(Thema)
   return (
-    <button type="button" className={`gez ${gekozen ? 'kies' : ''} ${bezet ? 'bezet' : ''}`} aria-pressed={gekozen} aria-label={naamVan(id)} onClick={onClick}>
+    <button type="button" className={`gez ${gekozen ? 'kies' : ''} ${bezet ? 'bezet' : ''}`} aria-pressed={gekozen} aria-label={plek ? `${naamVan(id)}, plek ${plek}` : naamVan(id)} disabled={disabled} onClick={onClick}>
       <img alt="" src={stijl.beeld[id]} />
       <Naam id={id} breed={88} hoog={34} />
+      {plek > 0 && <i className="plek">{plek}</i>}
       {children}
     </button>
   )
 }
-const Raster = ({ gekozen, onKies }) => (
+const Raster = ({ gekozen, plek, onKies }) => (
   <div className="raster">
     {IEDEREEN.map((id) => (
-      <Gezicht key={id} id={id} gekozen={gekozen(id)} onClick={() => onKies(id)} />
+      <Gezicht key={id} id={id} gekozen={gekozen(id)} plek={plek?.(id)} onClick={() => onKies(id)} />
     ))}
   </div>
 )
@@ -78,6 +79,35 @@ function Meer({ vraag, v, zet }) {
       </p>
       <Raster gekozen={(id) => waarde.includes(id)} onKies={kies} />
     </>
+  )
+}
+
+// Tap everyone in order. Tapping someone again takes that person out.
+function Rang({ vraag, v, zet }) {
+  const waarde = lees('rang', v) || []
+  const kies = (id) => {
+    if (waarde.includes(id)) zet(schrijf('rang', waarde.filter((x) => x !== id)))
+    else if (waarde.length < vraag.aantal) zet(schrijf('rang', [...waarde, id]))
+  }
+  return (
+    <>
+      <p className="hulp boven">{waarde.length < vraag.aantal ? `Tik wie op plek ${waarde.length + 1} staat.` : 'Klaar. Tik iemand weg om te schuiven.'}</p>
+      <Raster gekozen={(id) => waarde.includes(id)} plek={(id) => waarde.indexOf(id) + 1} onKies={kies} />
+    </>
+  )
+}
+
+export const OPDRACHTEN = [['A', 'De eerste op je kaartje'], ['B', 'De tweede op je kaartje'], ['geen', 'Ik heb niets gedaan']]
+export function Wedden({ v, zet }) {
+  return (
+    <div className="keuzes inz">
+      {OPDRACHTEN.map(([k, tekst]) => (
+        <button key={k} type="button" className={v === k ? 'kies' : ''} aria-pressed={v === k} onClick={() => zet(k)}>
+          <b>{k === 'geen' ? 'Geen' : k}</b>
+          {tekst}
+        </button>
+      ))}
+    </div>
   )
 }
 
@@ -204,6 +234,8 @@ export default function Invullen({ vraag, v, zet, concept }) {
       return <Wie vraag={vraag} v={v} zet={zet} />
     case 'meer':
       return <Meer vraag={vraag} v={v} zet={zet} />
+    case 'rang':
+      return <Rang vraag={vraag} v={v} zet={zet} />
     case 'wijs':
       return <Raster gekozen={(id) => v === id} onKies={zet} />
     case 'keuze':

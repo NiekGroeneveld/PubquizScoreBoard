@@ -21,11 +21,19 @@ export function controleer(inhoud) {
   if (inhoud.spelleider) speler(inhoud.spelleider, 'Spelleider')
   inhoud.rondes.forEach((ronde, r) => {
     const waar = `Ronde ${r + 1}`
-    if (ronde?.soort === 'missies') return
     eis(SOORTEN.includes(ronde?.soort), waar, `onbekende soort "${ronde?.soort}"`)
     eis(isTekst(ronde.naam), waar, 'geen naam')
     eis(ronde.punten == null || Number.isFinite(ronde.punten), waar, 'punten is geen getal')
     eis(!ronde.inzet || ronde.soort === 'tekst' || ronde.soort === 'keuze', waar, 'inzetten kan alleen bij typen en meerkeuze')
+    if (ronde.soort === 'orde') return
+    if (ronde.soort === 'schets') {
+      eis(ronde.geheim && Object.keys(ronde.geheim).length, waar, 'niemand heeft iets om te tekenen')
+      for (const [id, tekst] of Object.entries(ronde.geheim)) {
+        speler(id, waar)
+        eis(isTekst(tekst), waar, `geen onderwerp voor ${id}`)
+      }
+      return
+    }
     eis(Array.isArray(ronde.vragen) && ronde.vragen.length, waar, 'geen vragen')
     ronde.vragen.forEach((v, i) => {
       const plek = `${waar}, vraag ${i + 1}`
@@ -47,7 +55,17 @@ export function controleer(inhoud) {
         }
         return
       }
+      if (ronde.soort === 'opdracht') {
+        speler(v.speler, plek)
+        eis(Array.isArray(v.opdrachten) && v.opdrachten.length === 2 && v.opdrachten.every(isTekst), plek, 'geef twee opdrachten')
+        return
+      }
       eis(isTekst(v.vraag), plek, 'geen vraag')
+      if (ronde.soort === 'rang') {
+        eis(Array.isArray(v.volgorde) && v.volgorde.length > 2 && new Set(v.volgorde).size === v.volgorde.length, plek, 'geef een volgorde zonder dubbele namen')
+        for (const id of v.volgorde) speler(id, plek)
+        eis(v.waarden == null || (Array.isArray(v.waarden) && v.waarden.length === v.volgorde.length), plek, 'geef bij elke plek een getal')
+      }
       if (ronde.soort === 'tekst') eis(isTekst(v.goed), plek, 'geen goed antwoord')
       if (ronde.soort === 'keuze') {
         eis(Array.isArray(v.opties) && v.opties.length > 1 && v.opties.length < 5 && v.opties.every(isTekst), plek, 'geef 2 tot 4 opties')
@@ -76,12 +94,12 @@ export function leesBestand(tekst) {
 }
 
 /* ---------- the encrypted copy ---------- */
-const naar64 = (bytes) => {
+export const naar64 = (bytes) => {
   let s = ''
   for (const b of bytes) s += String.fromCharCode(b)
   return btoa(s).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')
 }
-const van64 = (t) => Uint8Array.from(atob(t.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0))
+export const van64 = (t) => Uint8Array.from(atob(t.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0))
 const importeer = (geheim) => crypto.subtle.importKey('raw', van64(geheim), 'AES-GCM', false, ['encrypt', 'decrypt'])
 
 // A link with #k=... makes this device one of the director's.

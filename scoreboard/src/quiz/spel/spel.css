@@ -10,6 +10,7 @@
 .mini{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;overflow:hidden;background:color-mix(in srgb,var(--pk,#ccc) 70%,#fff);border:3px solid var(--rand,#d9a441);flex:none;font-weight:700}.mini img{width:100%;display:block}.mini.leeg{background:rgba(255,255,255,.3);border:2px dashed currentColor}
 .tek path{fill:none;stroke-linecap:round;stroke-linejoin:round}.tek{display:block;background:var(--sneeuw);border-radius:6px;width:100%;aspect-ratio:4/3}
 .letter{font:italic 800 32px/1 'Bodoni Moda',serif;font-variation-settings:'opsz' 11;color:var(--lintrood)}
+.rangrij{display:grid;grid-template-columns:repeat(9,auto);gap:3px}.rangrij>span{display:grid;justify-items:center;font-size:12px}.rangrij .mini{width:30px;height:30px;border-width:2px}
 @keyframes rond{to{rotate:360deg}}
 :is(.tel,.regie){
 *{min-width:0}
@@ -86,5 +87,9 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manip
 .r-act button.aan,.r-keur button.aan,.r-bar button[aria-pressed=true]{background:#0c5438;color:#fff;border-color:#0c5438}.r-act button.fout,.r-keur button.fout{background:var(--lintrood);color:#fff;border-color:var(--lintrood)}
 .r-quiz>p,.r-quiz ol{margin:0 0 8px;font-size:15px}.r-quiz ol{padding-left:22px;display:grid;gap:4px}.r-quiz summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}.r-quiz .mee{margin:0}
 .r-ga{list-style:none;margin:0;padding:0;display:grid}.r-ga button{width:100%;min-height:44px;text-align:left;border:0;border-top:1px solid #dfcfb0;background:none;padding:0 8px;font-weight:700}.r-ga .in button{padding-left:28px;font-weight:500}.r-ga [aria-current]{background:var(--dennengroen);color:#fff}
+.gez{position:relative}.gez .plek{position:absolute;left:4px;top:4px;min-width:26px;height:26px;border-radius:13px;background:#0c5438;color:#fff;font:700 15px/26px 'Familjen Grotesk',Arial,sans-serif;text-align:center}.gez:disabled{opacity:1}
+.mid .rangrij,.r-toon .rangrij{grid-template-columns:repeat(5,auto);gap:6px}.mid .rangrij .mini{width:44px;height:44px}.r-toon .rangrij .mini{width:54px;height:54px}
+.r-opd{display:grid;gap:8px}.r-opd>button{display:flex;align-items:center;gap:14px;text-align:left;min-height:56px;padding:8px 14px;border:1.5px solid #b89a7a;border-radius:8px;background:#fffaf0;color:#4a0510}.r-opd>button b{font-size:20px;min-width:46px}.r-opd>button.aan{background:#0c5438;color:#fff;border-color:#0c5438}.r-opd .r-eigen{margin:0}
+.r-orde{margin:10px 0;padding:0 0 0 26px;columns:2}.r-orde li{padding:3px 0}.r-orde b{margin-left:8px;color:#0c5438}
 }
 @media(prefers-reduced-motion:reduce){.tel *,.regie *{animation-duration:0s!important}}
