@@ -12,7 +12,7 @@ import {
 } from './firebase/useGameSession'
 import { usePlayers, addPlayer, deletePlayer, ensureDefaultPlayersSeeded } from './firebase/players'
 import { DEFAULT_PLAYERS } from './data/defaultPlayers'
-import { quiznightAccentFor, hasQuizPage, quizPageUrl } from './data/themes'
+import { quiznightAccentFor, hasQuizPage, quizPageUrl, HAS_DIRECTOR } from './data/themes'
 import { maakQuiz } from './quiz/opslag'
 import { ADMIN_TOKEN } from './config/admin'
 import './App.css'
@@ -94,7 +94,7 @@ function App() {
 
   useEffect(() => {
     if (currentGameId && onQuizPage) {
-      window.location.replace(quizPageUrl(currentGameId, readOnlyMode))
+      window.location.replace(quizPageUrl(currentGameId, readOnlyMode ? 'view' : ''))
     }
   }, [currentGameId, onQuizPage, readOnlyMode])
 
@@ -174,7 +174,7 @@ function App() {
     }
 
     if (hasQuizPage(style)) {
-      window.location.assign(quizPageUrl(maakQuiz({ name: gameName, isPublic, style })))
+      window.location.assign(quizPageUrl(maakQuiz({ name: gameName, isPublic, style }), HAS_DIRECTOR.includes(style) ? 'regie' : ''))
       return
     }
 

@@ -4,15 +4,25 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 export const rustig = matchMedia('(prefers-reduced-motion: reduce)').matches
 
-export function useSchaal() {
-  const [schaal, setSchaal] = useState(1)
+// Fits the window, or the element in `vak` for a small preview.
+export function useSchaal(vak) {
+  const [maat, setMaat] = useState({ schaal: 1, breed: 1920 })
   useLayoutEffect(() => {
-    const maat = () => setSchaal(Math.min(innerWidth / 1920, innerHeight / 1080))
-    maat()
-    addEventListener('resize', maat)
-    return () => removeEventListener('resize', maat)
-  }, [])
-  return { transform: `translate(-50%,-50%) scale(${schaal})` }
+    const el = vak?.current
+    const meet = () => {
+      const [w, h] = el ? [el.clientWidth, el.clientHeight] : [innerWidth, innerHeight]
+      setMaat({ schaal: Math.min(w / 1920, h / 1080), breed: w })
+    }
+    meet()
+    if (!el) {
+      addEventListener('resize', meet)
+      return () => removeEventListener('resize', meet)
+    }
+    const kijker = new ResizeObserver(meet)
+    kijker.observe(el)
+    return () => kijker.disconnect()
+  }, [vak])
+  return { transform: `translate(-50%,-50%) scale(${maat.schaal})`, '--w': `${maat.breed}px` }
 }
 
 // Returns the canvas in front of the players; `sfeer` falls behind them.

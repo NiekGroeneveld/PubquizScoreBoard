@@ -39,13 +39,12 @@ function laatstGetoond(gameId) {
   }
 }
 
-// `begin`: the scores to start from when this device never showed any.
-export default function Scherm({ gameId, data, stijl, naam, offline, begin }) {
+export default function Scherm({ gameId, data, stijl, naam, offline }) {
   const kerst = naam !== 'vuurwerknacht'
   const schaal = useSchaal()
   // Opens with the score it showed last, then moves to the current one, so
   // the room sees what changed since the previous round.
-  const [getoond, setGetoond] = useState(() => laatstGetoond(gameId) || begin || data.scores)
+  const [getoond, setGetoond] = useState(() => laatstGetoond(gameId) || data.scores)
   const [winst, setWinst] = useState({})
   const [klaar, setKlaar] = useState(rustig)
   const podium = useRef(null)

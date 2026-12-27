@@ -1,0 +1,676 @@
+// The television: a slideshow without any controls. It only shows what the
+// director chose. Slides are 1920 x 1080 and scaled to the screen.
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { rustig, useSchaal, useVuur } from '../podium'
+import { zoveelStemmen, letter, lees } from './loop'
+import { Antwoord, Kop, lichtVan, Naam, naamVan, teken, Tekening, Thema } from './Beeld'
+import { useKlok } from './klok'
+import { qrSvg } from './qr'
+
+// True `ms` after `aan` turns true, and at once when the slide opens that way.
+function useNa(aan, ms) {
+  const [na, setNa] = useState(aan)
+  useEffect(() => {
+    if (!aan || rustig) {
+      setNa(aan)
+      return
+    }
+    const t = setTimeout(() => setNa(true), ms)
+    return () => clearTimeout(t)
+  }, [aan, ms])
+  return aan && na
+}
+
+const Titel = ({ className, children }) => <h1 className={`titel ${className}`}>{children}</h1>
+const Decor = ({ naam, ver }) => {
+  const { stijl } = useContext(Thema)
+  const src = stijl.quiz[naam] || stijl.beeld[naam] || stijl.decor
+  return <div className={`decor ${ver ? 'ver-weg' : ''}`} style={{ backgroundImage: `url(${src})` }} />
+}
+const Plaat = ({ naam, className }) => {
+  const { stijl } = useContext(Thema)
+  return <img className={className} src={stijl.quiz[naam]} alt="" />
+}
+const Kopje = ({ b }) => (
+  <div className="t-kop">
+    <span className="nr">{b.ronde.naam}</span>
+    {b.ronde.vragen.length > 1 && <span>Vraag {b.vraag.nummer} van {b.ronde.vragen.length}</span>}
+    {b.quiz.voorbeeld && <span className="voorbeeld">Voorbeeld</span>}
+  </div>
+)
+
+// Gives text the largest size that fits its box.
+function usePassend(van, tot, deps) {
+  const ref = useRef(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    let n = van
+    const past = () => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1
+    el.style.fontSize = `${n}px`
+    while (n > tot && !past()) {
+      n -= 2
+      el.style.fontSize = `${n}px`
+    }
+  }, deps) // eslint-disable-line react-hooks/exhaustive-deps
+  return ref
+}
+
+/* ---------- opening ---------- */
+function Omslag({ b }) {
+  const { stijl } = useContext(Thema)
+  const alle = b.quiz.spelleider ? [b.quiz.spelleider, ...b.spelers] : b.spelers
+  const stap = Math.min(300, 1656 / Math.max(1, alle.length - 1))
+  const plek = (i) => 960 + (i - (alle.length - 1) / 2) * stap
+  return (
+    <>
+      <Decor />
+      <Titel className="groot">The Boys Quiz</Titel>
+      <p className="onder">{stijl.editie}</p>
+      {alle.map((id, i) => (
+        <div key={id} className="lid" style={{ left: plek(i) - 240, top: i % 2 ? 512 : 604, zIndex: i % 2 ? 1 : 2, '--i': i }}>
+          <img className="speler" src={stijl.beeld[id]} alt={naamVan(id)} width="480" height="480" />
+        </div>
+      ))}
+      <div className="vloer" />
+      {alle.map((id, i) => (
+        <div key={id} className="lidnaam" style={{ left: plek(i), '--i': i }}>
+          <Naam id={id} breed={200} hoog={116} />
+        </div>
+      ))}
+    </>
+  )
+}
+
+function Join({ b, joinUrl }) {
+  return (
+    <>
+      <Decor />
+      <div className="laag t-scherm" />
+      <Titel className="t-groot">The Boys Quiz</Titel>
+      <div className="t-qr">
+        <img src={qrSvg(joinUrl)} alt="QR-code om mee te doen" />
+        <p>Scan en kies je icoon</p>
+      </div>
+      <div className="t-boom">
+        {b.spelers.map((id) => (
+          <div key={id} className={`t-gast ${b.binnen(id) ? 'er' : ''}`}>
+            <i className="t-leeg" />
+            <div className="t-in">
+              <Kop id={id} maat={190} />
+              <Naam id={id} breed={230} hoog={92} />
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
+  )
+}
+
+function Spelers({ b, vuur }) {
+  const { stijl } = useContext(Thema)
+  const alle = b.quiz.spelleider ? [b.quiz.spelleider, ...b.spelers] : b.spelers
+  useEffect(() => {
+    if (rustig) return
+    const klokken = alle.map((id, i) =>
+      setTimeout(() => vuur.current?.knal(210 + (i % 3) * 610, 150 + Math.floor(i / 3) * 346, lichtVan(id), 70, 4), 900 + i * 420)
+    )
+    return () => klokken.forEach(clearTimeout)
+    // Once, when the slide opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  return (
+    <>
+      <Decor ver />
+      {alle.map((id, i) => (
+        <div key={id} className="kaart" style={{ left: 60 + (i % 3) * 610, top: 24 + Math.floor(i / 3) * 340, '--i': i }}>
+          <img className="speler" src={stijl.beeld[id]} alt={naamVan(id)} width="300" height="300" />
+          <Naam id={id} breed={350} hoog={190} />
+        </div>
+      ))}
+    </>
+  )
+}
+
+const Ronde = ({ b }) => (
+  <>
+    <Decor naam={b.ronde.decor} />
+    <div className="laag links" />
+    <div className="rek">
+      <Plaat naam={b.ronde.prop} />
+    </div>
+    <div className="rt">
+      <p className="nr">Ronde {b.ronde.nummer}</p>
+      <Titel className="ronde">{b.ronde.naam}</Titel>
+      <p className="uitleg">{b.ronde.uitleg}</p>
+      <p className="t-regel">{b.ronde.regel}</p>
+    </div>
+  </>
+)
+
+/* ---------- question ---------- */
+// Everyone in a row: who is in on the waiting slide, points after the reveal.
+function Rij({ b }) {
+  const goed = b.fase === 'goed'
+  return (
+    <div className="t-rij" style={{ '--n': b.spelers.length }}>
+      {b.spelers.map((id) => {
+        const er = b.heeft(id)
+        const n = b.onthuld ? b.oordeel(id) : null
+        return (
+          <div key={id} className={`t-plek ${goed ? '' : er ? 'klaar' : 'wacht'} ${n != null ? 'telt' : ''} ${n > 0 ? '' : 'nul'}`}>
+            <div className="t-wie">
+              <Kop id={id} maat={goed ? 130 : 150} />
+              <Naam id={id} breed={206} hoog={84} />
+            </div>
+            <b className="t-plus">{n != null && teken(n)}</b>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function Cadeau({ id, papier, x, y, maat, open, wacht = 0, vuur }) {
+  const { stijl } = useContext(Thema)
+  const schud = useNa(open, wacht)
+  const uit = useNa(open, wacht + 620)
+  const eerder = useRef(uit)
+  useEffect(() => {
+    if (uit && !eerder.current && !rustig) {
+      vuur.current?.knal(x, y - maat * 0.525, '#F2C14E', 130, 5.5)
+      vuur.current?.knal(x, y - maat * 0.525, lichtVan(id), 60, 4)
+    }
+    eerder.current = uit
+  }, [uit, id, x, y, maat, vuur])
+  const deel = (soort) => stijl.quiz[`cadeau-${papier}-${soort}`]
+  return (
+    <div
+      className={`ver ver-${papier} ${uit ? 'uit' : schud ? 'schud' : ''}`}
+      style={{ left: x - maat / 2, top: y - maat * 0.865, width: maat, height: maat, '--s': `${maat}px` }}
+    >
+      <div className="stralen" />
+      <img className="open" src={deel('open')} alt="" />
+      <div className="raam">
+        <img className="speler rijst" src={stijl.beeld[id]} alt="" style={{ width: maat * 0.7, height: maat * 0.7 }} />
+      </div>
+      <img className="open voor" src={deel('open')} alt="" />
+      <img className="dicht" src={deel('dicht')} alt="" />
+      <img className="deksel" src={deel('deksel')} alt="" />
+      <b className="vraagteken">?</b>
+      <div className="bordje">
+        <Naam id={id} breed={maat * 0.6} hoog={maat * 0.25} />
+      </div>
+    </div>
+  )
+}
+
+function Bel({ bericht, b, i }) {
+  const [wie, tekst] = bericht
+  const n = b.vraag.goed.indexOf(wie)
+  const bekend = useNa(b.fase === 'goed' && b.regie.onth > n, n ? 1700 : 2400)
+  return (
+    <div className={`bel bel-${b.vraag.slots[n][0]} ${n % 2 ? 'b' : 'a'} ${bekend ? 'bekend' : ''}`} style={{ '--i': i }}>
+      <div className="wie">
+        <Naam id={wie} breed={250} hoog={80} />
+      </div>
+      {tekst}
+    </div>
+  )
+}
+
+const CADEAUS = {
+  1: { maat: 560, y: 750, x: [1440] },
+  2: { maat: 430, y: 720, x: [1255, 1640] },
+  3: { maat: 350, y: 690, x: [1190, 1462, 1734] },
+}
+function VraagWie({ b, vuur }) {
+  const chat = usePassend(42, 20, [b.vraag.key])
+  const plek = CADEAUS[b.vraag.goed.length]
+  return (
+    <>
+      <div className="chat t-chat" ref={chat}>
+        {b.vraag.berichten.map((bericht, i) => (
+          <Bel key={i} bericht={bericht} b={b} i={i} />
+        ))}
+      </div>
+      {b.vraag.goed.map((id, i) => (
+        <Cadeau key={id} id={id} papier={b.vraag.slots[i][0]} x={plek.x[i]} y={plek.y} maat={plek.maat} open={b.fase === 'goed' && b.regie.onth > i} wacht={i ? 0 : 700} vuur={vuur} />
+      ))}
+    </>
+  )
+}
+
+function VraagMeer({ b }) {
+  const { lied, artiest, goed, plek } = b.vraag
+  const titel = usePassend(130, 60, [lied])
+  return (
+    <>
+      <h1 className="titel t-lied" ref={titel}>{lied}</h1>
+      <p className="t-artiest">{artiest}</p>
+      <Plaat naam="ronde-2" className="t-plaat" />
+      <div className={`t-had ${goed.length > 4 ? 'veel' : ''}`}>
+        {goed.map((id, i) => (
+          <div key={id} style={{ '--i': i }}>
+            <Kop id={id} maat={goed.length > 4 ? 150 : 230} />
+            <Naam id={id} breed={goed.length > 4 ? 180 : 250} hoog={goed.length > 4 ? 74 : 104} />
+            <b className="nr">#{plek[id]}</b>
+          </div>
+        ))}
+      </div>
+    </>
+  )
+}
+
+function VraagKeuze({ b }) {
+  const { stijl } = useContext(Thema)
+  const { vraag, wie, top, opties, goed } = b.vraag
+  const lijst = usePassend(60, 26, [b.vraag.key])
+  return (
+    <>
+      {wie && top ? (
+        <>
+          <div className="t-basic">
+            <img className="speler" src={stijl.beeld[wie]} alt={naamVan(wie)} width="430" height="430" />
+            <Naam id={wie} breed={330} hoog={130} />
+          </div>
+          <ol className="t-top">
+            {top.map(([naam, n], i) => (
+              <li key={naam} style={{ '--i': i }}>
+                <span>{naam}</span>
+                <b>{n}</b>
+              </li>
+            ))}
+          </ol>
+        </>
+      ) : (
+        <h2 className="t-vraag t-links">{vraag}</h2>
+      )}
+      <div className={`t-opties ${wie && top ? '' : 'breed'}`} ref={lijst}>
+        {opties.map((o, i) => (
+          <div key={i} className={letter(i) === goed ? 'goed' : ''}>
+            <b>{letter(i)}</b>
+            <span>{o}</span>
+          </div>
+        ))}
+      </div>
+    </>
+  )
+}
+
+function Uitslag({ b, vuur }) {
+  const toon = b.fase === 'goed'
+  const m = toon && b.vraag.soort === 'wijs' ? b.meeste() : null
+  const top =
+    toon && b.vraag.soort === 'teken'
+      ? b.winnaar || b.spelers.filter((id) => b.antwoord(id)).sort((x, y) => b.stemmen(y) - b.stemmen(x))[0]
+      : null
+  const knal = Boolean(m?.m || top)
+  useEffect(() => {
+    if (!knal || rustig) return
+    const t = setTimeout(() => vuur.current?.knal(m ? 960 : 700, 400, '#F2C14E', 200, 7), 700)
+    return () => clearTimeout(t)
+    // Again when another winner is chosen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [knal, top])
+  if (b.vraag.soort === 'tekst') return <TekstGoed goed={b.vraag.goed} toon={toon} />
+  if (m) {
+    return (
+      <div className="t-uitslag">
+        {m.wie.slice(0, 3).map((id) => (
+          <div key={id}>
+            <Kop id={id} maat={220} />
+            <Naam id={id} breed={340} hoog={130} />
+            <b className="nr">{zoveelStemmen(m.m)}</b>
+          </div>
+        ))}
+      </div>
+    )
+  }
+  if (top) {
+    return (
+      <div className="t-winst" key={top}>
+        <Tekening lijnen={lees('teken', b.antwoord(top))} />
+        <div>
+          <Kop id={top} maat={200} />
+          <Naam id={top} breed={420} hoog={150} />
+          <b className="nr">{b.winnaar === top ? 'Winnaar' : zoveelStemmen(b.stemmen(top))}</b>
+        </div>
+      </div>
+    )
+  }
+  return null
+}
+function TekstGoed({ goed, toon }) {
+  const ref = usePassend(140, 50, [goed])
+  // Not in the page before the reveal, so nobody finds it.
+  return <div className="t-goed titel" ref={ref}>{toon && goed}</div>
+}
+
+function Vraag({ b, vuur }) {
+  const { soort } = b.vraag
+  const donker = soort === 'wie' || soort === 'meer'
+  return (
+    <>
+      <Decor naam={b.ronde.decor} />
+      <div className={`laag ${donker ? 'links' : 't-scherm'}`} />
+      <Kopje b={b} />
+      {soort === 'meer' && <div className="aantal t-aantal">{b.vraag.goed.length}</div>}
+      <div className={`t-main v-${soort}`}>
+        {soort === 'wie' && <VraagWie b={b} vuur={vuur} />}
+        {soort === 'meer' && <VraagMeer b={b} />}
+        {soort === 'keuze' && <VraagKeuze b={b} />}
+        {!donker && soort !== 'keuze' && (
+          <>
+            <h2 className="t-vraag">{b.vraag.vraag}</h2>
+            <Uitslag b={b} vuur={vuur} />
+          </>
+        )}
+      </div>
+      <Rij b={b} />
+    </>
+  )
+}
+
+// The question again, small, on the waiting slide and above the answers.
+function Kort({ b, boven }) {
+  const v = b.vraag
+  const ref = usePassend(boven ? 29 : 36, 14, [v.key])
+  let inhoud
+  if (v.soort === 'wie') {
+    inhoud = v.berichten.map(([wie, tekst], i) => (
+      <span key={i} className={`t-bel bel-${v.slots[v.goed.indexOf(wie)][0]}`}>{tekst}</span>
+    ))
+  } else if (v.soort === 'meer') {
+    inhoud = (
+      <>
+        <h2>{v.lied}, {v.artiest}</h2>
+        <p>{v.goed.length === 1 ? 'Eén iemand had dit nummer' : `${v.goed.length} mensen hadden dit nummer`}</p>
+      </>
+    )
+  } else {
+    inhoud = (
+      <>
+        <h2>{v.vraag}</h2>
+        {v.opties && (
+          <p className="t-kk">
+            {v.opties.map((o, i) => (
+              <span key={i}><b>{letter(i)}</b> {o}</span>
+            ))}
+          </p>
+        )}
+      </>
+    )
+  }
+  return <div className={`t-kort ${boven ? 't-boven' : ''}`} ref={ref}>{inhoud}</div>
+}
+
+function Wacht({ b }) {
+  const over = useKlok(b.fase === 'open' ? b.regie.aftelTot : null, b.data.verschil)
+  const n = b.spelers.filter(b.heeft).length
+  const dicht = b.fase === 'dicht'
+  return (
+    <>
+      <Decor naam={b.ronde.decor} ver />
+      <Kopje b={b} />
+      <Kort b={b} />
+      <div className="t-teller">
+        <b className="nr">{n} van {b.spelers.length}</b>
+        <p>
+          {dicht ? 'De antwoorden zijn gesloten' : n === b.spelers.length ? 'Iedereen is klaar' : b.vraag.soort === 'teken' ? 'tekeningen zijn binnen' : 'antwoorden zijn binnen'}
+        </p>
+      </div>
+      <Rij b={b} />
+      <div className={`t-klok ${over ? 'aan' : ''}`}>{over || ''}</div>
+    </>
+  )
+}
+
+function Stempel({ b, id }) {
+  const n = b.oordeel(id)
+  if (n == null) return null
+  return (
+    <i className={`t-stempel ${n > 0 ? '' : 'mis'}`}>
+      {n <= 0 ? 'Fout' : n >= b.maxPunten(id) ? 'Goed!' : 'Bijna!'}
+      <b>{teken(n)}</b>
+    </i>
+  )
+}
+
+function Zin({ b, v, groot }) {
+  const ref = usePassend(groot ? 150 : 50, groot ? 50 : 22, [v, groot])
+  return (
+    <div className={groot ? 't-doek k-tekst' : 't-inh k-zin'} ref={ref}>
+      <Antwoord vraag={b.vraag} v={v} />
+    </div>
+  )
+}
+const Inhoud = ({ b, v, groot }) =>
+  b.vraag.soort === 'tekst' ? (
+    <Zin b={b} v={v} groot={groot} />
+  ) : (
+    <div className={groot ? `t-doek k-${b.vraag.soort}` : 't-inh'}>
+      <Antwoord vraag={b.vraag} v={v} />
+    </div>
+  )
+
+function Antwoorden({ b }) {
+  const { namen, groot } = b.regie
+  const tekenen = b.vraag.soort === 'teken'
+  const nummer = (id) => tekenen && <b className="nr">{letter(b.volgorde.indexOf(id))}</b>
+  const groots = groot && b.antwoord(groot)
+  return (
+    <>
+      <Decor naam={b.ronde.decor} ver />
+      <Kopje b={b} />
+      <Kort b={b} boven />
+      <div className={`t-muur k-${b.vraag.soort}`} style={{ '--n': Math.max(1, Math.ceil(b.spelers.length / 2)) }}>
+        {(namen ? b.spelers : b.volgorde).map((id, i) => {
+          const v = b.antwoord(id)
+          const zie = v && b.tv[id]
+          return (
+            <div key={id} className={`t-vak ${zie ? 'zie' : ''}`} style={{ '--i': i }}>
+              {!v ? (
+                <div className="t-niets">Geen antwoord</div>
+              ) : zie ? (
+                <>
+                  <Inhoud b={b} v={v} />
+                  {!tekenen && <Stempel b={b} id={id} />}
+                </>
+              ) : (
+                <Plaat naam={`cadeau-${i % 2 ? 'groen' : 'rood'}-dicht`} className="t-pakje" />
+              )}
+              <div className="t-van">
+                {namen && <Kop id={id} maat={84} />}
+                {namen && <Naam id={id} breed={230} hoog={74} />}
+                {v && nummer(id)}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+      {groots && (
+        <div className="t-groot-antw aan vers" key={groot}>
+          <h2>{b.vraag.vraag}</h2>
+          <Inhoud b={b} v={groots} groot />
+          <Stempel b={b} id={groot} />
+          <div className="t-van">
+            {namen ? (
+              <>
+                <Kop id={groot} maat={150} />
+                <Naam id={groot} breed={420} hoog={150} />
+              </>
+            ) : (
+              nummer(groot)
+            )}
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
+
+/* ---------- between the questions ---------- */
+const Inzet = ({ b }) => (
+  <>
+    <Decor />
+    <div className="laag t-scherm" />
+    <Titel className="t-groot">Zet je punten in</Titel>
+    <p className="t-onder">Goed is je inzet erbij. Fout is je inzet eraf.</p>
+    <Rij b={b} />
+  </>
+)
+
+const Missies = ({ b }) => (
+  <>
+    <Decor />
+    <div className="laag t-scherm" />
+    <Titel className="t-mid">De geheime missies</Titel>
+    <div className="t-missies">
+      {b.spelers.map((id) => {
+        const m = b.missie(id)
+        return (
+          <div key={id} className={`t-missie ${m == null ? '' : 'om'}`}>
+            <Kop id={id} maat={170} />
+            <Naam id={id} breed={240} hoog={90} />
+            <div className="t-brief">
+              <span>{m == null ? 'Geheim' : m > 0 ? 'Gelukt' : m < 0 ? 'Vals alarm' : 'Betrapt'}</span>
+              {m ? <b>{teken(m)}</b> : null}
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  </>
+)
+
+function Getal({ van, naar }) {
+  const [n, setN] = useState(van)
+  const nu = useRef(van)
+  useEffect(() => {
+    const begin = nu.current
+    if (begin === naar) return
+    if (rustig) {
+      nu.current = naar
+      setN(naar)
+      return
+    }
+    const t0 = performance.now()
+    let frame
+    const tel = (t) => {
+      const f = Math.min(1, Math.max(0, (t - t0) / 1400))
+      nu.current = Math.round(begin + (naar - begin) * (1 - (1 - f) ** 3))
+      setN(nu.current)
+      if (f < 1) frame = requestAnimationFrame(tel)
+    }
+    frame = requestAnimationFrame(tel)
+    return () => cancelAnimationFrame(frame)
+  }, [naar])
+  return n
+}
+
+// Opens with the score of the previous time, then the baubles move.
+function Stand({ b, vuur }) {
+  const oud = b.data.quiz.oud || {}
+  const [begonnen, setBegonnen] = useState(rustig)
+  useEffect(() => {
+    if (begonnen) return
+    const t = setTimeout(() => setBegonnen(true), 1700)
+    return () => clearTimeout(t)
+  }, [begonnen])
+  const waarde = (id) => (begonnen ? b.score(id) : oud[id] || 0)
+  const alle = b.spelers.map(waarde)
+  const min = Math.min(...alle)
+  const max = Math.max(...alle)
+  const y = (n) => (max === min ? 540 : 570 - ((n - min) / (max - min)) * 400)
+
+  const eind = b.st.s === 'eind'
+  const beste = Math.max(...b.spelers.map(b.score))
+  const top = b.spelers.filter((id) => b.score(id) === beste)
+  const winst = useNa(eind && begonnen, 1500)
+  useEffect(() => {
+    if (!winst || rustig) return
+    const klokken = Array.from({ length: 6 }, (_, i) =>
+      setTimeout(() => vuur.current?.knal(300 + Math.random() * 1300, 200 + Math.random() * 300, i % 2 ? '#F2C14E' : lichtVan(top[0]), 160, 7), i * 420)
+    )
+    return () => klokken.forEach(clearTimeout)
+    // Once, when the winner is shown.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [winst])
+  const stap = Math.min(260, 1582 / Math.max(1, b.spelers.length - 1))
+  return (
+    <>
+      <Decor />
+      <div className="laag" />
+      <Titel className="stand">
+        {!eind ? 'Tussenstand' : !winst ? 'De einduitslag' : top.length > 2 ? 'Gelijkspel!' : `${top.map(naamVan).join(' en ')} ${top.length > 1 ? 'winnen' : 'wint'}!`}
+      </Titel>
+      {b.spelers.map((id, i) => (
+        <div
+          key={id}
+          className={`kolom t-kolom ${winst && top.includes(id) ? 't-win' : ''}`}
+          style={{ left: 960 + (i - (b.spelers.length - 1) / 2) * stap, top: y(waarde(id)), '--i': i, '--pk': lichtVan(id) }}
+        >
+          <i className="draad" />
+          <Kop id={id} maat={186} />
+          <div className="bij">
+            <Naam id={id} breed={210} hoog={94} />
+            <b><Getal van={oud[id] || 0} naar={waarde(id)} /></b>
+          </div>
+        </div>
+      ))}
+    </>
+  )
+}
+
+/* ---------- the show ---------- */
+const DIAS = { omslag: Omslag, join: Join, spelers: Spelers, ronde: Ronde, inzet: Inzet, missies: Missies, stand: Stand, eind: Stand, lees: Vraag, goed: Vraag, open: Wacht, dicht: Wacht, antw: Antwoorden, stem: Antwoorden }
+// Steps that share a slide change it instead of moving to a new one.
+const dia = (b) => {
+  const { st, fase } = b
+  const groep = { dicht: 'open', stem: 'antw' }[fase] || fase
+  return [groep, st.r ?? '', st.q ?? ''].join('-')
+}
+
+function Dia({ b, schaal, className, joinUrl }) {
+  const { stijl } = useContext(Thema)
+  const podium = useRef(null)
+  const goud = !b.ronde || !b.ronde.decor || b.ronde.decor === 'gordijn' || ['stand', 'eind', 'inzet', 'missies'].includes(b.st.s)
+  const vuur = useVuur(podium, stijl, goud ? stijl.goud : stijl.sneeuw)
+  const Soort = DIAS[b.fase]
+  return (
+    <div className={`podium s-${b.st.s} ${className}`} ref={podium} style={schaal} data-f={b.fase}>
+      <Soort b={b} vuur={vuur} joinUrl={joinUrl} />
+    </div>
+  )
+}
+
+export default function Tv({ b, joinUrl, klein }) {
+  const vak = useRef(null)
+  const schaal = useSchaal(vak)
+  const key = dia(b)
+  // The slide that is leaving stays as it was until the transition is over.
+  const [oud, setOud] = useState(null)
+  const vorig = useRef({ key, b })
+  const [richting, setRichting] = useState('')
+  const [getoond, setGetoond] = useState(key)
+  if (key !== getoond) {
+    setGetoond(key)
+    setRichting(b.i < vorig.current.b.i ? 'achteruit' : 'vooruit')
+    setOud(rustig ? null : vorig.current)
+  }
+  useEffect(() => {
+    vorig.current = { key, b }
+  })
+  useEffect(() => {
+    if (!oud) return
+    const t = setTimeout(() => setOud(null), 900)
+    return () => clearTimeout(t)
+  }, [oud])
+  return (
+    <div className={`quiz kerstnacht t-show ${richting} ${klein ? 'klein' : ''} ${b.regie.kalm ? 'rustig' : ''}`} ref={vak} aria-hidden={klein}>
+      {oud && oud.key !== key && <Dia key={oud.key} b={oud.b} schaal={schaal} className="oud" joinUrl={joinUrl} />}
+      <Dia key={key} b={b} schaal={schaal} className={richting ? 'in' : ''} joinUrl={joinUrl} />
+    </div>
+  )
+}

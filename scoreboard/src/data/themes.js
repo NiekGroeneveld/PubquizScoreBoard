@@ -12,7 +12,7 @@ export const BOARD_STYLES = [
   {
     id: 'kerstnacht',
     label: 'Kerstnacht',
-    description: 'Christmas baubles on a velvet stage, with a points screen for your phone',
+    description: 'A complete Christmas quiz: slides for the TV, players on their phones, you direct',
   },
   {
     id: 'vuurwerknacht',
@@ -23,14 +23,16 @@ export const BOARD_STYLES = [
 
 // These styles have their own page (quiz/), players and way of scoring.
 const QUIZ_PAGE_STYLES = ['kerstnacht', 'vuurwerknacht']
+// Of those, the ones with a full quiz: a new game opens on the director screen.
+export const HAS_DIRECTOR = ['kerstnacht']
 
 export function hasQuizPage(style) {
   return QUIZ_PAGE_STYLES.includes(style)
 }
 
-export function quizPageUrl(gameId, readOnly = false) {
+export function quizPageUrl(gameId, mode) {
   const query = new URLSearchParams({ game: gameId })
-  if (readOnly) query.set('mode', 'view')
+  if (mode) query.set('mode', mode)
   return `${import.meta.env.BASE_URL}quiz/?${query}`
 }
 

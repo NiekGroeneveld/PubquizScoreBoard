@@ -5,18 +5,21 @@ import { STIJLEN } from './stijlen'
 import { laadLetters } from './stijl'
 import Scherm from './Scherm'
 import Invoer from './Invoer'
-import Diashow from './Diashow'
+import Spel from './spel/Spel'
+import { leesGeheim } from './spel/inhoud'
 import './letters.css'
 import './quiz.css'
-import './diashow.css'
 
 // ?game=<id>              enter points (phone)
-// ?game=<id>&mode=quiz    the quiz itself, as slides for the TV
+// ?game=<id>&mode=speel   a player joins the quiz on a phone
+// ?game=<id>&mode=regie   the director runs the quiz
+// ?game=<id>&mode=tv      the quiz as slides for the TV, opened from mode=regie
 // ?game=<id>&mode=scherm  score screen for the TV, press P to enter points there
 // ?game=<id>&mode=view    score screen, read only
 const params = new URLSearchParams(window.location.search)
 const gameId = params.get('game')
 const mode = params.get('mode')
+const SPEL = ['speel', 'regie', 'tv']
 
 function Start() {
   const laatste = laatsteQuiz()
@@ -24,7 +27,7 @@ function Start() {
     <main className="start">
       <h1>The Boys Quiz</h1>
       {laatste && (
-        <a className="knop" href={`?game=${laatste}`}>
+        <a className="knop" href={`?game=${laatste}${leesGeheim(laatste) ? '&mode=regie' : ''}`}>
           Verder met de laatste quiz
         </a>
       )}
@@ -32,7 +35,7 @@ function Start() {
         <button
           key={style}
           className="knop licht"
-          onClick={() => window.location.assign(`?game=${maakQuiz({ style })}`)}
+          onClick={() => window.location.assign(`?game=${maakQuiz({ style })}${s.quiz ? '&mode=regie' : ''}`)}
         >
           Nieuwe quiz: {s.label}
         </button>
@@ -49,7 +52,7 @@ function Quiz() {
   const quiz = useRef(null)
 
   useEffect(() => {
-    quiz.current = openQuiz(gameId, setData)
+    quiz.current = openQuiz(gameId, setData, { volgt: mode === 'tv' })
     const wacht = setTimeout(() => setTraag(true), 4000)
     return () => {
       clearTimeout(wacht)
@@ -58,7 +61,7 @@ function Quiz() {
   }, [])
 
   useEffect(() => {
-    if (mode !== 'scherm' && mode !== 'quiz') return
+    if (mode !== 'scherm') return
     const toets = (e) => {
       if (e.key.toLowerCase() === 'p' && e.target.tagName !== 'INPUT') setPaneel((p) => !p)
     }
@@ -86,15 +89,10 @@ function Quiz() {
 
   const stijl = STIJLEN[data.stijl] || STIJLEN.kerstnacht
   const offline = traag && !data.verbonden
-  const invoer = <Invoer gameId={gameId} data={data} stijl={stijl} quiz={quiz} offline={offline} />
-  if (mode === 'quiz' && stijl.quiz) {
-    return (
-      <>
-        <Diashow gameId={gameId} data={data} stijl={stijl} offline={offline} onPunten={() => setPaneel((p) => !p)} />
-        {paneel && <aside className="paneel">{invoer}</aside>}
-      </>
-    )
+  if (SPEL.includes(mode) && stijl.quiz) {
+    return <Spel gameId={gameId} data={data} stijl={stijl} spel={quiz} offline={offline} mode={mode} />
   }
+  const invoer = <Invoer gameId={gameId} data={data} stijl={stijl} quiz={quiz} offline={offline} />
   if (mode !== 'scherm' && mode !== 'view') return invoer
   return (
     <>

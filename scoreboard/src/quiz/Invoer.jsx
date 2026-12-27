@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { SPELERS } from './spelers'
+import { MISSIE } from './spel/loop'
 
 const BEDRAGEN = [10, 20, 50, 100, 200, 300]
 const naamVan = Object.fromEntries(SPELERS.map((s) => [s.id, s.naam]))
@@ -54,7 +55,7 @@ export default function Invoer({ gameId, data, stijl, quiz, offline }) {
     setEigen('')
   }
   const eigenPunten = Math.abs(parseInt(eigen, 10)) || 0
-  const missie = eigenPunten || 100
+  const missie = eigenPunten || MISSIE
 
   const deel = (mode) => {
     const url = new URL(window.location.href)
@@ -179,7 +180,7 @@ export default function Invoer({ gameId, data, stijl, quiz, offline }) {
           ))}
         </div>
         {stijl.quiz && (
-          <a className="knop" href={deel('quiz')} target="_blank" rel="noreferrer">Open de quiz voor op tv</a>
+          <a className="knop" href={deel('regie')}>Open de regie van de quiz</a>
         )}
         <a className="knop" href={deel('scherm')} target="_blank" rel="noreferrer">Open het scorescherm</a>
         <button
