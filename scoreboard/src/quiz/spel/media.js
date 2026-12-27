@@ -41,13 +41,14 @@ async function doe(soort, werk) {
 const haal = (naam) => doe('readonly', (s) => s.get(sleutel(naam)))
 const zet = (naam, record) => doe('readwrite', (s) => s.put(record, sleutel(naam)))
 
+export const isKlank = (naam) => /\.(mp3|m4a|aac|wav)$/i.test(naam)
 const isFilm = (blob, naam) => blob.type.startsWith('video/') || FILM.test(naam)
 
 // Can this browser show the file? iPhone videos do not play everywhere.
-function speeltAf(blob, film) {
+function speeltAf(blob, film, klank) {
   return new Promise((klaar) => {
     const url = URL.createObjectURL(blob)
-    const el = document.createElement(film ? 'video' : 'img')
+    const el = document.createElement(film ? 'video' : klank ? 'audio' : 'img')
     const uit = (ja) => {
       clearTimeout(wacht)
       URL.revokeObjectURL(url)
@@ -59,7 +60,8 @@ function speeltAf(blob, film) {
       el.preload = 'auto'
       // A file with only sound that plays has no width.
       el.onloadeddata = () => uit(el.videoWidth > 0)
-    } else el.onload = () => uit(true)
+    } else if (klank) el.oncanplay = () => uit(true)
+    else el.onload = () => uit(true)
     el.onerror = () => uit(false)
     el.src = url
   })
@@ -70,7 +72,7 @@ export async function bewaarBestanden(bestanden) {
   for (const bestand of bestanden) {
     const film = isFilm(bestand, bestand.name)
     const oud = await haal(bestand.name)
-    await zet(bestand.name, { blob: bestand, film, goed: await speeltAf(bestand, film), bal: oud?.bal || null, kader: oud?.kader || null, draai: oud?.draai || 0 })
+    await zet(bestand.name, { blob: bestand, film, goed: await speeltAf(bestand, film, isKlank(bestand.name)), bal: oud?.bal || null, kader: oud?.kader || null, draai: oud?.draai || 0 })
     roep({ soort: 'bestand', naam: sleutel(bestand.name) })
   }
 }
@@ -114,7 +116,9 @@ export function useBestand(naam) {
   return stand
 }
 
-export const bestandenVan = (vraag) => [...(vraag.media || []), ...(vraag.antwoordfoto ? [vraag.antwoordfoto] : [])]
+// Music under a video: a file, next to the built-in "kerst".
+export const muziekVan = (vraag) => (typeof vraag.stil === 'string' && vraag.stil !== 'kerst' ? vraag.stil : null)
+export const bestandenVan = (vraag) => [...(vraag.media || []), ...(vraag.antwoordfoto ? [vraag.antwoordfoto] : []), ...(muziekVan(vraag) ? [vraag.stil] : [])]
 export const mediaVan = (quiz) => [...new Set(quiz.rondes.flatMap((r) => r.vragen.flatMap(bestandenVan)))]
 
 // What the files of these names are like: {naam: 'ja' | 'nee' | 'weg'}.
