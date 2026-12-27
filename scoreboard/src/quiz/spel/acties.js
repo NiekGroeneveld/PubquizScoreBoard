@@ -38,6 +38,8 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
         inzet: Boolean(ronde.inzet),
         van: vraag.van || null,
         eigen: vraag.opdracht ? 'opdracht' : vraag.tekening ? 'tekening' : null,
+        // C is on the card too, so there is nothing to type.
+        vasteC: Boolean(vraag.opdrachten?.[2]) || null,
         geheim: Boolean(vraag.geheim),
         onthuld: b.onthuld,
         goed: b.onthuld ? goedTekst(b, naam) : null,

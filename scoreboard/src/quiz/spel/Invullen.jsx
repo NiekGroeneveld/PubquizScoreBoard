@@ -221,13 +221,13 @@ function Rang({ vraag, v, zet }) {
 }
 
 export const OPDRACHTEN = [['A', 'De eerste op je kaartje'], ['B', 'De tweede op je kaartje'], ['C', 'Zelf bedacht'], ['geen', 'Ik heb niets gedaan']]
-export function Wedden({ v, zet, metC }) {
+export function Wedden({ v, zet, metC, vasteC }) {
   return (
     <div className="keuzes inz">
       {OPDRACHTEN.filter(([k]) => k !== 'C' || metC).map(([k, tekst]) => (
         <button key={k} type="button" className={v === k ? 'kies' : ''} aria-pressed={v === k} onClick={() => zet(k)}>
           <b>{k === 'geen' ? 'Geen' : k}</b>
-          {tekst}
+          {k === 'C' && vasteC ? 'De derde op je kaartje' : tekst}
         </button>
       ))}
     </div>

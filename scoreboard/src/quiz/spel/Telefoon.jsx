@@ -72,10 +72,10 @@ function Beurt({ gameId, nu, record, brievenbus, stuur, los }) {
   return (
     <>
       <h2 className="vraagje">Jij bent aan de beurt. Op welke opdracht wed je?</h2>
-      <Wedden v={c ? 'C' : v} metC={Boolean(brievenbus)} zet={(k) => (k === 'C' && isBrief(v) ? null : stuur(k))} />
-      {c && !doorRegie && <Typen key={nu.key} v={isBrief(v) ? zelf : ''} begin={zelf} zet={verstuur} lengte={90} label="Jouw eigen opdracht" plek="Wat moest je doen?" knop="Verander je opdracht" />}
+      <Wedden v={c ? 'C' : v} metC={Boolean(brievenbus || nu.vasteC)} vasteC={nu.vasteC} zet={(k) => (k === 'C' && isBrief(v) ? null : stuur(k))} />
+      {c && !doorRegie && !nu.vasteC && <Typen key={nu.key} v={isBrief(v) ? zelf : ''} begin={zelf} zet={verstuur} lengte={90} label="Jouw eigen opdracht" plek="Wat moest je doen?" knop="Verander je opdracht" />}
       <p className="hulp">
-        {v == null ? 'Alleen de opdracht die je kiest, telt.' : v === 'C' ? 'Typ je opdracht en verstuur hem. Alleen de spelleider kan hem lezen.' : c && doorRegie ? 'De spelleider vulde je opdracht in.' : los ? 'Bewaard op je telefoon.' : 'Opgeslagen. Je mag nog wisselen.'}
+        {v == null ? 'Alleen de opdracht die je kiest, telt.' : v === 'C' && !nu.vasteC ? 'Typ je opdracht en verstuur hem. Alleen de spelleider kan hem lezen.' : c && doorRegie && !nu.vasteC ? 'De spelleider vulde je opdracht in.' : los ? 'Bewaard op je telefoon.' : 'Opgeslagen. Je mag nog wisselen.'}
       </p>
     </>
   )

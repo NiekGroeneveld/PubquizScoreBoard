@@ -279,8 +279,8 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
   const betVan = (v) => (v?.opdracht ? record(`${v.key}-bet`, v.van)?.v : null)
   const basis = st.q == null ? null : ronde.vragen[st.q]
   const ruweBet = betVan(basis)
-  const zelf = isBrief(ruweBet) ? leesBrief(ruweBet) : ''
-  // "typt": C is chosen, but there is no text yet.
+  const zelf = isBrief(ruweBet) ? leesBrief(ruweBet) : basis?.opdrachten?.[2] || ''
+  // C can also be on the card. "typt": C is chosen, but there is no text yet.
   const bet = isBrief(ruweBet) || ruweBet === 'C' ? (zelf ? 'C' : 'typt') : ruweBet
   const vraag = basis?.opdracht ? { ...basis, goed: { A: basis.opdrachten[0], B: basis.opdrachten[1], C: zelf }[bet] || '' } : basis
   const raders = vraag?.van ? spelers.filter((id) => id !== vraag.van) : spelers

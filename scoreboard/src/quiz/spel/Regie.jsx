@@ -342,7 +342,8 @@ function Wedden({ b, acties, onZelf }) {
   const { van, opdrachten, goed } = b.vraag
   // The last C, so that it can be chosen again after A or B.
   const [zelf, setZelf] = useState(null)
-  const nuZelf = b.bet === 'C' ? b.ruweBet : null
+  const vast = opdrachten[2]
+  const nuZelf = b.bet === 'C' && !vast ? b.ruweBet : null
   useEffect(() => {
     if (nuZelf) setZelf({ v: nuZelf, tekst: goed })
   }, [nuZelf, goed])
@@ -354,12 +355,12 @@ function Wedden({ b, acties, onZelf }) {
         <span>{!b.bet ? 'Kiest op de telefoon, of kies hier' : b.bet === 'geen' ? 'Niets gedaan, geen punten' : b.bet === 'typt' ? 'Koos C en typt nog' : 'Wedt op deze opdracht'}</span>
       </div>
       {OPDRACHTEN.map(([k], i) => (
-        <button key={k} type="button" className={b.bet === k ? 'aan' : ''} aria-pressed={b.bet === k} disabled={k === 'C' && !zelf} onClick={() => kies(k === 'C' ? zelf.v : k)}>
+        <button key={k} type="button" className={b.bet === k ? 'aan' : ''} aria-pressed={b.bet === k} disabled={k === 'C' && !vast && !zelf} onClick={() => kies(k === 'C' && !vast ? zelf.v : k)}>
           <b>{k === 'geen' ? 'Geen' : k}</b>
-          {k === 'geen' ? 'Niets gedaan. Sla deze speler over' : k === 'C' ? zelf?.tekst || 'Zelf bedacht, nog geen tekst' : opdrachten[i]}
+          {k === 'geen' ? 'Niets gedaan. Sla deze speler over' : k === 'C' ? vast || zelf?.tekst || 'Zelf bedacht, nog geen tekst' : opdrachten[i]}
         </button>
       ))}
-      {onZelf && (
+      {onZelf && !vast && (
         <form
           className="r-eigen"
           onSubmit={async (e) => {
@@ -498,6 +499,9 @@ function Antwoorden({ b, acties, links, onZelf }) {
             <button type="button" className="r-licht" onClick={acties.trekIn}>Haal de punten van deze vraag weer weg</button>
           )}
         </>
+      )}
+      {b.fase === 'goed' && b.vraag.opdracht && b.bet !== 'geen' && (
+        <div className="r-meld">Bevestigen drie getuigen de missie van {naamVan(b.vraag.van)}? Zo niet, tik op Niet gelukt.</div>
       )}
       {isVraag && !b.vraag.geheim && (
         <p className="r-goed">
