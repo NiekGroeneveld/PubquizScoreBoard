@@ -2,7 +2,7 @@
 // director chose. Slides are 1920 x 1080 and scaled to the screen.
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { rustig, useSchaal, useVuur } from '../podium'
-import { zoveelStemmen, letter, lees } from './loop'
+import { isDubbel, lees, letter, zoveelStemmen } from './loop'
 import { Antwoord, Kop, Mini, lichtVan, Naam, naamVan, teken, Tekening, Thema } from './Beeld'
 import Media, { VraagMedia } from './Media'
 import { useKlok } from './klok'
@@ -254,9 +254,10 @@ function VraagMeer({ b }) {
       <div className={`t-had ${goed.length > 4 ? 'veel' : ''}`}>
         {goed.map((id, i) => (
           <div key={id} style={{ '--i': i }}>
-            <Kop id={id} maat={goed.length > 4 ? 150 : 230} />
-            <Naam id={id} breed={goed.length > 4 ? 180 : 250} hoog={goed.length > 4 ? 74 : 104} />
+            <Kop id={id} maat={goed.length > 4 ? 140 : 160} />
+            <Naam id={id} breed={goed.length > 4 ? 150 : 220} hoog={goed.length > 4 ? 70 : 80} />
             <b className="nr">#{plek[id]}</b>
+            {isDubbel(b.vraag, id) && <i className="t-dubbel">Dubbel</i>}
           </div>
         ))}
       </div>
@@ -313,7 +314,7 @@ function VraagRang({ b, vuur }) {
       <h2 className="t-vraag">{vraag}</h2>
       <div className="t-trap">
         {volgorde.map((id, i) => (
-          <div key={id} className={`t-tree ${i >= vanaf ? 'op' : ''}`} style={{ left: i * 200, top: i * 17 }}>
+          <div key={id} className={`t-tree ${i >= vanaf ? 'op' : ''}`} style={{ left: (9 - volgorde.length) * 100 + i * 200, top: i * 17 }}>
             <b className="nr">{i + 1}</b>
             {i >= vanaf && (
               <div className="t-op">
