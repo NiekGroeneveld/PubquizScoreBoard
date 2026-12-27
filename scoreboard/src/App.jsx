@@ -12,7 +12,8 @@ import {
 } from './firebase/useGameSession'
 import { usePlayers, addPlayer, deletePlayer, ensureDefaultPlayersSeeded } from './firebase/players'
 import { DEFAULT_PLAYERS } from './data/defaultPlayers'
-import { quiznightAccentFor } from './data/themes'
+import { quiznightAccentFor, hasQuizPage, quizPageUrl } from './data/themes'
+import { maakQuiz } from './quiz/opslag'
 import { ADMIN_TOKEN } from './config/admin'
 import './App.css'
 
@@ -89,7 +90,16 @@ function App() {
     }
   }, [])
 
+  const onQuizPage = hasQuizPage(metadata?.style)
+
   useEffect(() => {
+    if (currentGameId && onQuizPage) {
+      window.location.replace(quizPageUrl(currentGameId, readOnlyMode))
+    }
+  }, [currentGameId, onQuizPage, readOnlyMode])
+
+  useEffect(() => {
+    if (onQuizPage) return
     if (currentGameId && isConnected && Object.keys(scores).length === 0) {
       const initialScores = {}
       const initialActivePlayers = {}
@@ -102,7 +112,7 @@ function App() {
       updateScores(initialScores)
       updateActivePlayers(initialActivePlayers)
     }
-  }, [currentGameId, isConnected, scores, players, updateScores, updateActivePlayers])
+  }, [currentGameId, isConnected, onQuizPage, scores, players, updateScores, updateActivePlayers])
 
   useEffect(() => {
     const url = new URL(window.location.href)
@@ -163,6 +173,11 @@ function App() {
       return
     }
 
+    if (hasQuizPage(style)) {
+      window.location.assign(quizPageUrl(maakQuiz({ name: gameName, isPublic, style })))
+      return
+    }
+
     const newGameId = await createNewGame(players, { name: gameName, isPublic, style })
     setCurrentGameId(newGameId)
     setReadOnlyMode(false)
@@ -220,6 +235,10 @@ function App() {
         onJoinPublicGame={handleJoinPublicGame}
       />
     )
+  }
+
+  if (onQuizPage) {
+    return <div className="app__loading">Loading...</div>
   }
 
   const boardStyle = metadata?.style || 'hexagonal'

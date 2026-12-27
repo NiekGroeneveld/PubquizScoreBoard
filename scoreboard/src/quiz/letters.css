@@ -1,0 +1,14 @@
+/* Bundled instead of loaded from Google Fonts, so the quiz works offline. All are SIL OFL fonts. */
+@font-face{font-family:'Press Start 2P';font-style:normal;font-weight:400;font-display:block;src:url(./fonts/press-start-2p.woff2) format('woff2')}
+@font-face{font-family:'Holtwood One SC';font-style:normal;font-weight:400;font-display:block;src:url(./fonts/holtwood-one-sc.woff2) format('woff2')}
+@font-face{font-family:'Alfa Slab One';font-style:normal;font-weight:400;font-display:block;src:url(./fonts/alfa-slab-one.woff2) format('woff2')}
+@font-face{font-family:'Titan One';font-style:normal;font-weight:400;font-display:block;src:url(./fonts/titan-one.woff2) format('woff2')}
+@font-face{font-family:'Kanit';font-style:italic;font-weight:900;font-display:block;src:url(./fonts/kanit.woff2) format('woff2')}
+@font-face{font-family:'Anton';font-style:normal;font-weight:400;font-display:block;src:url(./fonts/anton.woff2) format('woff2')}
+@font-face{font-family:'Cinzel Decorative';font-style:normal;font-weight:900;font-display:block;src:url(./fonts/cinzel-decorative.woff2) format('woff2')}
+@font-face{font-family:'Chango';font-style:normal;font-weight:400;font-display:block;src:url(./fonts/chango.woff2) format('woff2')}
+@font-face{font-family:'Playwrite NL';font-style:normal;font-weight:400;font-display:block;src:url(./fonts/playwrite-nl.woff2) format('woff2')}
+@font-face{font-family:'Tilt Neon';font-style:normal;font-weight:400;font-display:block;src:url(./fonts/tilt-neon.woff2) format('woff2')}
+@font-face{font-family:'Familjen Grotesk';font-style:normal;font-weight:500;font-display:block;src:url(./fonts/familjen-grotesk-500.woff2) format('woff2')}
+@font-face{font-family:'Familjen Grotesk';font-style:normal;font-weight:700;font-display:block;src:url(./fonts/familjen-grotesk.woff2) format('woff2')}
+@font-face{font-family:'Bodoni Moda';font-style:italic;font-weight:400 900;font-display:block;src:url(./fonts/bodoni-moda.woff2) format('woff2')}
