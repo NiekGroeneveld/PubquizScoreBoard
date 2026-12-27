@@ -10,6 +10,7 @@ export const PAPIER = [
   ['rood', 'Rood'],
   ['groen', 'Groen'],
   ['ivoor', 'Wit'],
+  ['blauw', 'Blauw'],
 ]
 const LETTERS = 'ABCDEFGHIJKLMNOP'
 export const letter = (i) => LETTERS[i]

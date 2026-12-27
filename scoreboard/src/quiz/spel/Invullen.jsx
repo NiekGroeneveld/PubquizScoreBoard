@@ -15,7 +15,7 @@ const KLEUREN = [
   ['#2F7BFF', 'Blauw'],
   [PAPIERWIT, 'Gum'],
 ]
-const KLEURNAAM = { rood: 'Rood', groen: 'Groen', ivoor: 'Wit' }
+const KLEURNAAM = { rood: 'Rood', groen: 'Groen', ivoor: 'Wit', blauw: 'Blauw' }
 
 export function Gezicht({ id, gekozen, bezet, plek, disabled, onClick, children }) {
   const { stijl } = useContext(Thema)

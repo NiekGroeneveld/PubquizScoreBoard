@@ -8,7 +8,7 @@ import { SPELERS } from '../spelers'
 import { bewaarLokaal, leesLokaal } from '../opslag'
 import { goedeLetters, letter, SOORTEN, soortVan } from './loop'
 
-const MAX_AFZENDERS = 3
+const MAX_AFZENDERS = 4
 const isTekst = (t) => typeof t === 'string' && t.trim() !== ''
 
 // Checks everything up front, so a typo shows now and not halfway the evening.
@@ -46,8 +46,11 @@ export function controleer(inhoud) {
       eis(spotify(v.spotify), plek, 'geef bij spotify een link van open.spotify.com')
       if (ronde.soort === 'wie') {
         eis(Array.isArray(v.berichten) && v.berichten.length, plek, 'geen berichten')
+        eis(v.chat == null || isTekst(v.chat), plek, 'chat is geen naam van een groep')
+        eis(v.noot == null || isTekst(v.noot), plek, 'noot is geen tekst')
         for (const b of v.berichten) {
-          eis(Array.isArray(b) && isTekst(b[1]), plek, 'een bericht zonder tekst')
+          eis(Array.isArray(b) && (isTekst(b[1]) || isTekst(b[3])), plek, 'een bericht zonder tekst')
+          eis(b[3] == null || isTekst(b[3]), plek, 'de foto bij een bericht is geen bestandsnaam')
           eis(b[2] == null || isTekst(b[2]), plek, 'de tijd van een bericht is geen tekst')
           speler(b[0], plek)
         }

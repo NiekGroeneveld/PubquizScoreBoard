@@ -9,7 +9,10 @@
 //   opdracht  the dinner exercises, one player at a time: the player bets on
 //             A, B or C, the others guess. C is one they made up and type
 //             themselves                       speler, opdrachten: [A, B]
-//   wie       chat messages, who sent which colour   berichten: [[player, text, time?], ...]
+//   wie       chat messages, who sent which colour   berichten: [[player, text, time?, photo?], ...],
+//             chat: the name of the group, on the TV from the start,
+//             noot: a remark with the answer. ||This|| is blurred until then.
+//             No more than four people.
 //   meer      pick everyone who fits                 lied, artiest, goed: { player: rank }
 //   keuze     multiple choice, 2 to 6 options        vraag, opties, goed: 'A'
 //             goed: ['A', 'C', 'E'] asks for that many answers; one short

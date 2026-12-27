@@ -27,7 +27,7 @@ export function Kop({ id, maat }) {
   )
 }
 
-const RAND = { rood: '#D3152C', groen: '#12804F', ivoor: '#C4AC74' }
+const RAND = { rood: '#D3152C', groen: '#12804F', ivoor: '#C4AC74', blauw: '#3C6FD1' }
 export function Mini({ id, rand }) {
   const { stijl } = useContext(Thema)
   if (!id) return <span className="mini leeg">?</span>

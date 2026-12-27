@@ -37,7 +37,8 @@ const Plaat = ({ naam, className }) => {
 const Kopje = ({ b }) => (
   <div className="t-kop">
     <span className="nr">{b.ronde.naam}</span>
-    {b.teller && <span className="t-label">{b.teller.soort} {b.teller.n} van {b.teller.van}</span>}
+    {b.teller && <span className="t-label">{b.vraag.chat ? '' : `${b.teller.soort} `}{b.teller.n} van {b.teller.van}</span>}
+    {b.vraag?.chat && <span className="t-label t-groep">{b.vraag.chat}</span>}
     {b.quiz.voorbeeld && <span className="voorbeeld">Voorbeeld</span>}
   </div>
 )
@@ -219,16 +220,40 @@ function Cadeau({ id, papier, x, y, maat, open, wacht = 0, vuur }) {
   )
 }
 
-function Bel({ bericht, b, i }) {
-  const [wie, tekst, tijd] = bericht
+// A picture someone sent. While the chat is read, a tall one (a screenshot) does
+// not fit in its bubble and stands large next to the chat (groot).
+function ChatFoto({ naam, groot, stil, onMaat, className = '', style }) {
+  const foto = useBestand(naam)
+  const [vorm, setVorm] = useState(null)
+  const staand = vorm && vorm < 1
+  if (foto === null) return null
+  if (!foto || !foto.goed || foto.film) return groot ? null : '📷'
+  const weg = !vorm || (groot ? !staand : staand && stil)
+  const meet = (e) => {
+    setVorm(e.target.naturalWidth / e.target.naturalHeight)
+    onMaat?.()
+  }
+  return <img className={`${className} ${weg ? 'weg' : vorm > 4 ? 'strook' : ''}`} style={style} src={foto.url} alt="" onLoad={meet} />
+}
+
+// ||Between lines|| is blurred until the whole answer is there. Another word is
+// under the blur, so nobody can read it after all.
+const Bericht = ({ tekst, open }) => tekst.split('||').map((deel, i) => (i % 2 ? <span key={i} className="wazig">{open ? deel : 'xoxox'}</span> : deel))
+
+// With this many messages a chat takes the whole slide while it is read.
+const LANG = 7
+
+function Bel({ bericht, b, i, onMaat }) {
+  const [wie, tekst, tijd, foto] = bericht
   const n = b.vraag.goed.indexOf(wie)
   const bekend = useNa(b.fase === 'goed' && b.regie.onth > n, n ? 1700 : 2400)
   return (
-    <div className={`bel bel-${b.vraag.slots[n][0]} ${n % 2 ? 'b' : 'a'} ${bekend ? 'bekend' : ''}`} style={{ '--i': i }}>
+    <div className={`bel bel-${b.vraag.slots[n][0]} ${n % 2 ? 'b' : 'a'} ${bekend ? 'bekend' : ''} ${b.onthuld ? 'helder' : ''}`} style={{ '--i': i }}>
       <div className="wie">
-        <Naam id={wie} breed={220} hoog={74} />
+        <Naam id={wie} breed={220} hoog={b.vraag.berichten.length > LANG ? 44 : 74} />
       </div>
-      {tekst}
+      {foto && <ChatFoto naam={foto} stil={b.fase === 'lees'} onMaat={onMaat} />}
+      <Bericht tekst={tekst} open={b.onthuld} />
       {tijd && <time>{tijd}</time>}
     </div>
   )
@@ -238,18 +263,25 @@ const CADEAUS = {
   1: { maat: 560, y: 750, x: [1440] },
   2: { maat: 430, y: 720, x: [1255, 1640] },
   3: { maat: 350, y: 690, x: [1190, 1462, 1734] },
+  4: { maat: 278, y: 680, x: [1140, 1348, 1556, 1764] },
 }
 function VraagWie({ b, vuur }) {
-  const chat = usePassend(46, 20, [b.vraag.key])
+  const [maten, setMaten] = useState(0)
+  const chat = usePassend(46, 20, [b.vraag.key, maten])
   const plek = CADEAUS[b.vraag.goed.length]
+  const aantal = b.vraag.berichten.length
+  const lang = aantal > LANG
   return (
     <>
-      <div className="chat t-chat" ref={chat}>
+      <div className={`chat t-chat ${lang ? 'lang' : ''}`} style={{ '--rijen': Math.ceil(aantal / 2) }} ref={chat}>
         {b.vraag.berichten.map((bericht, i) => (
-          <Bel key={i} bericht={bericht} b={b} i={i} />
+          <Bel key={i} bericht={bericht} b={b} i={i} onMaat={() => setMaten((n) => n + 1)} />
         ))}
       </div>
-      {b.vraag.goed.map((id, i) => (
+      {b.fase === 'lees' &&
+        b.vraag.berichten.map(([wie, , , foto], i) => foto && <ChatFoto key={i} naam={foto} groot className={`t-chatfoto rand-${b.vraag.slots[b.vraag.goed.indexOf(wie)][0]}`} style={{ '--i': i }} />)}
+      {b.vraag.noot && b.onthuld && <p className="t-noot">{b.vraag.noot}</p>}
+      {(b.fase !== 'lees' || !lang) && b.vraag.goed.map((id, i) => (
         <Cadeau key={id} id={id} papier={b.vraag.slots[i][0]} x={plek.x[i]} y={plek.y} maat={plek.maat} open={b.fase === 'goed' && b.regie.onth > i} wacht={i ? 0 : 700} vuur={vuur} />
       ))}
     </>
@@ -461,11 +493,12 @@ function Vraag({ b, vuur, stil, rust }) {
 // The question again, small, on the waiting slide and above the answers.
 function Kort({ b, boven }) {
   const v = b.vraag
-  const ref = usePassend(boven ? 36 : 42, 14, [v.key])
+  const [maten, setMaten] = useState(0)
+  const ref = usePassend(boven ? 36 : 42, 14, [v.key, maten])
   let inhoud
   if (v.soort === 'wie') {
-    inhoud = v.berichten.map(([wie, tekst, tijd], i) => (
-      <span key={i} className={`t-bel bel-${v.slots[v.goed.indexOf(wie)][0]}`}>{tekst}{tijd && <time>{tijd}</time>}</span>
+    inhoud = v.berichten.map(([wie, tekst, tijd, foto], i) => (
+      <span key={i} className={`t-bel bel-${v.slots[v.goed.indexOf(wie)][0]}`}>{foto && <ChatFoto naam={foto} onMaat={() => setMaten((n) => n + 1)} />}<Bericht tekst={tekst} />{tijd && <time>{tijd}</time>}</span>
     ))
   } else if (v.soort === 'meer' && !v.media) {
     inhoud = (
