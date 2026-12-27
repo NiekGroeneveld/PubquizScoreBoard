@@ -2,6 +2,7 @@
 // points are given until the director does it here.
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { SPELERS } from '../spelers'
+import { openPakket } from './pakket'
 import { FILM, goedTekst, half, heeftFilm, kandidaten, lees, letter, lijktGoed, ordePunten, WINNAAR } from './loop'
 import { Antwoord, Kop, Naam, naamVan, teken, Tekening, Thema } from './Beeld'
 import Invullen, { Gezicht, Inzetten, OPDRACHTEN, Stemmen } from './Invullen'
@@ -646,7 +647,7 @@ function QuizTab({ b, acties, spel, links, tv, onBestand }) {
     e.target.value = ''
     if (!bestand) return
     try {
-      const n = await onBestand(await bestand.text())
+      const n = await onBestand(JSON.stringify(await openPakket(bestand, (i, van) => setMelding(`Filmpjes en foto's klaarzetten: ${i} van ${van}`))))
       setMelding(`Geladen: ${n} ${n === 1 ? 'vraag' : 'vragen'}`)
     } catch (err) {
       setMelding(`Laden lukte niet. ${err.message}`)
@@ -691,7 +692,7 @@ function QuizTab({ b, acties, spel, links, tv, onBestand }) {
       <p>{b.quiz.voorbeeld ? 'Dit zijn voorbeeldvragen. Laad het bestand met de echte vragen.' : b.quiz.naam}</p>
       <div className="r-bar">
         <button type="button" onClick={() => kies.current.click()}>Laad een quizbestand</button>
-        <input ref={kies} type="file" accept=".json,application/json" hidden onChange={laad} />
+        <input ref={kies} type="file" accept=".json,.boysquiz,application/json" hidden onChange={laad} />
       </div>
 
       <Bestanden quiz={b.quiz} />
