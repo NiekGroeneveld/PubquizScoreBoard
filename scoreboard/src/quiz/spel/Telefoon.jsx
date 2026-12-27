@@ -1,0 +1,292 @@
+// The phone of a player.
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { bewaarLokaal, leesLokaal } from '../opslag'
+import { compleet, hussel } from './loop'
+import { Antwoord, Kop, Naam, naamVan, teken, Thema } from './Beeld'
+import Invullen, { Gezicht, Inzetten, Stemmen } from './Invullen'
+import { useKlok } from './klok'
+
+function toestelId() {
+  let id = leesLokaal('boysquiz:toestel')
+  if (!id) {
+    id = Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, '0')).join('')
+    bewaarLokaal('boysquiz:toestel', id)
+  }
+  return id
+}
+
+const Midden = ({ boven, kop, children, className = '' }) => (
+  <div className={`mid ${className}`}>
+    {boven}
+    <h2>{kop}</h2>
+    {children}
+  </div>
+)
+
+export default function Telefoon({ gameId, data, quiz: spel }) {
+  const { stijl } = useContext(Thema)
+  const toestel = useMemo(toestelId, [])
+  const [ik, setIk] = useState(() => leesLokaal(`boysquiz:${gameId}:ik`))
+  const [kiest, setKiest] = useState(false)
+  const [bezet, setBezet] = useState(null)
+  const [los, setLos] = useState(false)
+  const [toast, setToast] = useState('')
+  const q = data.quiz
+  const nu = q.nu
+  const eigenaar = ik && q.wie?.[ik]
+  const elders = Boolean(eigenaar) && eigenaar !== toestel
+  const over = useKlok(nu?.f === 'open' || nu?.f === 'stem' ? nu.aftelTot : null, data.verschil)
+
+  const word = (id) => {
+    const wijziging = { [`quiz/wie/${id}`]: toestel, [`quiz/geenTel/${id}`]: null }
+    if (ik && ik !== id && q.wie?.[ik] === toestel) wijziging[`quiz/wie/${ik}`] = null
+    bewaarLokaal(`boysquiz:${gameId}:ik`, id)
+    setIk(id)
+    setKiest(false)
+    setBezet(null)
+    spel.current.wijzig(wijziging)
+  }
+
+  useEffect(() => {
+    spel.current.aanwezig(ik && !elders ? ik : null, toestel)
+  }, [spel, ik, elders, toestel])
+
+  // A short dip in the connection is not worth a message.
+  const wasLos = useRef(false)
+  useEffect(() => {
+    if (!data.verbonden) {
+      const t = setTimeout(() => {
+        wasLos.current = true
+        setLos(true)
+      }, 3000)
+      return () => clearTimeout(t)
+    }
+    setLos(false)
+    if (!wasLos.current) return
+    wasLos.current = false
+    setToast('Je bent er weer')
+    const t = setTimeout(() => setToast(''), 3500)
+    return () => clearTimeout(t)
+  }, [data.verbonden])
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [nu?.s, nu?.f, nu?.key])
+
+  const spelers = (nu?.spelers || '').split(',').filter(Boolean)
+  const key = nu?.key
+  const mijn = (k) => (q.gesloten?.[k] ? q.vast : q.antw)?.[k]?.[ik]
+  const stuur = (v) => spel.current.wijzig({ [`quiz/antw/${nu.invoer}/${ik}`]: v === '' ? null : { v, t: Date.now() } })
+  const score = data.scores[ik] || 0
+  const prop = (naam) => <img className="prop" alt="" src={stijl.quiz[naam] || stijl.quiz.boom} />
+
+  // A drawing that is not sent yet survives closing the page.
+  const concept = {
+    lees: () => {
+      const c = leesLokaal(`boysquiz:${gameId}:concept`)
+      return c?.key === key ? c.v : null
+    },
+    bewaar: (v) => bewaarLokaal(`boysquiz:${gameId}:concept`, { key, v }),
+  }
+
+  let inhoud
+  if (!nu) {
+    inhoud = <Midden boven={prop('boom')} kop="Nog heel even">De quiz is nog niet klaargezet.</Midden>
+  } else if (bezet) {
+    inhoud = (
+      <>
+        <Midden boven={<Kop id={bezet} maat={120} />} kop={`${naamVan(bezet)} speelt al op een andere telefoon`}>
+          <p>Ben jij {naamVan(bezet)}? Dan ga je hier verder, met dezelfde punten.</p>
+        </Midden>
+        <div className="onder1">
+          <button type="button" className="hoofd" onClick={() => word(bezet)}>Ja, ik ben {naamVan(bezet)}</button>
+          <button type="button" onClick={() => setBezet(null)}>Nee, kies een ander</button>
+        </div>
+      </>
+    )
+  } else if (!ik || kiest || !spelers.includes(ik)) {
+    inhoud = (
+      <>
+        <h2 className="vraagje">Wie ben jij?</h2>
+        <div className="raster">
+          {spelers.map((id) => {
+            const vol = q.wie?.[id] && q.wie[id] !== toestel
+            return <Gezicht key={id} id={id} bezet={vol} onClick={() => (vol ? setBezet(id) : word(id))} />
+          })}
+        </div>
+        <p className="hulp">Een grijs icoon zit er al in.</p>
+      </>
+    )
+  } else if (elders) {
+    inhoud = (
+      <>
+        <Midden boven={<Kop id={ik} maat={120} />} kop={`${naamVan(ik)} speelt nu op een andere telefoon`}>
+          <p>Je punten en antwoorden zijn veilig.</p>
+        </Midden>
+        <div className="onder1">
+          <button type="button" className="hoofd" onClick={() => word(ik)}>Hier verder spelen</button>
+          <button type="button" onClick={() => setKiest(true)}>Ik ben iemand anders</button>
+        </div>
+      </>
+    )
+  } else if (!eigenaar) {
+    // The director made this icon free, or the quiz was set up again.
+    inhoud = (
+      <>
+        <Midden boven={<Kop id={ik} maat={150} />} kop={`Ben jij ${naamVan(ik)}?`} />
+        <div className="onder1">
+          <button type="button" className="hoofd" onClick={() => word(ik)}>Ja, doe mee</button>
+          <button type="button" onClick={() => setKiest(true)}>Ik ben iemand anders</button>
+        </div>
+      </>
+    )
+  } else inhoud = speel()
+
+  function speel() {
+    const eigen = key && mijn(key)?.v
+    const antwoord = eigen && (
+      <span className="antwoordje">
+        <Antwoord vraag={nu} v={eigen} />
+      </span>
+    )
+    if (nu.s === 'omslag' || nu.s === 'join' || nu.s === 'spelers') {
+      return (
+        <>
+          <Midden boven={<Kop id={ik} maat={170} />} kop="Je doet mee">
+            <p>De quiz begint zo. Houd deze pagina open.</p>
+          </Midden>
+          <div className="onder1">
+            <button type="button" onClick={() => setKiest(true)}>Ik ben iemand anders</button>
+          </div>
+        </>
+      )
+    }
+    if (nu.s === 'ronde') {
+      return (
+        <Midden boven={prop(nu.prop)} kop={nu.naam}>
+          <p>{nu.regel}</p>
+        </Midden>
+      )
+    }
+    if (nu.s === 'missies') {
+      const m = q.missie?.[ik]
+      return (
+        <Midden boven={<Kop id={ik} maat={130} />} kop={m == null ? 'Is je missie gelukt?' : m > 0 ? `Missie: ${teken(m)}` : m < 0 ? `Vals alarm: ${teken(m)}` : 'Betrapt'}>
+          {m == null && <p>Vertel het hardop. De spelleider geeft de punten.</p>}
+        </Midden>
+      )
+    }
+    if (nu.s === 'stand' || nu.s === 'eind') {
+      const boven = spelers.filter((id) => (data.scores[id] || 0) > score).sort((a, b) => data.scores[a] - data.scores[b])
+      return (
+        <Midden boven={<Kop id={ik} maat={170} />} kop={nu.s === 'eind' && !boven.length ? 'Je hebt gewonnen!' : `Je staat ${boven.length + 1}e`}>
+          <p>
+            {score} punten{boven.length ? `. Nog ${data.scores[boven[0]] - score} tot ${naamVan(boven[0])}` : ''}
+          </p>
+        </Midden>
+      )
+    }
+    if (nu.s === 'inzet') {
+      const v = q.antw?.[nu.invoer]?.[ik]?.v
+      return (
+        <>
+          <h2 className="vraagje">Hoeveel durf je?</h2>
+          <Inzetten score={score} v={v} zet={stuur} />
+          <p className="hulp">{v == null ? 'Goed is erbij, fout is eraf.' : 'Je mag nog wisselen.'}</p>
+        </>
+      )
+    }
+    if (nu.f === 'lees') {
+      return (
+        <Midden boven={prop(nu.prop)} kop="Kijk naar de tv">
+          <p>Je kunt zo antwoorden.</p>
+        </Midden>
+      )
+    }
+    if (nu.f === 'open') {
+      return (
+        <>
+          <h2 className="vraagje">{nu.vraag}</h2>
+          {mijn(key)?.door === 'regie' && <p className="hulp boven">De spelleider vulde dit voor je in. Je mag het veranderen.</p>}
+          <Invullen key={`${key}-${mijn(key)?.door || ''}`} vraag={nu} v={eigen} zet={stuur} concept={concept} />
+          {nu.soort !== 'tekst' && nu.soort !== 'teken' && (
+            <p className="hulp">{!eigen ? 'Tik om te kiezen.' : !compleet(nu, eigen) ? 'Je bent er nog niet.' : los ? 'Bewaard op je telefoon.' : 'Opgeslagen. Je mag nog wisselen.'}</p>
+          )}
+        </>
+      )
+    }
+    if (nu.f === 'stem') {
+      return (
+        <>
+          <h2 className="vraagje">Welke is de beste?</h2>
+          <Stemmen volgorde={hussel(spelers, key)} tekening={(id) => q.vast?.[key]?.[id]?.v} v={q.antw?.[nu.invoer]?.[ik]?.v} zelf={ik} zet={stuur} />
+        </>
+      )
+    }
+    if (nu.f === 'goed' && nu.onthuld) {
+      const n = q.oordeel?.[key]?.[ik]
+      const stemmen = Object.values(q.vast?.[`${key}-stem`] || {}).filter((s) => s.v === ik).length
+      return (
+        <Midden
+          className={`uitslag ${n == null ? '' : n > 0 ? 'raak' : 'mis'}`}
+          boven={n != null && <b className="groot">{teken(n)}</b>}
+          kop={n == null ? 'De spelleider geeft zo de punten' : n > 0 ? 'Lekker!' : 'Helaas'}
+        >
+          {antwoord}
+          <p>{nu.soort === 'teken' ? `${stemmen} ${stemmen === 1 ? 'stem' : 'stemmen'} op jouw tekening` : `${nu.soort === 'wijs' ? 'Meeste stemmen' : 'Goed antwoord'}: ${nu.goed}`}</p>
+        </Midden>
+      )
+    }
+    if (!eigen) {
+      return (
+        <Midden kop="Niet op tijd">
+          <p>Zeg je antwoord tegen de spelleider. Die kan het nog invullen.</p>
+        </Midden>
+      )
+    }
+    return (
+      <Midden boven={antwoord} kop="Je antwoord staat vast">
+        <p>Kijk naar de tv.</p>
+      </Midden>
+    )
+  }
+
+  const wachten = data.wacht > 0
+  const speelt = ik && !elders && !kiest && !bezet
+  return (
+    <main className="tel kerstnacht">
+      <header className="t-kopb">
+        {speelt && eigenaar ? (
+          <div className="ik">
+            <Kop id={ik} maat={46} />
+            <Naam id={ik} breed={110} hoog={44} />
+            <b>
+              {score}
+              <small>punten</small>
+            </b>
+          </div>
+        ) : (
+          <b className="merk">{data.naam}</b>
+        )}
+      </header>
+      <div role="status">
+        {los && ik ? (
+          <div className="strook weg">
+            <i className="laad" />
+            <span>
+              <b>Geen verbinding</b>
+              {wachten ? 'Je antwoord is bewaard en gaat straks mee.' : 'We blijven het proberen.'} Duurt het lang? Zeg het tegen de spelleider.
+            </span>
+          </div>
+        ) : toast ? (
+          <div className="strook terug">{toast}</div>
+        ) : over > 0 ? (
+          <div className="strook tel10">Nog {over} tellen</div>
+        ) : data.fout ? (
+          <div className="strook weg">Opslaan lukt niet. Zeg het tegen de spelleider.</div>
+        ) : null}
+      </div>
+      <div className="ruit">{inhoud}</div>
+    </main>
+  )
+}

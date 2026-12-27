@@ -1,36 +1,70 @@
-// Scores of a quiz game, live in Firebase and safe without internet.
+// Data of a quiz game, live in Firebase and safe without internet.
 //
 // Every award is its own record under games/<id>/quiz/punten, and a score is
 // the sum of a player's records. Two devices can therefore enter points at the
 // same time, and sending a record twice changes nothing.
 //
-// Each change goes into a queue in localStorage first and leaves it once
-// Firebase has confirmed it. The screen shows server data plus the queue.
-import { ref, push, update, onValue, remove } from 'firebase/database'
+// Each change is first kept in localStorage, under its own key, and leaves it
+// once Firebase has confirmed it. The screen shows server data plus those
+// changes. Because every change has its own key, two windows on one computer
+// (the director and the TV) never overwrite each other, and they see each
+// other's changes through the "storage" event, also without internet. Only one
+// window at a time sends them, in the order they were made, and only while it
+// is connected. Otherwise a late one could put an old step over a newer one.
+import { ref, push, update, onValue, remove, onDisconnect, set, goOffline, goOnline } from 'firebase/database'
 import { database } from '../firebase/config'
 
 const sleutel = (gameId) => `boysquiz:${gameId}`
+const serverSleutel = (gameId) => `boysquiz:${gameId}:server`
+const opBegin = (gameId) => `boysquiz:${gameId}:op:`
 const LAATSTE = 'boysquiz:laatste'
 
-function lees(gameId) {
-  try {
-    return JSON.parse(localStorage.getItem(sleutel(gameId))) || {}
-  } catch {
-    return {}
-  }
-}
-
-function bewaar(gameId, wijziging) {
-  const nieuw = { ...lees(gameId), ...wijziging }
-  try {
-    localStorage.setItem(sleutel(gameId), JSON.stringify(nieuw))
-  } catch (err) {
-    console.error('Could not keep a local copy of the scores:', err)
-  }
-  return nieuw
-}
-
 const nieuwId = () => push(ref(database, 'games')).key
+// Sorts by time on this computer. Ids of Firebase follow the server's clock,
+// which is not known yet in a window that opened without internet.
+let volgnummer = 0
+const opId = () => `${Date.now().toString(36).padStart(9, '0')}-${String(volgnummer++).padStart(6, '0')}-${Math.random().toString(36).slice(2, 7)}`
+
+export function leesLokaal(naam) {
+  try {
+    return JSON.parse(localStorage.getItem(naam))
+  } catch {
+    return null
+  }
+}
+
+export function bewaarLokaal(naam, waarde) {
+  try {
+    if (waarde == null) localStorage.removeItem(naam)
+    else localStorage.setItem(naam, JSON.stringify(waarde))
+    return true
+  } catch (err) {
+    console.error('Could not keep a local copy:', err)
+    return false
+  }
+}
+
+function leesWachtrij(gameId) {
+  const begin = opBegin(gameId)
+  const ops = []
+  for (let i = 0; i < localStorage.length; i++) {
+    const naam = localStorage.key(i)
+    if (!naam.startsWith(begin)) continue
+    const data = leesLokaal(naam)
+    if (data) ops.push({ id: naam.slice(begin.length), data })
+  }
+  // The ids are made in order of time.
+  return ops.sort((a, b) => (a.id < b.id ? -1 : 1))
+}
+
+// The first version kept the server data and the queue together in one key.
+function zetOudeOpslagOver(gameId) {
+  const oud = leesLokaal(sleutel(gameId))
+  if (!oud) return
+  for (const op of oud.wachtrij || []) bewaarLokaal(opBegin(gameId) + op.id, op.data)
+  if (oud.server && !leesLokaal(serverSleutel(gameId))) bewaarLokaal(serverSleutel(gameId), oud.server)
+  bewaarLokaal(sleutel(gameId), null)
+}
 
 export function laatsteQuiz() {
   try {
@@ -44,18 +78,17 @@ export function laatsteQuiz() {
 export function maakQuiz({ name, isPublic = true, style }) {
   const gameId = nieuwId()
   const nu = Date.now()
-  const data = {
+  bewaarLokaal(opBegin(gameId) + opId(), {
     name: (name || '').trim() || 'The Boys Quiz 2026',
     isPublic: Boolean(isPublic),
     style,
     createdAt: nu,
     lastUpdated: nu,
-  }
-  bewaar(gameId, { wachtrij: [{ id: nieuwId(), data }] })
+  })
   return gameId
 }
 
-// Writes one queued path ("quiz/punten/abc") into a copy of the game.
+// Writes one path ("quiz/punten/abc") into a copy of the game.
 function zet(doel, pad, waarde) {
   const [kop, ...rest] = pad.split('/')
   const kopie = { ...doel }
@@ -65,61 +98,98 @@ function zet(doel, pad, waarde) {
   return kopie
 }
 
-export function stand(lokaal) {
-  let spel = lokaal.server || {}
-  for (const op of lokaal.wachtrij || []) {
-    for (const [pad, waarde] of Object.entries(op.data)) spel = zet(spel, pad, waarde)
-  }
-  const regels = Object.entries(spel.quiz?.punten || {})
-    .map(([id, r]) => ({ id, ...r }))
-    .sort((a, b) => b.t - a.t || (a.id < b.id ? 1 : -1))
+export const pasToe = (spel, data) =>
+  Object.entries(data).reduce((s, [pad, waarde]) => zet(s, pad, waarde), spel)
+
+export function telPunten(quiz) {
   const scores = {}
-  for (const r of regels) scores[r.speler] = (scores[r.speler] || 0) + r.punten
+  for (const r of Object.values(quiz?.punten || {})) scores[r.speler] = (scores[r.speler] || 0) + r.punten
+  return scores
+}
+
+function stand(server, wachtrij) {
+  const spel = wachtrij.reduce((s, op) => pasToe(s, op.data), server || {})
+  const quiz = spel.quiz || {}
   return {
     naam: spel.name,
     stijl: spel.style,
-    scores,
-    regels,
-    nietMee: spel.quiz?.nietMee || {},
+    scores: telPunten(quiz),
+    regels: Object.entries(quiz.punten || {})
+      .map(([id, r]) => ({ id, ...r }))
+      .sort((a, b) => b.t - a.t || (a.id < b.id ? 1 : -1)),
+    nietMee: quiz.nietMee || {},
+    quiz,
   }
 }
 
-export function openQuiz(gameId, opWijziging) {
+// `volgt`: this window (the TV) leaves the sending to another one if it can.
+export function openQuiz(gameId, opWijziging, { volgt = false } = {}) {
   const verstuurd = new Set()
+  const pad = (rest = '') => ref(database, `games/${gameId}${rest}`)
+  let server
   let verbonden = false
+  let verschil = leesLokaal('boysquiz:klok') || 0
   let fout = null
   let weg = false
   let gestopt = false
+  let aanwezig = null
 
+  // The window that holds this lock sends. A window someone looks at takes it
+  // over, because a tab in the background of a phone may be asleep.
+  let verzender = !navigator.locks
+  let laatLos = () => {}
+  function wordVerzender() {
+    if (verzender || gestopt) return
+    navigator.locks
+      .request(`boysquiz:verzender:${gameId}`, volgt ? {} : { steal: true }, () => {
+        if (gestopt) return undefined
+        verzender = true
+        verstuur()
+        return new Promise((klaar) => {
+          laatLos = klaar
+        })
+      })
+      .catch(() => {})
+      .finally(() => {
+        verzender = false
+      })
+  }
+
+  zetOudeOpslagOver(gameId)
+  server = leesLokaal(serverSleutel(gameId)) || undefined
   try {
     localStorage.setItem(LAATSTE, gameId)
   } catch {
     // Only used to offer "continue" on the start screen.
   }
 
-  function meld() {
-    if (gestopt) return
-    const lokaal = lees(gameId)
-    opWijziging({
-      ...stand(lokaal),
-      bekend: Boolean(lokaal.server || lokaal.wachtrij?.length),
-      wacht: lokaal.wachtrij?.length || 0,
+  let laatst
+  function bereken() {
+    const wachtrij = leesWachtrij(gameId)
+    laatst = {
+      ...stand(server, wachtrij),
+      bekend: Boolean(server || wachtrij.length),
+      wacht: wachtrij.length,
       verbonden,
+      verschil,
       fout,
       weg,
-    })
+    }
+    return laatst
+  }
+  function meld() {
+    if (!gestopt) opWijziging(bereken())
   }
 
   function verstuur() {
-    for (const op of lees(gameId).wachtrij || []) {
+    if (gestopt || !verzender || !verbonden) return
+    for (const op of leesWachtrij(gameId)) {
       if (verstuurd.has(op.id)) continue
       verstuurd.add(op.id)
-      update(ref(database, `games/${gameId}`), op.data)
+      update(pad(), op.data)
         .then(() => {
           fout = null
-          bewaar(gameId, {
-            wachtrij: (lees(gameId).wachtrij || []).filter((o) => o.id !== op.id),
-          })
+          bewaarLokaal(opBegin(gameId) + op.id, null)
         })
         .catch((err) => {
           // Stays in the queue, so nothing is lost on this device.
@@ -131,18 +201,26 @@ export function openQuiz(gameId, opWijziging) {
   }
 
   function wijzig(data) {
-    const op = { id: nieuwId(), data: { ...data, lastUpdated: Date.now() } }
-    bewaar(gameId, { wachtrij: [...(lees(gameId).wachtrij || []), op] })
+    bewaarLokaal(opBegin(gameId) + opId(), { ...data, lastUpdated: Date.now() })
     verstuur()
     meld()
   }
 
+  // Shows the others that this phone is connected. Firebase removes it itself
+  // when the connection drops.
+  function meldAanwezig() {
+    if (!aanwezig || !verbonden) return
+    const plek = pad(`/quiz/online/${aanwezig.speler}/${aanwezig.toestel}`)
+    onDisconnect(plek).remove().catch(() => {})
+    set(plek, true).catch(() => {})
+  }
+
   const stopSpel = onValue(
-    ref(database, `games/${gameId}`),
+    pad(),
     (snap) => {
-      const server = snap.val()
-      weg = !server && !lees(gameId).wachtrij?.length
-      bewaar(gameId, { server: server || undefined })
+      server = snap.val() || undefined
+      weg = !server && !leesWachtrij(gameId).length
+      bewaarLokaal(serverSleutel(gameId), server)
       meld()
     },
     (err) => {
@@ -152,17 +230,60 @@ export function openQuiz(gameId, opWijziging) {
   )
   const stopVerbinding = onValue(ref(database, '.info/connected'), (snap) => {
     verbonden = snap.val() === true
-    if (verbonden) verstuur()
+    if (verbonden) {
+      verstuur()
+      meldAanwezig()
+    }
     meld()
   })
-  // Another tab on this computer changed the scores.
-  const anderTab = (e) => e.key === sleutel(gameId) && meld()
-  window.addEventListener('storage', anderTab)
+  // The countdown compares this device's clock with the server's.
+  const stopKlok = onValue(ref(database, '.info/serverTimeOffset'), (snap) => {
+    if (!Number.isFinite(snap.val()) || !verbonden) return
+    verschil = snap.val()
+    bewaarLokaal('boysquiz:klok', verschil)
+    meld()
+  })
 
-  verstuur()
+  // Another window on this computer changed something. While offline its
+  // server copy can be newer than ours.
+  const anderVenster = (e) => {
+    if (e.key === serverSleutel(gameId) && !verbonden && e.newValue) server = JSON.parse(e.newValue)
+    else if (!e.key?.startsWith(opBegin(gameId))) return
+    if (e.newValue) verstuur()
+    meld()
+  }
+  window.addEventListener('storage', anderVenster)
+
+  // A phone that was locked often still holds a dead connection.
+  let verborgen = 0
+  const zichtbaar = () => {
+    if (document.visibilityState === 'hidden') {
+      verborgen = Date.now()
+      return
+    }
+    if (!volgt) wordVerzender()
+    if (verborgen && Date.now() - verborgen > 5000) {
+      verborgen = 0
+      goOffline(database)
+      goOnline(database)
+    }
+  }
+  document.addEventListener('visibilitychange', zichtbaar)
+
+  wordVerzender()
   meld()
 
   return {
+    wijzig,
+    // The newest data, also between two renders.
+    nu: () => laatst,
+    aanwezig(speler, toestel) {
+      if (aanwezig && aanwezig.speler !== speler && verbonden) {
+        remove(pad(`/quiz/online/${aanwezig.speler}/${aanwezig.toestel}`)).catch(() => {})
+      }
+      aanwezig = speler ? { speler, toestel } : null
+      meldAanwezig()
+    },
     geef(spelers, punten, reden) {
       const groep = nieuwId()
       const t = Date.now()
@@ -179,15 +300,19 @@ export function openQuiz(gameId, opWijziging) {
       wijzig({ [`quiz/nietMee/${speler}`]: mee ? null : true })
     },
     async verwijderQuiz() {
-      await remove(ref(database, `games/${gameId}`))
-      localStorage.removeItem(sleutel(gameId))
+      await remove(pad())
+      for (const op of leesWachtrij(gameId)) bewaarLokaal(opBegin(gameId) + op.id, null)
+      bewaarLokaal(serverSleutel(gameId), null)
       localStorage.removeItem(LAATSTE)
     },
     stop() {
       gestopt = true
+      laatLos()
       stopSpel()
       stopVerbinding()
-      window.removeEventListener('storage', anderTab)
+      stopKlok()
+      window.removeEventListener('storage', anderVenster)
+      document.removeEventListener('visibilitychange', zichtbaar)
     },
   }
 }

@@ -1,0 +1,108 @@
+// The content of one quiz: where it comes from, and how it travels.
+//
+// The repository, the site and the database are public. Real questions and
+// messages from the group chat therefore live in a file on the director's
+// computer. Other screens of the director (the TV, a phone as spare) read an
+// encrypted copy from the game; the key is only in the director's own links.
+import { SPELERS } from '../spelers'
+import { bewaarLokaal, leesLokaal } from '../opslag'
+import { letter, SOORTEN } from './loop'
+
+const MAX_AFZENDERS = 3
+const isTekst = (t) => typeof t === 'string' && t.trim() !== ''
+
+// Checks everything up front, so a typo shows now and not halfway the evening.
+export function controleer(inhoud) {
+  const eis = (goed, waar, wat) => {
+    if (!goed) throw new Error(`${waar}: ${wat}`)
+  }
+  const speler = (id, waar) => eis(SPELERS.some((s) => s.id === id), waar, `"${id}" is geen speler`)
+  if (!Array.isArray(inhoud?.rondes) || !inhoud.rondes.length) throw new Error('Er staan geen rondes in')
+  if (inhoud.spelleider) speler(inhoud.spelleider, 'Spelleider')
+  inhoud.rondes.forEach((ronde, r) => {
+    const waar = `Ronde ${r + 1}`
+    if (ronde?.soort === 'missies') return
+    eis(SOORTEN.includes(ronde?.soort), waar, `onbekende soort "${ronde?.soort}"`)
+    eis(isTekst(ronde.naam), waar, 'geen naam')
+    eis(ronde.punten == null || Number.isFinite(ronde.punten), waar, 'punten is geen getal')
+    eis(!ronde.inzet || ronde.soort === 'tekst' || ronde.soort === 'keuze', waar, 'inzetten kan alleen bij typen en meerkeuze')
+    eis(Array.isArray(ronde.vragen) && ronde.vragen.length, waar, 'geen vragen')
+    ronde.vragen.forEach((v, i) => {
+      const plek = `${waar}, vraag ${i + 1}`
+      if (ronde.soort === 'wie') {
+        eis(Array.isArray(v.berichten) && v.berichten.length, plek, 'geen berichten')
+        for (const b of v.berichten) {
+          eis(Array.isArray(b) && isTekst(b[1]), plek, 'een bericht zonder tekst')
+          speler(b[0], plek)
+        }
+        eis(new Set(v.berichten.map((b) => b[0])).size <= MAX_AFZENDERS, plek, `meer dan ${MAX_AFZENDERS} afzenders`)
+        return
+      }
+      if (ronde.soort === 'meer') {
+        eis(isTekst(v.lied), plek, 'geen nummer')
+        eis(v.goed && Object.keys(v.goed).length, plek, 'niemand had dit nummer')
+        for (const [id, n] of Object.entries(v.goed)) {
+          speler(id, plek)
+          eis(Number.isFinite(n), plek, `geen plek voor ${id}`)
+        }
+        return
+      }
+      eis(isTekst(v.vraag), plek, 'geen vraag')
+      if (ronde.soort === 'tekst') eis(isTekst(v.goed), plek, 'geen goed antwoord')
+      if (ronde.soort === 'keuze') {
+        eis(Array.isArray(v.opties) && v.opties.length > 1 && v.opties.length < 5 && v.opties.every(isTekst), plek, 'geef 2 tot 4 opties')
+        eis(v.opties.some((_, n) => letter(n) === v.goed), plek, `"${v.goed}" is geen optie`)
+        if (v.wie) speler(v.wie, plek)
+      }
+    })
+  })
+  return inhoud
+}
+
+const naam = (gameId) => `boysquiz:${gameId}:inhoud`
+const sleutelNaam = (gameId) => `boysquiz:${gameId}:geheim`
+
+export const leesInhoud = (gameId) => leesLokaal(naam(gameId))
+export const bewaarInhoud = (gameId, inhoud) => bewaarLokaal(naam(gameId), inhoud)
+
+export function leesBestand(tekst) {
+  let inhoud
+  try {
+    inhoud = JSON.parse(tekst)
+  } catch {
+    throw new Error('Dit is geen quizbestand')
+  }
+  return controleer(inhoud)
+}
+
+/* ---------- the encrypted copy ---------- */
+const naar64 = (bytes) => {
+  let s = ''
+  for (const b of bytes) s += String.fromCharCode(b)
+  return btoa(s).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')
+}
+const van64 = (t) => Uint8Array.from(atob(t.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0))
+const importeer = (geheim) => crypto.subtle.importKey('raw', van64(geheim), 'AES-GCM', false, ['encrypt', 'decrypt'])
+
+// A link with #k=... makes this device one of the director's.
+export function leesGeheim(gameId) {
+  const uitLink = new URLSearchParams(window.location.hash.slice(1)).get('k')
+  if (uitLink) bewaarLokaal(sleutelNaam(gameId), uitLink)
+  return uitLink || leesLokaal(sleutelNaam(gameId))
+}
+export function maakGeheim(gameId) {
+  const geheim = naar64(crypto.getRandomValues(new Uint8Array(16)))
+  bewaarLokaal(sleutelNaam(gameId), geheim)
+  return geheim
+}
+export async function versleutel(inhoud, geheim) {
+  const iv = crypto.getRandomValues(new Uint8Array(12))
+  const tekst = new TextEncoder().encode(JSON.stringify(inhoud))
+  const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await importeer(geheim), tekst)
+  return `${naar64(iv)}.${naar64(new Uint8Array(data))}`
+}
+export async function ontsleutel(pakket, geheim) {
+  const [iv, data] = pakket.split('.').map(van64)
+  const tekst = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, await importeer(geheim), data)
+  return JSON.parse(new TextDecoder().decode(tekst))
+}

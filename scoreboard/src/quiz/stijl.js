@@ -102,5 +102,8 @@ function Vuur(host,cls){
  return self}
 
 var goudstof=function(s,t,stip){if(t%5===0)stip(Math.random()*960,-6,(Math.random()-.5)*.3,.45+Math.random()*.5,900,Math.random()<.5?'#FFE6A1':'#D9A441',.8,0,1,Math.random()<.4?'c':'s')};
-return { naamIn: naamIn, kop: kop, Vuur: Vuur, sfeer: K ? goudstof : null }
+var sneeuwval=function(s,t,stip){if(t%3===0){var r=.8+Math.random()*1.9;stip(Math.random()*1000-20,-6,(Math.random()-.4)*.35,.5+r*.35,900,'#FFFFFF',r,0,1,'s')}};
+/* starts with the air already full of snow or gold dust */
+function vol(soort){return function(s,t,stip){if(t===1)for(var k=0;k<420;k++)s.stap();else soort(s,t,stip)}}
+return { naamIn: naamIn, kop: kop, Vuur: Vuur, sfeer: K ? goudstof : null, goud: vol(goudstof), sneeuw: vol(sneeuwval) }
 }

@@ -1,0 +1,206 @@
+// A quiz evening: connects the stored game to the director, TV or phone.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { SPELERS } from '../spelers'
+import { useWakker } from '../podium'
+import { QUIZZEN } from '../quizzen'
+import { maakActies } from './acties'
+import { bewaarInhoud, leesBestand, leesGeheim, leesInhoud, maakGeheim, ontsleutel, versleutel } from './inhoud'
+import { maakBeeld, maakQuiz, REGIE } from './loop'
+import { naamVan, Thema } from './Beeld'
+import Regie from './Regie'
+import Telefoon from './Telefoon'
+import Tv from './Tv'
+import './spel.css'
+import './tv.css'
+
+const ALLE = SPELERS.map((s) => s.id)
+
+// The questions: from this computer, or the encrypted copy in the game.
+function useInhoud(gameId, data) {
+  const [geheim, setGeheim] = useState(() => leesGeheim(gameId))
+  const [inhoud, setInhoud] = useState(() => leesInhoud(gameId))
+  const [fout, setFout] = useState('')
+  const pakket = data.quiz.inhoud
+  const gelezen = useRef(null)
+  useEffect(() => {
+    if (!pakket || !geheim || gelezen.current === pakket) return
+    gelezen.current = pakket
+    ontsleutel(pakket, geheim).then(
+      (nieuw) => {
+        bewaarInhoud(gameId, nieuw)
+        setInhoud(nieuw)
+      },
+      () => setFout('Deze regielink hoort niet bij deze quiz.')
+    )
+  }, [gameId, pakket, geheim])
+  return { inhoud, setInhoud, geheim, setGeheim, fout }
+}
+
+const adres = (gameId, mode, geheim) => {
+  const url = new URL(window.location.pathname, window.location.origin)
+  url.search = `?game=${gameId}${mode ? `&mode=${mode}` : ''}`
+  if (geheim) url.hash = `k=${geheim}`
+  return url.toString()
+}
+
+const Melding = ({ kop, children }) => (
+  <main className="start">
+    <h1>{kop}</h1>
+    {children}
+  </main>
+)
+
+// Every picture is in memory before the first slide, so a slide never opens
+// half empty when the wifi is slow or gone.
+const geladen = []
+function useBeelden(stijl) {
+  const [klaar, setKlaar] = useState(false)
+  useEffect(() => {
+    let weg = false
+    const alles = [...Object.values(stijl.beeld), ...Object.values(stijl.quiz)].map((src) => {
+      const img = new Image()
+      img.src = src
+      geladen.push(img)
+      return img.decode().catch(() => {})
+    })
+    Promise.race([Promise.all(alles), new Promise((r) => setTimeout(r, 8000))]).then(() => !weg && setKlaar(true))
+    return () => {
+      weg = true
+    }
+  }, [stijl])
+  return klaar
+}
+
+function TvVenster({ b, acties, joinUrl, stijl }) {
+  const klaar = useBeelden(stijl)
+  const [stil, setStil] = useState(true)
+  useWakker()
+  // A presenter remote works on whichever window has the focus. Keys, not
+  // buttons: the TV shows only slides.
+  useEffect(() => {
+    const volledig = () => {
+      const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()
+      p?.catch(() => {})
+    }
+    let laatste = 0
+    const toets = (e) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+      const verder = ['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)
+      const terug = ['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)
+      if (e.key.toLowerCase() === 'f') volledig()
+      else if ((verder || terug) && performance.now() - laatste > 300) {
+        laatste = performance.now()
+        if (terug) acties.terug()
+        else if (acties.beeld().fase !== 'eind') acties.verder()
+      } else return
+      e.preventDefault()
+    }
+    let t
+    const muis = () => {
+      setStil(false)
+      clearTimeout(t)
+      t = setTimeout(() => setStil(true), 1500)
+    }
+    window.addEventListener('keydown', toets)
+    window.addEventListener('dblclick', volledig)
+    window.addEventListener('mousemove', muis)
+    return () => {
+      clearTimeout(t)
+      window.removeEventListener('keydown', toets)
+      window.removeEventListener('dblclick', volledig)
+      window.removeEventListener('mousemove', muis)
+    }
+  }, [acties])
+  if (!klaar) return <div className="quiz kerstnacht" />
+  return (
+    <div className={stil ? 'stil' : ''}>
+      <Tv b={b} joinUrl={joinUrl} />
+    </div>
+  )
+}
+
+function Leiding({ gameId, data, stijl, spel, offline, mode }) {
+  const { inhoud, setInhoud, geheim, setGeheim, fout } = useInhoud(gameId, data)
+  const quiz = useMemo(() => inhoud && maakQuiz(inhoud), [inhoud])
+  const eigenaar = !data.quiz.inhoud || geheim
+
+  // Puts new questions in this game, readable only with the director's link.
+  const plaats = useCallback(
+    async (nieuw) => {
+      const sleutel = geheim || maakGeheim(gameId)
+      bewaarInhoud(gameId, nieuw)
+      setInhoud(nieuw)
+      setGeheim(sleutel)
+      spel.current.wijzig({ 'quiz/inhoud': await versleutel(nieuw, sleutel) })
+    },
+    [gameId, geheim, setInhoud, setGeheim, spel]
+  )
+
+  // The first time the director opens a game it gets the standard quiz.
+  const begonnen = useRef(false)
+  useEffect(() => {
+    if (mode !== 'regie' || data.quiz.inhoud || begonnen.current) return
+    begonnen.current = true
+    plaats(leesInhoud(gameId) || QUIZZEN[data.stijl])
+  }, [mode, data.quiz.inhoud, data.stijl, gameId, plaats])
+
+  const acties = useMemo(
+    () => quiz && maakActies({ quiz, spelers: ALLE, naam: naamVan, lees: () => spel.current.nu(), wijzig: (d) => spel.current.wijzig(d) }),
+    [quiz, spel]
+  )
+  // Phones only know what is in "nu", so it has to be there from the start.
+  const heeftNu = Boolean(data.quiz.nu)
+  useEffect(() => {
+    if (mode === 'regie' && acties && !heeftNu) acties.ververs()
+  }, [mode, acties, heeftNu])
+
+  // Another window can be a moment behind on the director's last step. An older
+  // step never replaces a newer one, so the TV does not jump back and forth.
+  const hoogste = useRef(REGIE)
+  const regie = { ...REGIE, ...data.quiz.regie }
+  if (regie.v >= hoogste.current.v || !data.quiz.regie) hoogste.current = regie
+
+  if (!eigenaar || fout) {
+    return (
+      <Melding kop="Alleen voor de spelleider">
+        <p>{fout || 'Open dit scherm met de regielink. Die staat op het scherm van de spelleider, bij Quiz.'}</p>
+        <a className="knop" href={adres(gameId, 'speel')}>Doe mee als speler</a>
+      </Melding>
+    )
+  }
+  if (!quiz) return <Melding kop={mode === 'tv' ? 'Open eerst het regiescherm' : 'Quiz klaarzetten'} />
+
+  const b = maakBeeld(quiz, data, ALLE, hoogste.current)
+  const links = { speler: adres(gameId, 'speel'), regie: adres(gameId, 'regie', geheim), tv: adres(gameId, 'tv', geheim) }
+  if (mode === 'tv') return <TvVenster b={b} acties={acties} joinUrl={links.speler} stijl={stijl} />
+  return (
+    <Regie
+      b={b}
+      acties={acties}
+      spel={spel}
+      offline={offline}
+      links={links}
+      onBestand={async (tekst) => {
+        const nieuw = leesBestand(tekst)
+        await plaats(nieuw)
+        // Other questions, so answers and points of the old ones are void.
+        const straks = maakQuiz(nieuw)
+        maakActies({ quiz: straks, spelers: ALLE, naam: naamVan, lees: () => spel.current.nu(), wijzig: (d) => spel.current.wijzig(d) }).opnieuw()
+        return straks.rondes.reduce((n, r) => n + r.vragen.length, 0)
+      }}
+    />
+  )
+}
+
+export default function Spel(props) {
+  const thema = useMemo(() => ({ stijl: props.stijl }), [props.stijl])
+  return (
+    <Thema.Provider value={thema}>
+      {props.mode === 'regie' || props.mode === 'tv' ? (
+        <Leiding {...props} />
+      ) : (
+        <Telefoon gameId={props.gameId} data={props.data} quiz={props.spel} />
+      )}
+    </Thema.Provider>
+  )
+}
