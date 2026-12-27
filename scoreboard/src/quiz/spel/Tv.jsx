@@ -2,9 +2,10 @@
 // director chose. Slides are 1920 x 1080 and scaled to the screen.
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { rustig, useSchaal, useVuur } from '../podium'
-import { isDubbel, lees, letter, zoveelStemmen } from './loop'
+import { goedeLetters, isDubbel, lees, letter, zoveelStemmen } from './loop'
 import { Antwoord, Kop, Mini, lichtVan, Naam, naamVan, teken, Tekening, Thema } from './Beeld'
 import Media, { VraagMedia } from './Media'
+import { useBestand } from './media'
 import { useKlok } from './klok'
 import { qrSvg } from './qr'
 
@@ -36,19 +37,30 @@ const Plaat = ({ naam, className }) => {
 const Kopje = ({ b }) => (
   <div className="t-kop">
     <span className="nr">{b.ronde.naam}</span>
-    {b.teller && <span>{b.teller.soort} {b.teller.n} van {b.teller.van}</span>}
+    {b.teller && <span className="t-label">{b.teller.soort} {b.teller.n} van {b.teller.van}</span>}
     {b.quiz.voorbeeld && <span className="voorbeeld">Voorbeeld</span>}
   </div>
 )
+
+// The photo with a question comes from this computer, like the videos. One that
+// is not here leaves a slide without a photo.
+function useBeeld({ vraag, fase }) {
+  const naam = (fase === 'goed' && vraag?.beeldantwoord) || vraag?.beeld
+  const foto = useBestand(naam)
+  return (foto?.goed && !foto.film && foto.url) || null
+}
+const Plaatje = ({ b }) => (b.beeld ? <img className="t-beeld" src={b.beeld} alt="" /> : null)
 
 // Gives text the largest size that fits its box.
 function usePassend(van, tot, deps) {
   const ref = useRef(null)
   useLayoutEffect(() => {
     const el = ref.current
-    if (!el) return
+    if (!el || !van) return
     let n = van
-    const past = () => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1
+    const heel = (x) => x.scrollHeight <= x.clientHeight + 1 && x.scrollWidth <= x.clientWidth + 1
+    // Options are boxes of their own, and a long word must fit in its box.
+    const past = () => heel(el) && (!el.matches('.t-opties') || [...el.children].every(heel))
     el.style.fontSize = `${n}px`
     while (n > tot && !past()) {
       n -= 2
@@ -143,7 +155,7 @@ const Ronde = ({ b }) => (
     </div>
     <div className="rt">
       <p className="nr">Ronde {b.ronde.nummer}</p>
-      <Titel className="ronde">{b.ronde.naam}</Titel>
+      <Titel className={`ronde ${b.ronde.naam.length > 20 ? 'lang' : ''}`}>{b.ronde.naam}</Titel>
       <p className="uitleg">{b.ronde.uitleg}</p>
       <p className="t-regel">{b.ronde.regel}</p>
     </div>
@@ -208,15 +220,16 @@ function Cadeau({ id, papier, x, y, maat, open, wacht = 0, vuur }) {
 }
 
 function Bel({ bericht, b, i }) {
-  const [wie, tekst] = bericht
+  const [wie, tekst, tijd] = bericht
   const n = b.vraag.goed.indexOf(wie)
   const bekend = useNa(b.fase === 'goed' && b.regie.onth > n, n ? 1700 : 2400)
   return (
     <div className={`bel bel-${b.vraag.slots[n][0]} ${n % 2 ? 'b' : 'a'} ${bekend ? 'bekend' : ''}`} style={{ '--i': i }}>
       <div className="wie">
-        <Naam id={wie} breed={250} hoog={80} />
+        <Naam id={wie} breed={220} hoog={74} />
       </div>
       {tekst}
+      {tijd && <time>{tijd}</time>}
     </div>
   )
 }
@@ -227,7 +240,7 @@ const CADEAUS = {
   3: { maat: 350, y: 690, x: [1190, 1462, 1734] },
 }
 function VraagWie({ b, vuur }) {
-  const chat = usePassend(42, 20, [b.vraag.key])
+  const chat = usePassend(46, 20, [b.vraag.key])
   const plek = CADEAUS[b.vraag.goed.length]
   return (
     <>
@@ -250,7 +263,7 @@ function VraagMeer({ b }) {
     <>
       <h1 className="titel t-lied" ref={titel}>{lied}</h1>
       <p className="t-artiest">{artiest}</p>
-      <Plaat naam="ronde-2" className="t-plaat" />
+      {!b.beeld && <Plaat naam="ronde-2" className="t-plaat" />}
       <div className={`t-had ${goed.length > 4 ? 'veel' : ''}`}>
         {goed.map((id, i) => (
           <div key={id} style={{ '--i': i }}>
@@ -267,8 +280,9 @@ function VraagMeer({ b }) {
 
 function VraagKeuze({ b }) {
   const { stijl } = useContext(Thema)
-  const { vraag, wie, top, opties, goed } = b.vraag
-  const lijst = usePassend(60, 26, [b.vraag.key])
+  const { wie, top, opties } = b.vraag
+  const goed = goedeLetters(b.vraag)
+  const lijst = usePassend(66, 26, [b.vraag.key])
   return (
     <>
       {wie && top ? (
@@ -287,11 +301,11 @@ function VraagKeuze({ b }) {
           </ol>
         </>
       ) : (
-        <h2 className="t-vraag">{vraag}</h2>
+        <Vraagtekst b={b} />
       )}
-      <div className={`t-opties ${wie && top ? '' : 't-breed'}`} ref={lijst}>
+      <div className={`t-opties ${wie && top ? '' : 't-breed'} ${opties.length > 4 ? `t-veel t-${opties.length}` : ''}`} ref={lijst}>
         {opties.map((o, i) => (
-          <div key={i} className={letter(i) === goed ? 'goed' : ''}>
+          <div key={i} className={goed.includes(letter(i)) ? 'goed' : ''}>
             <b>{letter(i)}</b>
             <span>{o}</span>
           </div>
@@ -299,6 +313,12 @@ function VraagKeuze({ b }) {
       </div>
     </>
   )
+}
+
+// Next to a picture there is less room, so there the text finds its own size.
+function Vraagtekst({ b }) {
+  const ref = usePassend(b.beeld ? 88 : b.vraag.opties ? 92 : 0, 34, [b.vraag.key, b.fase, b.beeld])
+  return <h2 className="t-vraag" ref={ref}>{b.vraag.vraag}</h2>
 }
 
 // The places open from last to first.
@@ -311,7 +331,7 @@ function VraagRang({ b, vuur }) {
   }, [winnaar, vuur])
   return (
     <>
-      <h2 className="t-vraag">{vraag}</h2>
+      <Vraagtekst b={b} />
       <div className="t-trap">
         {volgorde.map((id, i) => (
           <div key={id} className={`t-tree ${i >= vanaf ? 'op' : ''}`} style={{ left: (9 - volgorde.length) * 100 + i * 200, top: i * 17 }}>
@@ -418,15 +438,17 @@ function Vraag({ b, vuur, stil, rust }) {
       <Kopje b={b} />
       {soort === 'meer' && <div className="aantal t-aantal">{b.vraag.goed.length}</div>}
       <div className={`t-main v-${soort}`}>
+        <Plaatje b={b} />
         {soort === 'media' && <VraagMedia b={b} stil={stil} rust={rust} />}
         {soort === 'wie' && <VraagWie b={b} vuur={vuur} />}
         {soort === 'meer' && <VraagMeer b={b} />}
         {soort === 'keuze' && <VraagKeuze b={b} />}
         {soort === 'rang' && <VraagRang b={b} vuur={vuur} />}
         {b.vraag.van && <VraagVan b={b} />}
-        {!donker && !b.vraag.van && soort !== 'keuze' && soort !== 'rang' && soort !== 'media' && (
+        {soort === 'lijst' && <Vraagtekst b={b} />}
+        {soort !== 'lijst' && !donker && !b.vraag.van && soort !== 'keuze' && soort !== 'rang' && soort !== 'media' && (
           <>
-            <h2 className="t-vraag">{b.vraag.vraag}</h2>
+            <Vraagtekst b={b} />
             <Uitslag b={b} vuur={vuur} />
           </>
         )}
@@ -439,11 +461,11 @@ function Vraag({ b, vuur, stil, rust }) {
 // The question again, small, on the waiting slide and above the answers.
 function Kort({ b, boven }) {
   const v = b.vraag
-  const ref = usePassend(boven ? 29 : 36, 14, [v.key])
+  const ref = usePassend(boven ? 36 : 42, 14, [v.key])
   let inhoud
   if (v.soort === 'wie') {
-    inhoud = v.berichten.map(([wie, tekst], i) => (
-      <span key={i} className={`t-bel bel-${v.slots[v.goed.indexOf(wie)][0]}`}>{tekst}</span>
+    inhoud = v.berichten.map(([wie, tekst, tijd], i) => (
+      <span key={i} className={`t-bel bel-${v.slots[v.goed.indexOf(wie)][0]}`}>{tekst}{tijd && <time>{tijd}</time>}</span>
     ))
   } else if (v.soort === 'meer' && !v.media) {
     inhoud = (
@@ -485,7 +507,8 @@ function Wacht({ b, stil, rust }) {
         </div>
       )}
       {b.vraag.media && <Media b={b} stil={stil} rust={rust} />}
-      <div className={`t-teller ${b.vraag.tekening || b.vraag.media ? 't-naast' : ''}`}>
+      <Plaatje b={b} />
+      <div className={`t-teller ${b.vraag.tekening || b.vraag.media || b.beeld ? 't-naast' : ''}`}>
         <b className="nr">{n} van {m}</b>
         <p>
           {dicht ? 'De antwoorden zijn gesloten' : n === m ? 'Iedereen is klaar' : b.vraag.soort === 'teken' ? 'tekeningen zijn binnen' : 'antwoorden zijn binnen'}
@@ -737,14 +760,22 @@ const dia = (b) => {
   return [groep, st.r ?? '', st.q ?? ''].join('-')
 }
 
-function Dia({ b, schaal, className, joinUrl, klein }) {
+// Indoors it does not snow.
+const BINNEN = ['gordijn', 'diner', 'haard', 'comedy']
+
+function Dia({ b: alles, schaal, className, joinUrl, klein }) {
+  const beeld = useBeeld(alles)
+  const b = { ...alles, beeld }
   const { stijl } = useContext(Thema)
   const podium = useRef(null)
-  const goud = !b.ronde || !b.ronde.decor || b.ronde.decor === 'gordijn' || ['stand', 'eind', 'inzet', 'orde'].includes(b.st.s)
+  // The scores always look the same; a round can have its own place and colour.
+  const eigen = b.ronde && !['stand', 'eind', 'inzet', 'orde'].includes(b.st.s)
+  const goud = !eigen || !b.ronde.decor || BINNEN.includes(b.ronde.decor)
+  const kleur = eigen && b.ronde.kleur
   const vuur = useVuur(podium, stijl, goud ? stijl.goud : stijl.sneeuw)
   const Soort = DIAS[b.fase]
   return (
-    <div className={`podium s-${b.st.s} ${className}`} ref={podium} style={schaal} data-f={b.fase}>
+    <div className={`podium s-${b.st.s} ${kleur ? 'gekleurd' : ''} ${eigen && b.beeld ? 'met-beeld' : ''} ${className}`} ref={podium} style={kleur ? { ...schaal, '--accent': kleur.accent, '--op': kleur.op, '--titel': kleur.titel } : schaal} data-f={b.fase}>
       <Soort b={b} vuur={vuur} joinUrl={joinUrl} stil={klein} rust={className === 'oud'} />
     </div>
   )

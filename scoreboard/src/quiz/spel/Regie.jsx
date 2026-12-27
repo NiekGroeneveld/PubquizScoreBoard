@@ -45,6 +45,7 @@ function volgendeNaam(b) {
       if (vraag.geheim) return 'Start met tekenen'
       if (heeftFilm(vraag) && !b.regie.film) return 'Speel het filmpje'
       if (vraag.opdracht && !b.betKlaar) return `${naamVan(vraag.van)} ${b.bet ? 'typt' : 'kiest'} nog`
+      if (vraag.soort === 'lijst') return 'Toon de lijst'
       return b.bet === 'geen' ? `Sla ${naamVan(vraag.van)} over` : 'Start antwoorden'
     case 'open':
       return vraag.geheim ? 'Stop met tekenen' : 'Stop antwoorden'
@@ -461,6 +462,7 @@ function Antwoorden({ b, acties, links, onZelf }) {
 
   if (b.fase === 'orde') return <Orde b={b} acties={acties} />
   if (b.lijst) return <Lijst b={b} acties={acties} />
+  if (b.vraag?.soort === 'lijst') return <p className="r-leeg">Lees de vraag voor. Daarna komt de lijst op tv en begint de eerste speler.</p>
   if (!b.vraag) {
     if (['omslag', 'join', 'spelers', 'ronde'].includes(b.fase)) return <Spelers b={b} acties={acties} links={links} />
     return <p className="r-leeg">Hier komen de antwoorden zodra er een vraag open is.</p>
@@ -651,7 +653,7 @@ function QuizTab({ b, acties, spel, links, tv, onBestand }) {
   }
   const plekken = b.quiz.loop
     .map((st, i) => ({ st, i }))
-    .filter(({ st }) => ['omslag', 'join', 'ronde', 'orde', 'stand', 'eind'].includes(st.s) || st.f === 'lees' || st.f === 'lijst')
+    .filter(({ st }) => ['omslag', 'join', 'ronde', 'orde', 'stand', 'eind'].includes(st.s) || st.f === 'lees' || (st.f === 'lijst' && !b.quiz.rondes[st.r].vragen[st.q].beeld))
   const heet = ({ s, r, q }) => {
     if (s === 'vraag') {
       const { van, geheim } = b.quiz.rondes[r].vragen[q]

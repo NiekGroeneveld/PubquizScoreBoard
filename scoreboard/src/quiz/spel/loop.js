@@ -26,6 +26,8 @@ export const heeftFilm = (vraag) => Boolean(vraag?.media?.some((naam) => FILM.te
 const DUBBEL = 3
 export const isDubbel = (vraag, id) => vraag.plek?.[id] <= DUBBEL
 
+const METBEELD = ['meer', 'keuze', 'wijs', 'tekst', 'rang', 'lijst']
+
 const isSpeler = (id) => SPELERS.some((s) => s.id === id)
 export const half = (n) => Math.round(n / 2)
 
@@ -51,12 +53,22 @@ export const WINNAAR = 2
 // Extra in a "lijst" round, for whoever is the last one in.
 const LAATSTE = 2
 
+// Multiple choice can have more than one right answer: goed is then a list of
+// letters, and everyone picks that many. The answer is stored as "A,C,E".
+export const goedeLetters = (vraag) => [vraag.goed].flat()
+
 const lijst = (woorden) =>
   woorden.length < 2 ? woorden.join('') : `${woorden.slice(0, -1).join(', ')} en ${woorden.at(-1)}`
 
+// Typing and multiple choice can be mixed in one round.
+const MIX = ['tekst', 'keuze']
+export const soortVan = (ronde, vraag) => (MIX.includes(ronde.soort) && MIX.includes(vraag.soort) ? vraag.soort : ronde.soort)
+
 // Fills in everything a question can leave out.
 function maakVraag(ronde, vraag, r, v, naam) {
-  const q = { ...vraag, soort: ronde.soort, key: `r${r}v${v}`, nummer: v + 1 }
+  const q = { ...vraag, soort: soortVan(ronde, vraag), key: `r${r}v${v}`, nummer: v + 1 }
+  // A picture fits next to the question only for these kinds.
+  q.beeld = METBEELD.includes(q.soort) ? vraag.beeld || ronde.beeld : undefined
   // How people answer a question with a video or photo follows from the answer.
   if (q.soort === 'video' || q.soort === 'foto') {
     q.media = vraag.bestanden || [vraag.bestand]
@@ -117,7 +129,7 @@ export function maakQuiz(inhoud, naam = (id) => id) {
     }
     ronde.vragen.forEach((vraag, q) => {
       if (ronde.inzet) loop.push({ s: 'inzet', r, q })
-      const fasen = vraag.soort === 'lijst' ? ['lijst'] : vraag.geheim ? ['lees', 'open'] : ['lees', 'open', 'dicht', 'antw', ...(vraag.soort === 'teken' ? ['stem'] : []), 'goed']
+      const fasen = vraag.soort === 'lijst' ? [...(vraag.beeld ? ['lees'] : []), 'lijst'] : vraag.geheim ? ['lees', 'open'] : ['lees', 'open', 'dicht', 'antw', ...(vraag.soort === 'teken' ? ['stem'] : []), 'goed']
       for (const f of fasen) {
         loop.push({ s: 'vraag', r, q, f })
       }
@@ -156,6 +168,7 @@ export function compleet(vraag, v) {
   if (!a) return false
   if (vraag.soort === 'wie') return a.filter(Boolean).length === (vraag.slots?.length || vraag.aantal)
   if (vraag.soort === 'meer' || vraag.soort === 'rang') return a.length === (vraag.goed?.length || vraag.aantal)
+  if (vraag.soort === 'keuze') return a.split(',').length === (vraag.goed ? goedeLetters(vraag).length : vraag.aantal || 1)
   if (vraag.soort === 'teken') return a.length > 0
   return true
 }
@@ -307,7 +320,12 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
         return som + (naast > 1 ? 0 : naast ? half(ronde.punten) : ronde.punten)
       }, 0)
     }
-    if (vraag.soort === 'keuze') return a === vraag.goed ? ronde.punten : 0
+    if (vraag.soort === 'keuze') {
+      const goed = goedeLetters(vraag)
+      const mist = goed.length - a.split(',').filter((x) => goed.includes(x)).length
+      // All right, or one short when there are several to find.
+      return mist === 0 ? ronde.punten : mist === 1 && goed.length > 1 ? half(ronde.punten) : 0
+    }
     if (vraag.soort === 'wijs') return meeste().wie.includes(a) ? ronde.punten : 0
     if (lijktGoed(vraag, a)) return maxPunten(id)
     return ronde.inzet ? -inzetVan(id) : 0
@@ -337,7 +355,7 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
     tekening: vraag?.tekening ? record(vraag.tekening, vraag.van)?.v : null,
     isA: (id) => Boolean(vraag) && ruw(id) === 'A',
     orde: q.orde?.[st.r] || {},
-    lijst: vraag?.soort === 'lijst' ? lijstStand(vraag, ronde, spelers, q.lijst?.[vraag.key]) : null,
+    lijst: st.f === 'lijst' ? lijstStand(vraag, ronde, spelers, q.lijst?.[vraag.key]) : null,
     ronde, vraag, spelers, tv, winnaar,
     fase: st.f || st.s,
     antwoord, inzet, stem, stemmen, oordeel, heeft, meeste, maxPunten, voorstel,
@@ -367,7 +385,7 @@ export function goedTekst(b, naam) {
     case 'meer':
       return vraag.goed.map((id) => naam(id) + (isDubbel(vraag, id) ? ' (dubbel)' : '')).join(', ')
     case 'keuze':
-      return `${vraag.goed}, ${vraag.opties[LETTERS.indexOf(vraag.goed)]}`
+      return goedeLetters(vraag).map((x) => `${x}, ${vraag.opties[LETTERS.indexOf(x)]}`).join('; ')
     case 'wijs':
       return b.meeste().wie.map(naam).join(' en ') || 'nog geen stemmen'
     case 'teken':

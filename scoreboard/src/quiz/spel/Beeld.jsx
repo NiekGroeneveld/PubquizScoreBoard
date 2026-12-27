@@ -77,7 +77,7 @@ export function Antwoord({ vraag, v }) {
     case 'meer':
       return a.map((id) => <Mini key={id} id={id} />)
     case 'keuze':
-      return <b className="letter">{a}</b>
+      return <b className={`letter ${a.length > 1 ? 'meer' : ''}`}>{a.split(',').sort().join(' ')}</b>
     case 'wijs':
       return <Mini id={a} />
     case 'teken':

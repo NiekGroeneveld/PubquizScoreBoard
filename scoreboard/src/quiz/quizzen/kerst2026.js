@@ -9,9 +9,11 @@
 //   opdracht  the dinner exercises, one player at a time: the player bets on
 //             A, B or C, the others guess. C is one they made up and type
 //             themselves                       speler, opdrachten: [A, B]
-//   wie       chat messages, who sent which colour   berichten: [[player, text], ...]
+//   wie       chat messages, who sent which colour   berichten: [[player, text, time?], ...]
 //   meer      pick everyone who fits                 lied, artiest, goed: { player: rank }
-//   keuze     multiple choice, 2 to 4 options        vraag, opties, goed: 'A'
+//   keuze     multiple choice, 2 to 6 options        vraag, opties, goed: 'A'
+//             goed: ['A', 'C', 'E'] asks for that many answers; one short
+//             gives half the points
 //   tekst     type the answer                        vraag, goed, ook: [other spellings]
 //   rang      put people in order                    vraag, volgorde: [most, ..., least], waarden
 //   schets    everyone draws a secret subject, then each drawing is guessed
@@ -24,6 +26,11 @@
 //   orde      a game in another app: the director taps the final order
 // Optional per round: punten (2), uitleg, prop and decor (pictures of the
 // theme), inzet: true (stake points first), nakijken: 'knop' or 'hand'.
+// kleur: { accent, op, titel }: the round's own colours as #rrggbb (op is the
+// text on the accent), beeld: a picture for every question of the round.
+// Optional per question: beeld, a photo the director picks under "Quiz", like
+// the videos, and beeldantwoord, another one with the right answer.
+// soort: 'tekst' or 'keuze' mixes typing and multiple choice in one round.
 // Optional for keuze: wie and top, a player with a top 5 next to the options.
 export default {
   naam: 'Kerstquiz 2026',

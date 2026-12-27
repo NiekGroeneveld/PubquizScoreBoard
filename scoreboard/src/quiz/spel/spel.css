@@ -9,7 +9,7 @@
 /* An answer, on every screen */
 .mini{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;overflow:hidden;background:color-mix(in srgb,var(--pk,#ccc) 70%,#fff);border:3px solid var(--rand,#d9a441);flex:none;font-weight:700}.mini img{width:100%;display:block}.mini.leeg{background:rgba(255,255,255,.3);border:2px dashed currentColor}
 .tek path{fill:none;stroke-linecap:round;stroke-linejoin:round}.tek{display:block;background:var(--sneeuw);border-radius:6px;width:100%;aspect-ratio:4/3}
-.letter{font:italic 800 32px/1 'Bodoni Moda',serif;font-variation-settings:'opsz' 11;color:var(--lintrood)}
+.letter{font:700 30px/1 'Familjen Grotesk',sans-serif;color:var(--lintrood)}
 .rangrij{display:grid;grid-template-columns:repeat(9,auto);gap:3px}.rangrij>span{display:grid;justify-items:center;font-size:12px}.rangrij .mini{width:30px;height:30px;border-width:2px}
 @keyframes rond{to{rotate:360deg}}
 :is(.tel,.regie){
@@ -31,7 +31,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manip
 .gez img{width:66px;height:66px;margin-bottom:-6px}.gez .naam{position:relative}.gez.kies{background:#ffe9a8;border-color:var(--lintrood)}.gez.bezet{filter:grayscale(1) brightness(.8)}
 .slots{display:grid;gap:6px;margin-bottom:9px}.slots button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:50px;text-align:left;border:3px solid transparent;border-radius:14px;padding:3px 6px 3px 14px;font-weight:700;font-size:15px;line-height:1.15}
 .slot-rood{background:var(--lintrood);color:#fff}.slot-groen{background:var(--dennengroen);color:#fff}.slot-ivoor{background:var(--sneeuw);color:#2a1a08}.slots .nu{border-color:var(--goud);box-shadow:0 0 0 2px #4a0510}
-.keuzes{display:grid;gap:10px}.keuzes button{display:flex;align-items:center;gap:16px;min-height:84px;border:4px solid transparent;border-radius:16px;background:#fffaf0;padding:0 20px;font-size:24px;font-weight:700;color:#3c0a14}.keuzes b{font:italic 800 42px/1 'Bodoni Moda',serif;font-variation-settings:'opsz' 11;color:var(--lintrood);min-width:44px;text-align:left}.keuzes .kies{background:#ffe9a8;border-color:var(--lintrood)}.inz b{min-width:92px;font-size:34px}.inz button{font-size:18px}
+.keuzes{display:grid;gap:10px}.keuzes button{display:flex;align-items:center;gap:16px;min-height:84px;border:4px solid transparent;border-radius:16px;background:#fffaf0;padding:0 20px;font-size:24px;font-weight:700;color:#3c0a14}.keuzes b{font:700 34px/1 'Familjen Grotesk',sans-serif;color:var(--lintrood);min-width:40px;text-align:left}.keuzes .kies{background:#ffe9a8;border-color:var(--lintrood)}.inz b{min-width:92px;font-size:34px}.inz button{font-size:18px}
 .r-paneel .keuzes button{min-height:60px}
 .keuzes+.typ{margin-top:10px}
 .typ{display:grid;gap:10px;background:#fffaf0;border-radius:14px;padding:14px}.typ input{height:56px;font-size:19px}.r-paneel .typ{padding:0;background:none}
@@ -105,3 +105,4 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manip
 .r-bal .m-stuk{width:min(100%,calc(56vh*var(--vorm)));border-radius:8px;box-shadow:none;margin-bottom:8px;cursor:crosshair}.m-kader{position:absolute;border:3px solid #ffd45c;box-shadow:0 0 0 2000px rgba(0,0,0,.55);pointer-events:none}
 .r-tvknop{margin:10px 0 0;padding:8px 14px 2px;border-radius:8px;background:#2c0309}.r-tvknop .r-bar button:not(.hoofd){background:none;color:#fff6e4;border-color:#a8834a}.regie .r-bar .hoofd{background:linear-gradient(#ffe7a3,#f2c14e 45%,#d59b2f);color:#2a1404;border-color:#ffe9b0}
 .r-schermen{display:grid;gap:8px;margin-bottom:8px}.r-schermen p{margin:0}.r-schermen button{display:grid;min-height:52px;padding:6px 14px;text-align:left;border:1.5px solid #b89a7a;border-radius:8px;background:#fffaf0;color:#4a0510;font-size:15px}.r-schermen button:last-child{min-height:44px;align-content:center;font-weight:700}
+.keuzes.veel button{min-height:64px}

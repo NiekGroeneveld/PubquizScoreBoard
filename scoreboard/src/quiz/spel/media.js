@@ -118,7 +118,7 @@ export function useBestand(naam) {
 
 // Music under a video: a file, next to the built-in "kerst".
 export const muziekVan = (vraag) => (typeof vraag.stil === 'string' && vraag.stil !== 'kerst' ? vraag.stil : null)
-export const bestandenVan = (vraag) => [...(vraag.media || []), ...(vraag.antwoordfoto ? [vraag.antwoordfoto] : []), ...(muziekVan(vraag) ? [vraag.stil] : [])]
+export const bestandenVan = (vraag) => [...(vraag.media || []), ...(vraag.antwoordfoto ? [vraag.antwoordfoto] : []), ...(muziekVan(vraag) ? [vraag.stil] : []), ...[vraag.beeld, vraag.beeldantwoord].filter(Boolean)]
 export const mediaVan = (quiz) => [...new Set(quiz.rondes.flatMap((r) => r.vragen.flatMap(bestandenVan)))]
 
 // What the files of these names are like: {naam: 'ja' | 'nee' | 'weg'}.

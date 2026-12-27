@@ -82,6 +82,34 @@ function Meer({ vraag, v, zet }) {
   )
 }
 
+// One answer, or as many as the question asks for (vraag.aantal).
+function Keuze({ vraag, v, zet }) {
+  const waarde = v ? v.split(',') : []
+  const aantal = vraag.aantal || 1
+  const kies = (x) => {
+    if (aantal === 1) return zet(x)
+    const nieuw = waarde.includes(x) ? waarde.filter((y) => y !== x) : [...waarde.slice(waarde.length < aantal ? 0 : 1), x]
+    zet(nieuw.join(','))
+  }
+  return (
+    <>
+      {aantal > 1 && (
+        <p className="hulp">
+          Kies er {aantal}. Je hebt er {waarde.length}.
+        </p>
+      )}
+      <div className={`keuzes ${vraag.opties.length > 4 ? 'veel' : ''}`}>
+        {vraag.opties.map((o, i) => (
+          <button key={i} type="button" className={waarde.includes(letter(i)) ? 'kies' : ''} aria-pressed={waarde.includes(letter(i))} onClick={() => kies(letter(i))}>
+            <b>{letter(i)}</b>
+            {o}
+          </button>
+        ))}
+      </div>
+    </>
+  )
+}
+
 // Tap everyone in order. Tapping someone again takes that person out.
 function Rang({ vraag, v, zet }) {
   const waarde = lees('rang', v) || []
@@ -239,16 +267,7 @@ export default function Invullen({ vraag, v, zet, concept }) {
     case 'wijs':
       return <Raster gekozen={(id) => v === id} onKies={zet} />
     case 'keuze':
-      return (
-        <div className="keuzes">
-          {vraag.opties.map((o, i) => (
-            <button key={i} type="button" className={v === letter(i) ? 'kies' : ''} aria-pressed={v === letter(i)} onClick={() => zet(letter(i))}>
-              <b>{letter(i)}</b>
-              {o}
-            </button>
-          ))}
-        </div>
-      )
+      return <Keuze vraag={vraag} v={v} zet={zet} />
     case 'teken':
       return <Tekenen v={v} zet={zet} concept={concept} />
     default:
