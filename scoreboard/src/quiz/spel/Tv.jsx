@@ -1,8 +1,9 @@
 // The television: a slideshow without any controls. It only shows what the
 // director chose. Slides are 1920 x 1080 and scaled to the screen.
-import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { rustig, useSchaal, useVuur } from '../podium'
-import { goedeLetters, isDubbel, kandidaten, lees, letter, zoveelStemmen } from './loop'
+import { goedeLetters, isDubbel, kandidaten, lees, letter, LETTERS, zoveelStemmen } from './loop'
+import { SPELERS } from '../spelers'
 import { Antwoord, Kop, Mini, lichtVan, Naam, naamVan, teken, Tekening, Thema } from './Beeld'
 import Media, { VraagMedia } from './Media'
 import { haalHoezen, useBestand } from './media'
@@ -523,7 +524,8 @@ function Vraag({ b, vuur, stil, rust }) {
 }
 
 // The question again, small, on the waiting slide and above the answers.
-function Kort({ b, boven }) {
+// `kaal`: the options are already on the slide.
+function Kort({ b, boven, kaal }) {
   const v = b.vraag
   const [maten, setMaten] = useState(0)
   const ref = usePassend(boven ? 36 : 42, 14, [v.key, maten])
@@ -544,14 +546,14 @@ function Kort({ b, boven }) {
       <>
         <h2>{v.vraag}</h2>
         {v.uitleg && <p>{v.uitleg}</p>}
-        {v.woorden && (
+        {v.woorden && !kaal && (
           <p className="t-kk">
             {v.woorden.map((woord) => (
               <span key={woord}>{woord}</span>
             ))}
           </p>
         )}
-        {v.opties && !(v.media?.length > 1) && (
+        {v.opties && !kaal && !(v.media?.length > 1) && (
           <p className="t-kk">
             {v.opties.map((o, i) => (
               <span key={i}><b>{letter(i)}</b> {o}</span>
@@ -621,16 +623,111 @@ const Inhoud = ({ b, v, groot }) =>
     </div>
   )
 
+/* ---------- everyone's answers, by kind of question ---------- */
+// A person who answered, with the points once they are given.
+function Wie({ b, id, i }) {
+  const n = b.oordeel(id)
+  return (
+    <span className="a-wie" style={{ '--i': i }}>
+      <Mini id={id} />
+      <Naam id={id} breed={130} hoog={42} />
+      {n != null && <b className={n > 0 ? '' : 'mis'}>{teken(n)}</b>}
+    </span>
+  )
+}
+// Who has nothing on the TV: no answer, or one the director did not show yet.
+function Rest({ b }) {
+  const niets = b.spelers.filter((id) => !b.antwoord(id) && id !== b.vraag.van)
+  const dicht = b.spelers.filter((id) => b.antwoord(id) && !b.tv[id])
+  if (!niets.length && !dicht.length) return null
+  return (
+    <p className="a-rest">
+      {dicht.length > 0 && <span>Nog geheim {dicht.map((id) => <Mini key={id} id={id} />)}</span>}
+      {niets.length > 0 && <span>Geen antwoord {niets.map((id) => <Mini key={id} id={id} />)}</span>}
+    </p>
+  )
+}
+
+// Multiple choice: everyone stands next to what they picked.
+function PerOptie({ b, wat }) {
+  const { opties } = b.vraag
+  return (
+    <ul className="a-opties">
+      {opties.map((o, i) => (
+        <li key={i}>
+          <b>{letter(i)}</b>
+          <span className="a-tekst">{o}</span>
+          <span className="a-rij">{b.spelers.filter((id) => wat(id)?.split(',').includes(letter(i))).map((id, n) => <Wie key={id} b={b} id={id} i={n} />)}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+// Pick people: under each person stands who picked them.
+function PerPersoon({ b, wat }) {
+  const kan = SPELERS.map((s) => s.id)
+  return (
+    <ul className="a-personen">
+      {kan.map((op) => {
+        const door = b.spelers.filter((id) => [wat(id)].flat().includes(op))
+        return (
+          <li key={op} className={door.length ? '' : 'niemand'}>
+            <Kop id={op} maat={130} />
+            <Naam id={op} breed={176} hoog={60} />
+            <span className={door.length > 4 ? 'veel' : ''}>{door.map((id, n) => <Wie key={id} b={b} id={id} i={n} />)}</span>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+// Who is who, and rankings: a column for every player.
+function PerSpeler({ b, wat }) {
+  const { soort, slots, goed, woorden } = b.vraag
+  const rijen = soort === 'wie' ? slots.map((s) => s[0]) : goed.map((_, i) => i + 1)
+  return (
+    <div className={`a-tabel a-${woorden ? 'woorden' : 'koppen'}`} style={{ '--n': b.spelers.length, '--r': rijen.length }}>
+      <i />
+      {b.spelers.map((id, i) => <Wie key={id} b={b} id={id} i={i} />)}
+      {rijen.map((rij, r) => (
+        <Fragment key={rij}>
+          <span className="a-nr">{soort === 'wie' ? <Plaat naam={`cadeau-${rij}-dicht`} /> : <b>{rij}</b>}</span>
+          {b.spelers.map((id, i) => {
+            const x = wat(id)?.[r]
+            return (
+              <span key={id} className={`a-cel ${x ? '' : 'leeg'}`} style={{ '--i': i }}>
+                {x && (woorden ? woorden[LETTERS.indexOf(x)] : <Mini id={x} />)}
+              </span>
+            )
+          })}
+        </Fragment>
+      ))}
+    </div>
+  )
+}
+const PER = { keuze: PerOptie, meer: PerPersoon, wijs: PerPersoon, wie: PerSpeler, rang: PerSpeler }
+
 function Antwoorden({ b }) {
   const { namen, groot } = b.regie
   const tekenen = b.vraag.soort === 'teken'
   const nummer = (id) => tekenen && <b className="nr">{letter(b.volgorde.indexOf(id))}</b>
   const groots = groot && b.antwoord(groot)
+  // Without names, and for what people typed or drew, everyone has a card.
+  const Per = namen && PER[b.vraag.soort]
+  const wat = (id) => b.tv[id] && lees(b.vraag.soort, b.antwoord(id))
   return (
     <>
       <Decor naam={b.ronde.decor} ver />
       <Kopje b={b} />
-      <Kort b={b} boven />
+      <Kort b={b} boven kaal={Boolean(Per)} />
+      {Per ? (
+        <>
+          <Per b={b} wat={wat} />
+          <Rest b={b} />
+        </>
+      ) : (
       <div className={`t-muur k-${b.vraag.soort}`} style={{ '--n': Math.max(1, Math.ceil(b.spelers.length / 2)) }}>
         {(namen ? b.spelers : b.volgorde).map((id, i) => {
           const v = b.antwoord(id)
@@ -656,6 +753,7 @@ function Antwoorden({ b }) {
           )
         })}
       </div>
+      )}
       {groots && (
         <div className="t-groot-antw aan vers" key={groot}>
           <h2>{b.vraag.vraag}</h2>
