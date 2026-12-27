@@ -8,7 +8,8 @@ import { getDatabase } from 'firebase/database'
 const firebaseConfig = {
   apiKey: "AIzaSyAITMHOsaO0rgcA6cjJW19HnPDeN3iXmJc",
   authDomain: "boys-scoreboard.firebaseapp.com",
-  databaseURL: "https://boys-scoreboard-default-rtdb.europe-west1.firebasedatabase.app",
+  // VITE_DATABASE_URL points a test build at the Firebase emulator.
+  databaseURL: import.meta.env.VITE_DATABASE_URL || "https://boys-scoreboard-default-rtdb.europe-west1.firebasedatabase.app",
   projectId: "boys-scoreboard",
   storageBucket: "boys-scoreboard.firebasestorage.app",
   messagingSenderId: "833386821705",
