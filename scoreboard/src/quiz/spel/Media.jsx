@@ -10,6 +10,10 @@ function Film({ b, url, stil, rust, onVorm }) {
   const el = useRef(null)
   // `stil`: the sound would give the answer away.
   const { stop } = b.vraag
+  // `begin`: what comes before it gives the answer away. A little later than
+  // asked, because the frame at that moment may have started before it.
+  const begin = b.vraag.begin ? b.vraag.begin + 0.04 : 0
+  const [klaar, setKlaar] = useState(false)
   const { fase } = b
   const film = b.regie.film || 0
   const dempt = Boolean(stil || (b.vraag.stil && fase !== 'goed'))
@@ -21,7 +25,7 @@ function Film({ b, url, stil, rust, onVorm }) {
     }
     // Where it starts and ends on this step. Without `stop` it is one piece.
     const uit = fase === 'goed'
-    const van = uit && stop && !film ? stop : 0
+    const van = uit && stop && !film ? stop : begin
     const tot = uit || !stop ? Infinity : stop
     const speelt = uit ? Boolean(stop || film) : fase === 'lees' && film > 0
     let kader
@@ -33,7 +37,7 @@ function Film({ b, url, stil, rust, onVorm }) {
       } else kader = requestAnimationFrame(kijk)
     }
     const start = async () => {
-      v.currentTime = speelt ? van : fase === 'lees' ? 0 : Math.min(stop || Infinity, Math.max(0, v.duration - 0.1))
+      v.currentTime = speelt ? van : fase === 'lees' ? begin : Math.min(stop || Infinity, Math.max(0, v.duration - 0.1))
       if (!speelt) return
       v.muted = dempt
       try {
@@ -55,7 +59,7 @@ function Film({ b, url, stil, rust, onVorm }) {
       v.removeEventListener('loadedmetadata', start)
       v.pause()
     }
-  }, [url, fase, film, stop, dempt, rust])
+  }, [url, fase, film, begin, stop, dempt, rust])
   useEffect(() => {
     if (stil) return
     const klik = () => {
@@ -65,7 +69,8 @@ function Film({ b, url, stil, rust, onVorm }) {
     window.addEventListener('pointerdown', klik)
     return () => window.removeEventListener('pointerdown', klik)
   }, [stil, dempt])
-  return <video ref={el} src={url} playsInline preload="auto" muted={dempt} onLoadedMetadata={(e) => onVorm(e.target.videoWidth, e.target.videoHeight)} />
+  // Hidden until it is at the right moment, so nothing earlier flashes by.
+  return <video ref={el} src={url} playsInline preload="auto" muted={dempt} style={{ visibility: klaar ? 'visible' : 'hidden' }} onSeeked={(e) => e.target.currentTime >= begin - 0.01 && setKlaar(true)} onLoadedMetadata={(e) => onVorm(e.target.videoWidth, e.target.videoHeight)} />
 }
 
 const isKwart = (bestand) => bestand.draai % 2 === 1
@@ -210,7 +215,7 @@ function Aanpassen({ naam, vraag, onKlaar }) {
                 preload="auto"
                 onLoadedMetadata={(e) => {
                   meet(e.target.videoWidth, e.target.videoHeight)
-                  e.target.currentTime = Math.min(vraag.stop || 0.1, e.target.duration)
+                  e.target.currentTime = Math.min(vraag.stop || (vraag.begin || 0) + 0.1, e.target.duration)
                 }}
               />
             ) : (

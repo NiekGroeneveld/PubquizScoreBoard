@@ -68,6 +68,7 @@ export function controleer(inhoud) {
         const bestanden = v.bestanden || [v.bestand]
         eis(Array.isArray(bestanden) && bestanden.every(isTekst), plek, 'geen bestand')
         eis(v.stop == null || v.stop > 0, plek, 'stop is geen aantal seconden')
+        eis(v.begin == null || (v.begin >= 0 && (v.stop == null || v.begin < v.stop)), plek, 'begin moet een aantal seconden voor stop zijn')
         const deel = (n) => Number.isFinite(n) && n >= 0 && n <= 1
         eis(v.bal == null || typeof v.bal === 'boolean' || (deel(v.bal.x) && deel(v.bal.y) && deel(v.bal.r)), plek, 'geef bij bal x, y en r tussen 0 en 1')
         eis(v.zoom == null || (typeof v.zoom === 'object' && (v.zoom.maal == null || (deel(v.zoom.x) && deel(v.zoom.y) && v.zoom.maal > 1))), plek, 'geef bij zoom x en y tussen 0 en 1, en maal')
