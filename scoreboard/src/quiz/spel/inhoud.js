@@ -18,6 +18,8 @@ export function controleer(inhoud) {
   }
   const speler = (id, waar) => eis(SPELERS.some((s) => s.id === id), waar, `"${id}" is geen speler`)
   if (!Array.isArray(inhoud?.rondes) || !inhoud.rondes.length) throw new Error('Er staan geen rondes in')
+  const spotify = (link) => link == null || /^https:\/\/open\.spotify\.com\/[\w/-]+/.test(link)
+  eis(spotify(inhoud.muziek), 'Muziek', 'geef een link van open.spotify.com')
   if (inhoud.spelleider) speler(inhoud.spelleider, 'Spelleider')
   inhoud.rondes.forEach((ronde, r) => {
     const waar = `Ronde ${r + 1}`
@@ -37,6 +39,7 @@ export function controleer(inhoud) {
     eis(Array.isArray(ronde.vragen) && ronde.vragen.length, waar, 'geen vragen')
     ronde.vragen.forEach((v, i) => {
       const plek = `${waar}, vraag ${i + 1}`
+      eis(spotify(v.spotify), plek, 'geef bij spotify een link van open.spotify.com')
       if (ronde.soort === 'wie') {
         eis(Array.isArray(v.berichten) && v.berichten.length, plek, 'geen berichten')
         for (const b of v.berichten) {

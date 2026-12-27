@@ -284,6 +284,14 @@ export function openQuiz(gameId, opWijziging, { volgt = false } = {}) {
       aanwezig = speler ? { speler, toestel } : null
       meldAanwezig()
     },
+    // A check of the phones: the director asks, every phone that hears it gives
+    // the same number back. Not kept when offline, an old answer means nothing.
+    ping(t) {
+      if (verbonden) set(pad('/quiz/ping'), t).catch(() => {})
+    },
+    pong(speler, t) {
+      if (verbonden) set(pad(`/quiz/pong/${speler}`), t).catch(() => {})
+    },
     geef(spelers, punten, reden) {
       const groep = nieuwId()
       const t = Date.now()

@@ -66,7 +66,8 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
   })
 
   function zet(data, wijziging, verandering) {
-    const regie = { ...regieVan(data), ...verandering, v: regieVan(data).v + 1 }
+    // Whatever the director does next, the TV stops looking back.
+    const regie = { ...regieVan(data), kijk: null, ...verandering, v: regieVan(data).v + 1 }
     const b = straks(data, wijziging, regie)
     if (verandering.i != null && ['stand', 'eind', 'orde'].includes(b.st.s)) {
       wijziging['quiz/oud'] = data.quiz.getoond || null
@@ -115,13 +116,53 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
     else zet(data, {}, { tv, ...extra })
   }
 
+  // Looking back at step i: the same question with everything shown, while the
+  // game stays where it is. Points can still change, nothing else.
+  const terugRegie = (data, i) => {
+    const regie = { ...regieVan(data), i, onth: 99, groot: null, aftelTot: null, namen: true }
+    return { ...regie, tv: iedereen(beeld(data, regie)) }
+  }
+
   const acties = {
+    terugkijk: (i, data = lees()) => beeld(data, terugRegie(data, i)),
+    terugActies: (i) =>
+      maakActies({
+        quiz,
+        spelers: alle,
+        naam,
+        lees: () => {
+          const data = lees()
+          return { ...data, quiz: { ...data.quiz, regie: terugRegie(data, i) } }
+        },
+        wijzig: (wijziging) => {
+          const rest = { ...wijziging }
+          delete rest['quiz/regie']
+          delete rest['quiz/nu']
+          wijzig(rest)
+        },
+      }),
+    // The questions that were played, newest first.
+    geweest() {
+      const data = lees()
+      const b = beeld(data)
+      return quiz.loop
+        .map((st, i) => ({ st, i }))
+        .filter(({ st, i }) => {
+          if (st.f !== 'goed' || !b.bezoekbaar(i)) return false
+          const { key } = quiz.rondes[st.r].vragen[st.q]
+          return key !== b.vraag?.key && data.quiz.gesloten?.[key]
+        })
+        .map(({ i }) => i)
+        .reverse()
+    },
+    kijkTv: (i) => zet(lees(), {}, { kijk: i }),
     beeld,
     // Puts the current state on the phones again, after new questions or players.
     ververs: () => zet(lees(), {}, {}),
     verder() {
       const data = lees()
       const b = beeld(data)
+      if (b.regie.kijk != null) return zet(data, {}, {})
       if (b.fase === 'dicht') return opTv(iedereen(b))
       if (b.fase === 'goed' && !b.onthuld) return zet(data, {}, { onth: b.regie.onth + 1 })
       if (b.fase === 'antw' && b.vraag.soort === 'teken' && b.winnaar) return naar(b.i + 2)
@@ -132,6 +173,7 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
     terug() {
       const data = lees()
       const b = beeld(data)
+      if (b.regie.kijk != null) return zet(data, {}, {})
       if (b.regie.groot) return zet(data, {}, { groot: null })
       if (b.fase === 'goed' && b.regie.onth > 1) {
         return zet(data, {}, { onth: b.regie.onth - 1 })

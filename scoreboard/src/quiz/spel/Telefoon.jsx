@@ -16,6 +16,8 @@ function toestelId() {
   return id
 }
 
+const spelersVan = (nu) => (nu?.spelers || '').split(',').filter(Boolean)
+
 const Midden = ({ boven, kop, children, className = '' }) => (
   <div className={`mid ${className}`}>
     {boven}
@@ -57,6 +59,7 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
   const [ik, setIk] = useState(() => leesLokaal(`boysquiz:${gameId}:ik`))
   const [kiest, setKiest] = useState(false)
   const [bezet, setBezet] = useState(null)
+  const [genodigd, setGenodigd] = useState(() => new URLSearchParams(window.location.search).get('speler'))
   const [los, setLos] = useState(false)
   const [toast, setToast] = useState('')
   const q = data.quiz
@@ -80,6 +83,27 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
     spel.current.aanwezig(ik && !elders ? ik : null, toestel)
   }, [spel, ik, elders, toestel])
 
+  // The director asks which phones are really there.
+  const { ping } = q
+  const meedoen = Boolean(ik) && eigenaar === toestel
+  useEffect(() => {
+    if (ping && meedoen) spel.current.pong(ik, ping)
+  }, [ping, meedoen, ik, spel])
+
+  // A personal link makes this phone that player, once. After that the address
+  // is the normal one, so opening it again does not take the player back.
+  const mag = Boolean(genodigd) && spelersVan(nu).includes(genodigd)
+  useEffect(() => {
+    if (!mag) return
+    word(genodigd)
+    setGenodigd(null)
+    const url = new URL(window.location)
+    url.searchParams.delete('speler')
+    window.history.replaceState(null, '', url)
+    // Only when the invitation can be used.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mag])
+
   // A short dip in the connection is not worth a message.
   const wasLos = useRef(false)
   useEffect(() => {
@@ -102,7 +126,7 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
     window.scrollTo(0, 0)
   }, [nu?.s, nu?.f, nu?.key])
 
-  const spelers = (nu?.spelers || '').split(',').filter(Boolean)
+  const spelers = spelersVan(nu)
   const key = nu?.key
   const mijn = (k) => (q.gesloten?.[k] ? q.vast : q.antw)?.[k]?.[ik]
   const stuur = (v) => spel.current.wijzig({ [`quiz/antw/${nu.invoer}/${ik}`]: v === '' ? null : { v, t: Date.now() } })

@@ -37,9 +37,10 @@ function useInhoud(gameId, data) {
   return { inhoud, setInhoud, geheim, setGeheim, fout }
 }
 
-const adres = (gameId, mode, geheim) => {
+const adres = (gameId, mode, geheim, speler) => {
   const url = new URL(window.location.pathname, window.location.origin)
   url.search = `?game=${gameId}${mode ? `&mode=${mode}` : ''}`
+  if (speler) url.searchParams.set('speler', speler)
   if (geheim) url.hash = `k=${geheim}`
   return url.toString()
 }
@@ -190,8 +191,8 @@ function Leiding({ gameId, data, stijl, spel, offline, mode }) {
   if (!quiz) return <Melding kop={mode === 'tv' ? 'Open eerst het regiescherm' : 'Quiz klaarzetten'} />
 
   const b = maakBeeld(quiz, data, ALLE, hoogste.current)
-  const links = { speler: adres(gameId, 'speel'), regie: adres(gameId, 'regie', geheim), tv: adres(gameId, 'tv', geheim) }
-  if (mode === 'tv') return <TvVenster b={b} acties={acties} joinUrl={links.speler} stijl={stijl} />
+  const links = { persoonlijk: (id) => adres(gameId, 'speel', null, id), speler: adres(gameId, 'speel'), regie: adres(gameId, 'regie', geheim), tv: adres(gameId, 'tv', geheim) }
+  if (mode === 'tv') return <TvVenster b={hoogste.current.kijk == null ? b : acties.terugkijk(hoogste.current.kijk, data)} acties={acties} joinUrl={links.speler} stijl={stijl} />
   return (
     <Regie
       b={b}

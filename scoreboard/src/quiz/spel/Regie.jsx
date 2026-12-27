@@ -6,6 +6,8 @@ import { goedTekst, half, lees, letter, lijktGoed, ordePunten, WINNAAR } from '.
 import { Antwoord, Kop, Naam, naamVan, teken, Tekening, Thema } from './Beeld'
 import Invullen, { Gezicht, Inzetten, OPDRACHTEN, Stemmen } from './Invullen'
 import { useKlok } from './klok'
+import Muziek from './Muziek'
+import Spelers, { Telefoons, useControle } from './Spelers'
 import Tv from './Tv'
 
 const FASE = {
@@ -97,6 +99,7 @@ function status(b, id) {
   if (b.geenTel(id)) return ['geen', 'Geen telefoon']
   if (!b.binnen(id)) return ['weg', 'Doet nog niet mee']
   if (!b.online(id)) return ['weg', 'Telefoon weg']
+  if (b.stil(id)) return ['weg', 'Telefoon reageert niet']
   if (b.antwoord(id) && b.st.s === 'vraag' && b.fase !== 'stem') return ['nee', 'Nog niet compleet']
   return ['nee', b.fase === 'open' || b.fase === 'stem' || b.st.s === 'inzet' ? 'Denkt na' : 'Geen antwoord']
 }
@@ -318,29 +321,6 @@ function Rij({ b, id, acties, onVul, onPas }) {
   )
 }
 
-function Deelnemers({ b, acties }) {
-  return (
-    <ul className="r-lijst">
-      {b.spelers.map((id) => (
-        <li key={id}>
-          <Wie id={id} />
-          <span className="r-ant">
-            <span className={`r-st ${b.binnen(id) ? 'ja' : 'nee'}`}>
-              {b.geenTel(id) ? 'Speelt zonder telefoon' : !b.binnen(id) ? 'Doet nog niet mee' : b.online(id) ? 'Doet mee' : 'Telefoon weg'}
-            </span>
-          </span>
-          <span className="r-act">
-            {b.data.quiz.wie?.[id] && <button type="button" onClick={() => acties.losmaken(id)}>Maak vrij</button>}
-            {!b.data.quiz.wie?.[id] && (
-              <button type="button" onClick={() => acties.geenTel(id, !b.geenTel(id))}>{b.geenTel(id) ? 'Heeft toch een telefoon' : 'Geen telefoon'}</button>
-            )}
-          </span>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
 // Someone's exercise: which one do they bet on? Only this screen has the texts.
 function Wedden({ b, acties, onAnders }) {
   const [tekst, setTekst] = useState('')
@@ -404,7 +384,7 @@ function Orde({ b, acties }) {
   )
 }
 
-function Antwoorden({ b, acties, onAnders }) {
+function Antwoorden({ b, acties, links, onAnders }) {
   const [vul, setVul] = useState(null)
   const [pas, setPas] = useState(null)
   const plek = `${b.i}`
@@ -415,7 +395,7 @@ function Antwoorden({ b, acties, onAnders }) {
 
   if (b.fase === 'orde') return <Orde b={b} acties={acties} />
   if (!b.vraag) {
-    if (['omslag', 'join', 'spelers', 'ronde'].includes(b.fase)) return <Deelnemers b={b} acties={acties} />
+    if (['omslag', 'join', 'spelers', 'ronde'].includes(b.fase)) return <Spelers b={b} acties={acties} links={links} />
     return <p className="r-leeg">Hier komen de antwoorden zodra er een vraag open is.</p>
   }
   if (vul) return <VulIn b={b} id={vul} acties={acties} onKlaar={() => setVul(null)} onVolgende={setVul} />
@@ -476,7 +456,49 @@ function Antwoorden({ b, acties, onAnders }) {
   )
 }
 
-/* ---------- points, missions, quiz ---------- */
+/* ---------- looking back ---------- */
+function Terugkijken({ acties, onKijk }) {
+  const lijst = acties.geweest()
+  if (!lijst.length) return <p className="r-leeg">Hier komen de vragen die al geweest zijn.</p>
+  return (
+    <>
+      <p className="r-goed">Bekijk een eerdere vraag en pas punten aan. Het spel blijft staan waar het is.</p>
+      <ul className="r-lijst r-oud">
+        {lijst.map((i) => {
+          const b = acties.terugkijk(i)
+          return (
+            <li key={i}>
+              <span className="r-ant">
+                <b>{b.vraag.lied ? `${b.vraag.lied}, ${b.vraag.artiest}` : b.vraag.vraag}</b>
+                <span className="r-st">{b.ronde.naam}: {goedTekst(b, naamVan)}</span>
+              </span>
+              <span className="r-act">
+                <button type="button" onClick={() => onKijk(i)}>Bekijk</button>
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+    </>
+  )
+}
+
+function KijkStuur({ b, antw, onAntw, optv, onTv, onKlaar }) {
+  return (
+    <div className="r-stuur r-kijk">
+      <p className="r-waar" role="status">
+        <b>Je kijkt terug.</b> {b.vraag.vraag} {optv ? 'Dit staat nu op tv.' : 'De tv en de telefoons merken niets.'}
+      </p>
+      <div className="r-knop">
+        <button type="button" className="r-hoofd" onClick={onKlaar}>Terug naar het spel</button>
+      </div>
+      <button type="button" className="r-klein" onClick={onAntw}>{antw ? 'Bekijk het goede antwoord' : 'Bekijk alle antwoorden'}</button>
+      <button type="button" className="r-klein" onClick={onTv}>{optv ? 'Haal van tv' : 'Toon op tv'}</button>
+    </div>
+  )
+}
+
+/* ---------- points, quiz ---------- */
 const BEDRAGEN = [1, 2, 3, 5, 8, 10]
 function Punten({ b, acties, spel }) {
   const [gekozen, setGekozen] = useState([])
@@ -632,12 +654,42 @@ function QuizTab({ b, acties, spel, links, onBestand }) {
   )
 }
 
-/* ---------- the whole screen ---------- */
-const TABS = [['antw', 'Antwoorden'], ['punten', 'Punten'], ['quiz', 'Quiz']]
+// A drawing vote sits between the answers and the winner.
+const stapVan = (quiz, { i, antw }) => (antw ? quiz.loop.findLastIndex((st, j) => j < i && st.f === 'antw') : i)
 
-export default function Regie({ b, acties, spel, offline, links, onBestand, onAnders }) {
+/* ---------- the whole screen ---------- */
+const TABS = [['antw', 'Antwoorden'], ['punten', 'Punten'], ['spelers', 'Spelers'], ['terug', 'Terugkijken'], ['quiz', 'Quiz']]
+const LIJF = { antw: Antwoorden, punten: Punten, spelers: Spelers, terug: Terugkijken, quiz: QuizTab }
+
+export default function Regie({ b: spelBeeld, acties, spel, offline, links, onBestand, onAnders }) {
   const [tab, setTab] = useState('antw')
+  const controle = useControle(spelBeeld, spel)
+  const b = { ...spelBeeld, ...controle }
   const laat = acties.teLaat()
+
+  // Looking back moves this screen only. The step kept here is the right answer
+  // of that question; "antw" is one step before it.
+  const [kijk, setKijk] = useState(b.regie.kijk == null ? null : { i: b.quiz.loop[b.regie.kijk].f === 'antw' ? b.regie.kijk + 1 : b.regie.kijk, antw: b.quiz.loop[b.regie.kijk].f === 'antw' })
+  const optv = b.regie.kijk != null
+  const plek = kijk && stapVan(b.quiz, kijk)
+  const terug = kijk && { ...acties.terugkijk(plek, b.data), ...controle }
+  const terugActies = useMemo(() => (plek == null ? null : acties.terugActies(plek)), [acties, plek])
+  const bekijk = (nieuw) => {
+    setKijk(nieuw)
+    setTab(nieuw ? 'antw' : 'terug')
+    if (optv) acties.kijkTv(nieuw && stapVan(b.quiz, nieuw))
+  }
+  const toon = terug || b
+  // Going on with the game ends the looking back, and so do other questions.
+  const spelPlek = useRef(b.i)
+  useEffect(() => {
+    if (spelPlek.current !== b.i) setKijk(null)
+    spelPlek.current = b.i
+  }, [b.i])
+  const laad = (tekst) => {
+    setKijk(null)
+    return onBestand(tekst)
+  }
   const breed = useBreed()
 
   // Closes the question when the countdown is over. Only this screen does it,
@@ -663,8 +715,13 @@ export default function Regie({ b, acties, spel, offline, links, onBestand, onAn
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fase, b.vraag?.key])
 
-  const lijf = useMemo(() => ({ antw: Antwoorden, punten: Punten, quiz: QuizTab })[tab], [tab])
-  const Lijf = lijf
+  const Lijf = LIJF[tab]
+  const extra = (
+    <>
+      <Telefoons b={b} onOpen={() => setTab('spelers')} />
+      <Muziek b={b} stil={Boolean(terug)} />
+    </>
+  )
   return (
     <main className="regie kerstnacht">
       <section className="r-links">
@@ -674,19 +731,32 @@ export default function Regie({ b, acties, spel, offline, links, onBestand, onAn
         </div>
         {breed && (
           <div className="r-tv">
-            <Tv b={b} joinUrl={links.speler} klein />
+            <Tv b={toon} joinUrl={links.speler} klein />
           </div>
         )}
-        <Stuur b={b} acties={acties} />
+        {terug ? (
+          <KijkStuur
+            b={terug}
+            antw={kijk.antw}
+            optv={optv}
+            onAntw={() => bekijk({ ...kijk, antw: !kijk.antw })}
+            onTv={() => acties.kijkTv(optv ? null : plek)}
+            onKlaar={() => bekijk(null)}
+          />
+        ) : (
+          <Stuur b={b} acties={acties} />
+        )}
+        {breed && extra}
         <Meldingen b={b} acties={acties} laat={laat} offline={offline} />
       </section>
       <section className="r-paneel">
+        {!breed && extra}
         <div className="reg-tabs" role="tablist">
           {TABS.map(([k, t]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{t}</button>
           ))}
         </div>
-        <Lijf b={b} acties={acties} spel={spel} links={links} onBestand={onBestand} onAnders={onAnders} />
+        <Lijf b={tab === 'antw' ? toon : b} acties={tab === 'antw' && terug ? terugActies : acties} spel={spel} links={links} onKijk={(i) => bekijk({ i, antw: false })} onBestand={laad} onAnders={onAnders} />
       </section>
     </main>
   )
