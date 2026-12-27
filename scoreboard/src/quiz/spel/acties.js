@@ -1,7 +1,7 @@
 // Everything the director can do. Each action returns the changes to store as
 // one update, so a step and its consequences always arrive together.
 import { pasToe, telPunten } from '../opslag'
-import { compleet, goedTekst, heeftFilm, invoerKey, maakBeeld, ordePunten, REGIE } from './loop'
+import { compleet, goedTekst, heeftFilm, invoerKey, kandidaten, maakBeeld, ordePunten, REGIE } from './loop'
 
 const nu = () => Date.now()
 const lijstVan = (rij) => (rij ? rij.split(',') : [])
@@ -30,6 +30,8 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
         vraag: vraag.vraag,
         opties: vraag.opties || null,
         slots: vraag.slots ? vraag.slots.map((s) => s[0]) : null,
+        // Who can be tapped in a ranking, in the fixed order.
+        kandidaten: vraag.soort === 'rang' ? kandidaten(vraag) : null,
         aantal: Array.isArray(vraag.goed) ? vraag.goed.length : null,
         inzet: Boolean(ronde.inzet),
         van: vraag.van || null,

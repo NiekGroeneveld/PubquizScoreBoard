@@ -230,6 +230,9 @@ export const REGIE = { v: 0, i: 0, onth: 0, namen: true }
 export const invoerKey = (st, vraag) =>
   !vraag ? null : st.s === 'inzet' ? `${vraag.key}-inzet` : st.f === 'stem' ? `${vraag.key}-stem` : st.f === 'lees' && vraag.opdracht ? `${vraag.key}-bet` : vraag.key
 
+// A ranking can leave people out.
+export const kandidaten = (vraag) => SPELERS.map((s) => s.id).filter((id) => vraag.goed.includes(id))
+
 // How many times "next" it takes to show the whole right answer.
 export const stappen = (vraag) => (vraag.soort === 'wie' || vraag.soort === 'rang' ? vraag.goed.length : 1)
 

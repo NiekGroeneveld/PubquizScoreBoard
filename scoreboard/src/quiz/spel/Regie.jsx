@@ -2,7 +2,7 @@
 // points are given until the director does it here.
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { SPELERS } from '../spelers'
-import { goedTekst, half, heeftFilm, lees, letter, lijktGoed, ordePunten, WINNAAR } from './loop'
+import { goedTekst, half, heeftFilm, kandidaten, lees, letter, lijktGoed, ordePunten, WINNAAR } from './loop'
 import { Antwoord, Kop, Naam, naamVan, teken, Tekening, Thema } from './Beeld'
 import Invullen, { Gezicht, Inzetten, OPDRACHTEN, Stemmen } from './Invullen'
 import { useKlok } from './klok'
@@ -201,6 +201,7 @@ const voorInvoer = (vraag) => ({
   soort: vraag.soort,
   opties: vraag.opties,
   slots: vraag.slots?.map((s) => s[0]),
+  kandidaten: vraag.soort === 'rang' ? kandidaten(vraag) : undefined,
   aantal: Array.isArray(vraag.goed) ? vraag.goed.length : null,
 })
 

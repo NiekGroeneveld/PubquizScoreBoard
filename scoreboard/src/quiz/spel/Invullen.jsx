@@ -28,9 +28,9 @@ export function Gezicht({ id, gekozen, bezet, plek, disabled, onClick, children 
     </button>
   )
 }
-const Raster = ({ gekozen, plek, onKies }) => (
+const Raster = ({ wie = IEDEREEN, gekozen, plek, onKies }) => (
   <div className="raster">
-    {IEDEREEN.map((id) => (
+    {wie.map((id) => (
       <Gezicht key={id} id={id} gekozen={gekozen(id)} plek={plek?.(id)} onClick={() => onKies(id)} />
     ))}
   </div>
@@ -92,7 +92,7 @@ function Rang({ vraag, v, zet }) {
   return (
     <>
       <p className="hulp boven">{waarde.length < vraag.aantal ? `Tik wie op plek ${waarde.length + 1} staat.` : 'Klaar. Tik iemand weg om te schuiven.'}</p>
-      <Raster gekozen={(id) => waarde.includes(id)} plek={(id) => waarde.indexOf(id) + 1} onKies={kies} />
+      <Raster wie={vraag.kandidaten} gekozen={(id) => waarde.includes(id)} plek={(id) => waarde.indexOf(id) + 1} onKies={kies} />
     </>
   )
 }
