@@ -7,7 +7,7 @@ import { maakActies } from './acties'
 import { bewaarInhoud, leesBestand, leesGeheim, leesInhoud, maakGeheim, ontsleutel, versleutel } from './inhoud'
 import { maakBeeld, maakQuiz, REGIE } from './loop'
 import { useTvVenster, volledig as vulScherm } from './Schermen'
-import { sluitOp } from './slot'
+import { isBrief, leesBrief, maakBrievenbus, openBrieven, schrijfBrief, sluitOp } from './slot'
 import { naamVan, Thema } from './Beeld'
 import Regie from './Regie'
 import Telefoon from './Telefoon'
@@ -176,6 +176,34 @@ function Leiding({ gameId, data, stijl, spel, offline, mode }) {
     }
   }, [mode, quiz, slot, verstuurd, spel])
 
+  // Exercises that players made up come in locked. The key is in the game too,
+  // for whoever has the director's link: this screen and the TV.
+  const { brief } = data.quiz
+  const maakt = useRef(false)
+  useEffect(() => {
+    if (mode !== 'regie' || !geheim || !data.quiz.inhoud || brief || !data.verbonden || maakt.current) return
+    maakt.current = true
+    maakBrievenbus()
+      .then(async ({ publiek, prive }) => spel.current.wijzig({ 'quiz/brief': { publiek, prive: await versleutel(prive, geheim) } }))
+      .catch((err) => console.error('Could not make the key:', err))
+      .finally(() => {
+        maakt.current = false
+      })
+  }, [mode, geheim, brief, data.quiz.inhoud, data.verbonden, spel])
+  const [, setGeopend] = useState(0)
+  const dicht = [data.quiz.antw, data.quiz.vast]
+    .flatMap((groep) => Object.entries(groep || {}))
+    .filter(([key]) => key.endsWith('-bet'))
+    .flatMap(([, wie]) => Object.values(wie).map((a) => a.v))
+    .filter((v) => isBrief(v) && leesBrief(v) === undefined)
+    .join(' ')
+  useEffect(() => {
+    if (!dicht || !brief || !geheim) return
+    ontsleutel(brief.prive, geheim)
+      .then((prive) => openBrieven(dicht.split(' '), prive))
+      .then(() => setGeopend((n) => n + 1), (err) => console.error('Could not open an exercise:', err))
+  }, [dicht, brief, geheim])
+
   // Another window can be a moment behind on the director's last step. An older
   // step never replaces a newer one, so the TV does not jump back and forth.
   const hoogste = useRef(REGIE)
@@ -202,13 +230,7 @@ function Leiding({ gameId, data, stijl, spel, offline, mode }) {
       spel={spel}
       offline={offline}
       links={links}
-      onAnders={({ r, q }, anders) => {
-        // Rounds are numbered without the old missions round.
-        const nieuw = structuredClone(inhoud)
-        nieuw.rondes = nieuw.rondes.filter((ronde) => ronde.soort !== 'missies')
-        nieuw.rondes[r].vragen[q].anders = anders
-        return plaats(nieuw)
-      }}
+      onZelf={brief && ((tekst) => schrijfBrief(tekst, brief.publiek))}
       onBestand={async (tekst) => {
         const nieuw = leesBestand(tekst)
         await plaats(nieuw)

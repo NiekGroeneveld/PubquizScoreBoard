@@ -43,7 +43,7 @@ function volgendeNaam(b) {
     case 'lees':
       if (vraag.geheim) return 'Start met tekenen'
       if (heeftFilm(vraag) && !b.regie.film) return 'Speel het filmpje'
-      if (vraag.opdracht && !b.bet) return `${naamVan(vraag.van)} kiest nog`
+      if (vraag.opdracht && !b.betKlaar) return `${naamVan(vraag.van)} ${b.bet ? 'typt' : 'kiest'} nog`
       return b.bet === 'geen' ? `Sla ${naamVan(vraag.van)} over` : 'Start antwoorden'
     case 'open':
       return vraag.geheim ? 'Stop met tekenen' : 'Stop antwoorden'
@@ -112,7 +112,7 @@ function Stuur({ b, acties }) {
   const invoer = ['open', 'dicht', 'stem', 'inzet'].includes(b.fase)
   const wie = b.vraag && b.st.s === 'vraag' ? b.raders : b.spelers
   const n = wie.filter(b.heeft).length
-  const wacht = (b.fase === 'lees' && b.vraag.opdracht && !b.bet) || (b.fase === 'orde' && !b.orde.klaar && (b.orde.v || '').split(',').filter(Boolean).length < b.spelers.length)
+  const wacht = (b.fase === 'lees' && b.vraag.opdracht && !b.betKlaar) || (b.fase === 'orde' && !b.orde.klaar && (b.orde.v || '').split(',').filter(Boolean).length < b.spelers.length)
   const over = useKlok(b.fase === 'open' || b.fase === 'stem' ? b.regie.aftelTot : null, b.data.verschil)
   const waar = b.ronde?.naam
     ? `${b.ronde.naam}${b.teller ? ` (${b.teller.n}/${b.teller.van})` : ''}`
@@ -329,41 +329,42 @@ function Rij({ b, id, acties, onVul, onPas }) {
 }
 
 // Someone's exercise: which one do they bet on? Only this screen has the texts.
-function Wedden({ b, acties, onAnders }) {
+function Wedden({ b, acties, onZelf }) {
   const [tekst, setTekst] = useState('')
-  const { van, opdrachten, anders } = b.vraag
+  const { van, opdrachten, goed } = b.vraag
+  // The last C, so that it can be chosen again after A or B.
+  const [zelf, setZelf] = useState(null)
+  const nuZelf = b.bet === 'C' ? b.ruweBet : null
+  useEffect(() => {
+    if (nuZelf) setZelf({ v: nuZelf, tekst: goed })
+  }, [nuZelf, goed])
   const kies = (v) => acties.vulIn(van, v)
   return (
     <div className="r-opd">
       <div className="r-vulkop">
         <Wie id={van} maat={54} />
-        <span>{!b.bet ? 'Kiest op de telefoon, of kies hier' : b.bet === 'geen' ? 'Niets gedaan, geen punten' : 'Wedt op deze opdracht'}</span>
+        <span>{!b.bet ? 'Kiest op de telefoon, of kies hier' : b.bet === 'geen' ? 'Niets gedaan, geen punten' : b.bet === 'typt' ? 'Koos C en typt nog' : 'Wedt op deze opdracht'}</span>
       </div>
       {OPDRACHTEN.map(([k], i) => (
-        <button key={k} type="button" className={b.bet === k ? 'aan' : ''} aria-pressed={b.bet === k} onClick={() => kies(k)}>
+        <button key={k} type="button" className={b.bet === k ? 'aan' : ''} aria-pressed={b.bet === k} disabled={k === 'C' && !zelf} onClick={() => kies(k === 'C' ? zelf.v : k)}>
           <b>{k === 'geen' ? 'Geen' : k}</b>
-          {opdrachten[i] || 'Niets gedaan. Sla deze speler over'}
+          {k === 'geen' ? 'Niets gedaan. Sla deze speler over' : k === 'C' ? zelf?.tekst || 'Zelf bedacht, nog geen tekst' : opdrachten[i]}
         </button>
       ))}
-      {anders && (
-        <button type="button" className={b.bet === 'anders' ? 'aan' : ''} aria-pressed={b.bet === 'anders'} onClick={() => kies('anders')}>
-          <b>Zelf</b>
-          {anders}
-        </button>
+      {onZelf && (
+        <form
+          className="r-eigen"
+          onSubmit={async (e) => {
+            e.preventDefault()
+            if (!tekst.trim()) return
+            kies(await onZelf(tekst.trim()))
+            setTekst('')
+          }}
+        >
+          <input aria-label={`Opdracht C van ${naamVan(van)}`} placeholder={`Of typ opdracht C voor ${naamVan(van)}`} autoComplete="off" maxLength={90} value={tekst} onChange={(e) => setTekst(e.target.value)} />
+          <button>Gebruik als C</button>
+        </form>
       )}
-      <form
-        className="r-eigen"
-        onSubmit={async (e) => {
-          e.preventDefault()
-          if (!tekst.trim()) return
-          await onAnders(b.st, tekst.trim())
-          kies('anders')
-          setTekst('')
-        }}
-      >
-        <input aria-label="Andere opdracht" placeholder="Of typ een andere opdracht" autoComplete="off" maxLength={120} value={tekst} onChange={(e) => setTekst(e.target.value)} />
-        <button>Gebruik deze</button>
-      </form>
       <p className="r-goed">Alleen jij ziet deze teksten.</p>
     </div>
   )
@@ -391,7 +392,7 @@ function Orde({ b, acties }) {
   )
 }
 
-function Antwoorden({ b, acties, links, onAnders }) {
+function Antwoorden({ b, acties, links, onZelf }) {
   const [vul, setVul] = useState(null)
   const [pas, setPas] = useState(null)
   const plek = `${b.i}`
@@ -408,7 +409,7 @@ function Antwoorden({ b, acties, links, onAnders }) {
   if (vul) return <VulIn b={b} id={vul} acties={acties} onKlaar={() => setVul(null)} onVolgende={setVul} />
   const groot = b.regie.groot
   const beoordeel = groot || (b.fase === 'goed' && pas)
-  if (b.fase === 'lees' && b.vraag.opdracht) return <Wedden b={b} acties={acties} onAnders={onAnders} />
+  if (b.fase === 'lees' && b.vraag.opdracht) return <Wedden key={b.vraag.key} b={b} acties={acties} onZelf={onZelf} />
   if (beoordeel && (b.antwoord(beoordeel) || b.vraag.van === beoordeel)) {
     const lijst = (b.regie.namen ? b.spelers : b.volgorde).filter((id) => b.antwoord(id) || (!groot && b.vraag.van === id))
     const volgende = lijst[(lijst.indexOf(beoordeel) + 1) % lijst.length]
@@ -675,7 +676,7 @@ const LIJF = { antw: Antwoorden, punten: Punten, spelers: Spelers, terug: Terugk
 const LAPTOP = matchMedia('(pointer: fine)').matches
 const spelId = (adres) => new URL(adres).searchParams.get('game')
 
-export default function Regie({ b: spelBeeld, acties, spel, offline, links, onBestand, onAnders }) {
+export default function Regie({ b: spelBeeld, acties, spel, offline, links, onBestand, onZelf }) {
   const [tab, setTab] = useState('antw')
   const controle = useControle(spelBeeld, spel)
   const b = { ...spelBeeld, ...controle }
@@ -772,7 +773,7 @@ export default function Regie({ b: spelBeeld, acties, spel, offline, links, onBe
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{t}</button>
           ))}
         </div>
-        <Lijf b={tab === 'antw' ? toon : b} acties={tab === 'antw' && terug ? terugActies : acties} spel={spel} links={links} tv={tv} onKijk={(i) => bekijk({ i, antw: false })} onBestand={laad} onAnders={onAnders} />
+        <Lijf b={tab === 'antw' ? toon : b} acties={tab === 'antw' && terug ? terugActies : acties} spel={spel} links={links} tv={tv} onKijk={(i) => bekijk({ i, antw: false })} onBestand={laad} onZelf={onZelf} />
       </section>
     </main>
   )

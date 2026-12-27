@@ -7,7 +7,8 @@
 //
 // Kinds of rounds (soort):
 //   opdracht  the dinner exercises, one player at a time: the player bets on
-//             one of two, the others guess     speler, opdrachten: [A, B]
+//             A, B or C, the others guess. C is one they made up and type
+//             themselves                       speler, opdrachten: [A, B]
 //   wie       chat messages, who sent which colour   berichten: [[player, text], ...]
 //   meer      pick everyone who fits                 lied, artiest, goed: { player: rank }
 //   keuze     multiple choice, 2 to 4 options        vraag, opties, goed: 'A'

@@ -350,7 +350,7 @@ function VraagVan({ b }) {
       <div className="t-opt">
         <h2>{vraag}</h2>
         {opdracht && b.fase === 'lees' && (
-          <p className="t-kiest">{!b.bet ? `${naamVan(van)} kiest: opdracht A of B` : b.bet === 'geen' ? 'Niets gedaan. Geen punten!' : 'De keuze staat vast'}</p>
+          <p className="t-kiest">{!b.betKlaar ? `${naamVan(van)} kiest: opdracht A, B of C` : b.bet === 'geen' ? 'Niets gedaan. Geen punten!' : 'De keuze staat vast'}</p>
         )}
         {b.fase === 'goed' && <p className="t-brief2" ref={antwoord}>{goed}</p>}
       </div>
