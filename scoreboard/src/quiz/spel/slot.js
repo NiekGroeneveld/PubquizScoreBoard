@@ -33,3 +33,27 @@ export async function opent(pakket, slot) {
   const sleutel = await samen(slot.prive, await publiekeSleutel(van))
   return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: van64(iv) }, sleutel, van64(data)))
 }
+
+// The other way around: an exercise a player made up, for the director only.
+// The director's key pair is in the game, the private half locked with the
+// director's link. The phone sends "C." and the locked text; a plain "C" means
+// that the player is still typing.
+const gelezen = new Map()
+export const isBrief = (v) => typeof v === 'string' && v.startsWith('C.')
+export const leesBrief = (v) => gelezen.get(v)
+
+export async function maakBrievenbus() {
+  const paar = await crypto.subtle.generateKey(SOORT, true, ['deriveKey'])
+  return { publiek: await naarTekst(paar.publicKey), prive: await crypto.subtle.exportKey('jwk', paar.privateKey) }
+}
+
+export async function schrijfBrief(tekst, publiek) {
+  const v = `C.${await sluitOp(tekst, publiek)}`
+  gelezen.set(v, tekst)
+  return v
+}
+
+export async function openBrieven(brieven, prive) {
+  const slot = { prive: await crypto.subtle.importKey('jwk', prive, SOORT, false, ['deriveKey']) }
+  await Promise.all(brieven.map(async (v) => gelezen.set(v, await opent(v.slice(2), slot).catch(() => ''))))
+}

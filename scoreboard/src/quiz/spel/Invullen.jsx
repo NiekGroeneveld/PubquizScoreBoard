@@ -97,11 +97,11 @@ function Rang({ vraag, v, zet }) {
   )
 }
 
-export const OPDRACHTEN = [['A', 'De eerste op je kaartje'], ['B', 'De tweede op je kaartje'], ['geen', 'Ik heb niets gedaan']]
-export function Wedden({ v, zet }) {
+export const OPDRACHTEN = [['A', 'De eerste op je kaartje'], ['B', 'De tweede op je kaartje'], ['C', 'Zelf bedacht'], ['geen', 'Ik heb niets gedaan']]
+export function Wedden({ v, zet, metC }) {
   return (
     <div className="keuzes inz">
-      {OPDRACHTEN.map(([k, tekst]) => (
+      {OPDRACHTEN.filter(([k]) => k !== 'C' || metC).map(([k, tekst]) => (
         <button key={k} type="button" className={v === k ? 'kies' : ''} aria-pressed={v === k} onClick={() => zet(k)}>
           <b>{k === 'geen' ? 'Geen' : k}</b>
           {tekst}
@@ -111,8 +111,8 @@ export function Wedden({ v, zet }) {
   )
 }
 
-function Typen({ v, zet }) {
-  const [tekst, setTekst] = useState(v || '')
+export function Typen({ v, begin, zet, lengte = 60, label = 'Jouw antwoord', plek = 'Typ hier', knop = 'Verander je antwoord' }) {
+  const [tekst, setTekst] = useState(v || begin || '')
   const stuur = (e) => {
     e.preventDefault()
     e.target.querySelector('input').blur()
@@ -120,8 +120,8 @@ function Typen({ v, zet }) {
   }
   return (
     <form className="typ" onSubmit={stuur}>
-      <input aria-label="Jouw antwoord" autoComplete="off" autoCorrect="off" enterKeyHint="send" maxLength={60} placeholder="Typ hier" value={tekst} onChange={(e) => setTekst(e.target.value)} />
-      <button className="hoofd">{v ? 'Verander je antwoord' : 'Verstuur'}</button>
+      <input aria-label={label} autoComplete="off" autoCorrect="off" enterKeyHint="send" maxLength={lengte} placeholder={plek} value={tekst} onChange={(e) => setTekst(e.target.value)} />
+      <button className="hoofd">{v ? knop : 'Verstuur'}</button>
       {v && <p className="bewaard">Verstuurd: {v}</p>}
     </form>
   )

@@ -4,6 +4,7 @@
 // steps (the loop), and the director's position is an index in it. The TV and
 // the director derive everything from inhoud + the stored game data.
 import { SPELERS } from '../spelers'
+import { isBrief, leesBrief } from './slot'
 
 export const PAPIER = [
   ['rood', 'Rood'],
@@ -208,11 +209,14 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
 
   // After closing, only the frozen answers count.
   const record = (key, id) => (q.gesloten?.[key] ? q.vast : q.antw)?.[key]?.[id]
-  // The exercise a player bets on: A or B of the card, or one the director typed.
+  // The exercise a player bets on: A or B of the card, or C, one they made up.
   const betVan = (v) => (v?.opdracht ? record(`${v.key}-bet`, v.van)?.v : null)
   const basis = st.q == null ? null : ronde.vragen[st.q]
-  const bet = betVan(basis)
-  const vraag = basis?.opdracht ? { ...basis, goed: { A: basis.opdrachten[0], B: basis.opdrachten[1], anders: basis.anders }[bet] || '' } : basis
+  const ruweBet = betVan(basis)
+  const zelf = isBrief(ruweBet) ? leesBrief(ruweBet) : ''
+  // "typt": C is chosen, but there is no text yet.
+  const bet = isBrief(ruweBet) || ruweBet === 'C' ? (zelf ? 'C' : 'typt') : ruweBet
+  const vraag = basis?.opdracht ? { ...basis, goed: { A: basis.opdrachten[0], B: basis.opdrachten[1], C: zelf }[bet] || '' } : basis
   const raders = vraag?.van ? spelers.filter((id) => id !== vraag.van) : spelers
 
   const antwoord = (id) => vraag && record(vraag.key, id)?.v
@@ -286,7 +290,7 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
   }
 
   return {
-    quiz, data, regie, i, st, teller: teller(), bet, raders, bezoekbaar,
+    quiz, data, regie, i, st, teller: teller(), bet, ruweBet, betKlaar: Boolean(bet) && bet !== 'typt', raders, bezoekbaar,
     tekening: vraag?.tekening ? record(vraag.tekening, vraag.van)?.v : null,
     isA: (id) => Boolean(vraag) && ruw(id) === 'A',
     orde: q.orde?.[st.r] || {}, ronde, vraag, spelers, tv, winnaar,

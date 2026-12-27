@@ -3,8 +3,8 @@ import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { bewaarLokaal, leesLokaal } from '../opslag'
 import { compleet, hussel } from './loop'
 import { Antwoord, Kop, Naam, naamVan, teken, Thema } from './Beeld'
-import { maakSlot, opent } from './slot'
-import Invullen, { Gezicht, Inzetten, Stemmen, Wedden } from './Invullen'
+import { isBrief, maakSlot, opent, schrijfBrief } from './slot'
+import Invullen, { Gezicht, Inzetten, Stemmen, Typen, Wedden } from './Invullen'
 import { useKlok } from './klok'
 
 function toestelId() {
@@ -51,6 +51,34 @@ function useGeheim({ gameId, q, spel, ik, meedoen }) {
     }
   }, [slot, pakket])
   return tekst
+}
+
+// The turn of the player whose exercise it is. C is one they made up: the text
+// goes to the director only, and the choice counts once it is sent.
+function Beurt({ gameId, nu, record, brievenbus, stuur, los }) {
+  const v = record?.v
+  const naam = `boysquiz:${gameId}:zelf`
+  const [zelf, setZelf] = useState(() => {
+    const oud = leesLokaal(naam)
+    return oud?.key === nu.key ? oud.tekst : ''
+  })
+  const c = v === 'C' || isBrief(v)
+  const doorRegie = record?.door === 'regie'
+  const verstuur = async (tekst) => {
+    bewaarLokaal(naam, { key: nu.key, tekst })
+    setZelf(tekst)
+    stuur(await schrijfBrief(tekst, brievenbus))
+  }
+  return (
+    <>
+      <h2 className="vraagje">Jij bent aan de beurt. Op welke opdracht wed je?</h2>
+      <Wedden v={c ? 'C' : v} metC={Boolean(brievenbus)} zet={(k) => (k === 'C' && isBrief(v) ? null : stuur(k))} />
+      {c && !doorRegie && <Typen key={nu.key} v={isBrief(v) ? zelf : ''} begin={zelf} zet={verstuur} lengte={90} label="Jouw eigen opdracht" plek="Wat moest je doen?" knop="Verander je opdracht" />}
+      <p className="hulp">
+        {v == null ? 'Alleen de opdracht die je kiest, telt.' : v === 'C' ? 'Typ je opdracht en verstuur hem. Alleen de spelleider kan hem lezen.' : c && doorRegie ? 'De spelleider vulde je opdracht in.' : los ? 'Bewaard op je telefoon.' : 'Opgeslagen. Je mag nog wisselen.'}
+      </p>
+    </>
+  )
 }
 
 export default function Telefoon({ gameId, data, quiz: spel }) {
@@ -250,14 +278,7 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
       )
     }
     if (nu.van === ik && nu.eigen === 'opdracht' && nu.f === 'lees') {
-      const v = q.antw?.[nu.invoer]?.[ik]?.v
-      return (
-        <>
-          <h2 className="vraagje">Jij bent aan de beurt. Op welke opdracht wed je?</h2>
-          <Wedden v={v} zet={stuur} />
-          <p className="hulp">{v == null ? 'Alleen de opdracht die je kiest, telt.' : v === 'anders' ? 'De spelleider vulde een andere opdracht in.' : los ? 'Bewaard op je telefoon.' : 'Opgeslagen. Je mag nog wisselen.'}</p>
-        </>
-      )
+      return <Beurt key={key} gameId={gameId} nu={nu} record={q.antw?.[nu.invoer]?.[ik]} brievenbus={q.brief?.publiek} stuur={stuur} los={los} />
     }
     if (nu.van === ik && nu.f !== 'goed') {
       return nu.eigen === 'opdracht' ? (
