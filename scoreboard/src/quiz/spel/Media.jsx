@@ -2,20 +2,25 @@
 import { useEffect, useRef, useState } from 'react'
 import { letter } from './loop'
 import { Kop, Naam } from './Beeld'
-import { bestandenVan, bewaarBestanden, luister, mediaVan, pasAan, roep, useBestand, useStatus } from './media'
+import { kerstdeun } from './geluid'
+import { bestandenVan, bewaarBestanden, isKlank, luister, mediaVan, muziekVan, pasAan, roep, useBestand, useStatus } from './media'
 
 export const plekBal = (vraag, bestand) => (vraag.bal ? (bestand?.bal ?? (vraag.bal === true ? null : vraag.bal)) : null)
 
 function Film({ b, url, stil, rust, onVorm }) {
   const el = useRef(null)
-  // `stil`: the sound would give the answer away.
+  // `stil`: the sound would give the answer away. It can name music to play
+  // instead. `antwoord: 'opnieuw'` plays the same piece again at the answer.
   const { stop } = b.vraag
+  const opnieuw = b.vraag.antwoord === 'opnieuw'
   // `begin`: what comes before it gives the answer away. A little later than
   // asked, because the frame at that moment may have started before it.
   const begin = b.vraag.begin ? b.vraag.begin + 0.04 : 0
   const [klaar, setKlaar] = useState(false)
   const { fase } = b
   const film = b.regie.film || 0
+  const deun = !stil && fase === 'lees' && b.vraag.stil === 'kerst'
+  const muziek = useBestand(!stil && fase === 'lees' ? muziekVan(b.vraag) : null)?.url
   const dempt = Boolean(stil || (b.vraag.stil && fase !== 'goed'))
   useEffect(() => {
     const v = el.current
@@ -25,11 +30,28 @@ function Film({ b, url, stil, rust, onVorm }) {
     }
     // Where it starts and ends on this step. Without `stop` it is one piece.
     const uit = fase === 'goed'
-    const van = uit && stop && !film ? stop : begin
+    const van = uit && stop && !film && !opnieuw ? stop : begin
     const tot = uit || !stop ? Infinity : stop
-    const speelt = uit ? Boolean(stop || film) : fase === 'lees' && film > 0
+    const speelt = uit ? Boolean(stop || film || opnieuw) : fase === 'lees' && film > 0
     let kader
     let weg = false
+    let zwijg = null
+    const stilte = () => {
+      zwijg?.()
+      zwijg = null
+    }
+    const begeleid = async () => {
+      let uitzetten = null
+      if (deun) uitzetten = await kerstdeun()
+      else if (muziek) {
+        const plaat = new Audio(muziek)
+        plaat.loop = true
+        uitzetten = await plaat.play().then(() => () => plaat.pause(), () => null)
+      } else return
+      if (!uitzetten) roep({ soort: 'stil' })
+      zwijg = uitzetten
+      if (weg || v.paused) stilte()
+    }
     const kijk = () => {
       if (v.currentTime >= tot) {
         v.pause()
@@ -49,17 +71,22 @@ function Film({ b, url, stil, rust, onVorm }) {
         roep({ soort: 'stil' })
         await v.play().catch(() => {})
       }
-      if (!weg) kijk()
+      if (weg) return
+      kijk()
+      begeleid()
     }
+    v.addEventListener('pause', stilte)
     if (v.readyState >= 1) start()
     else v.addEventListener('loadedmetadata', start, { once: true })
     return () => {
       weg = true
+      stilte()
+      v.removeEventListener('pause', stilte)
       cancelAnimationFrame(kader)
       v.removeEventListener('loadedmetadata', start)
       v.pause()
     }
-  }, [url, fase, film, begin, stop, dempt, rust])
+  }, [url, fase, film, begin, stop, opnieuw, deun, muziek, dempt, rust])
   useEffect(() => {
     if (stil) return
     const klik = () => {
@@ -269,7 +296,7 @@ export function Bestanden({ quiz }) {
       <p>Ze blijven op deze computer en gaan niet naar internet. Kies ze op de laptop die op de tv zit.</p>
       <div className="r-bar">
         <button type="button" disabled={bezig} onClick={() => kies.current.click()}>{bezig ? 'Bezig met bewaren' : "Kies filmpjes en foto's"}</button>
-        <input ref={kies} className="kies-media" type="file" accept="video/*,image/*,.mov" multiple hidden onChange={laad} />
+        <input ref={kies} className="kies-media" type="file" accept="video/*,image/*,audio/*,.mov" multiple hidden onChange={laad} />
       </div>
       {fout && <p className="r-meld" role="alert">{fout}</p>}
       {los.length > 0 && <p className="r-meld">Geen vraag gebruikt {los.join(', ')}. Klopt de naam?</p>}
@@ -282,7 +309,7 @@ export function Bestanden({ quiz }) {
                 {{ ja: 'Klaar', nee: 'Speelt niet in deze browser. Zet het om naar H.264 of JPG', weg: 'Nog niet gekozen' }[stand[naam]]}
               </span>
             </span>
-            {stand[naam] === 'ja' && (
+            {stand[naam] === 'ja' && !isKlank(naam) && (
               <span className="r-act">
                 <button type="button" aria-label={`Pas ${naam} aan`} aria-expanded={open === naam} onClick={() => setOpen(open === naam ? null : naam)}>
                   {vraagVan(naam).bal ? 'Kerstbal' : vraagVan(naam).zoom ? 'Zoom' : 'Bekijk'}

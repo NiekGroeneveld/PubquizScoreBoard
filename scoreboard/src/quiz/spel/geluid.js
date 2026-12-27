@@ -13,7 +13,7 @@ export function maakWakker() {
 }
 
 // A bell: a few partials that ring out.
-function bel(toon, na = 0, volume = 0.12, duur = 0.9) {
+function bel(toon, na = 0, volume = 0.12, duur = 0.9, uit = ctx.destination) {
   const t = ctx.currentTime + na
   for (const [maal, sterkte] of [[1, 1], [2.76, 0.35], [5.4, 0.12]]) {
     const bron = ctx.createOscillator()
@@ -23,14 +23,14 @@ function bel(toon, na = 0, volume = 0.12, duur = 0.9) {
     klank.gain.setValueAtTime(0, t)
     klank.gain.linearRampToValueAtTime(volume * sterkte, t + 0.006)
     klank.gain.exponentialRampToValueAtTime(0.0001, eind)
-    bron.connect(klank).connect(ctx.destination)
+    bron.connect(klank).connect(uit)
     bron.start(t)
     bron.stop(eind)
   }
 }
 
 // Sleigh bells: a short burst of high noise.
-function rinkel(na = 0, volume = 0.07) {
+function rinkel(na = 0, volume = 0.07, uit = ctx.destination) {
   const ruis = ctx.createBuffer(1, ctx.sampleRate * 0.12, ctx.sampleRate)
   const x = ruis.getChannelData(0)
   for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * Math.exp(-i / (x.length / 5))
@@ -42,7 +42,7 @@ function rinkel(na = 0, volume = 0.07) {
   filter.frequency.value = 8200
   filter.Q.value = 2
   klank.gain.value = volume * 4
-  bron.connect(filter).connect(klank).connect(ctx.destination)
+  bron.connect(filter).connect(klank).connect(uit)
   bron.start(ctx.currentTime + na)
 }
 
@@ -75,6 +75,56 @@ const KLANK = {
 
 export function speel(naam) {
   if (ctx?.state === 'running') KLANK[naam]()
+}
+
+// "Jingle Bells", over and over until the returned function is called. The
+// melody is from 1857, so it is free to use. Each note: [midi, beats].
+const DEUN = [
+  [76, 1], [76, 1], [76, 2], [76, 1], [76, 1], [76, 2], [76, 1], [79, 1], [72, 1.5], [74, 0.5], [76, 4],
+  [77, 1], [77, 1], [77, 1.5], [77, 0.5], [77, 1], [76, 1], [76, 1], [76, 0.5], [76, 0.5], [76, 1], [74, 1], [74, 1], [76, 1], [74, 2], [79, 2],
+  [76, 1], [76, 1], [76, 2], [76, 1], [76, 1], [76, 2], [76, 1], [79, 1], [72, 1.5], [74, 0.5], [76, 4],
+  [77, 1], [77, 1], [77, 1.5], [77, 0.5], [77, 1], [76, 1], [76, 1], [76, 0.5], [76, 0.5], [79, 1], [79, 1], [77, 1], [74, 1], [72, 4],
+]
+// The lowest note of every bar.
+const BAS = [48, 48, 48, 48, 53, 48, 50, 43, 48, 48, 48, 48, 53, 48, 43, 48]
+const TEL = 0.29
+const hertz = (midi) => 440 * 2 ** ((midi - 69) / 12)
+
+// Gives null when this window may not make sound yet.
+export async function kerstdeun() {
+  maakWakker()
+  // Waits only shortly: without a click in this window it never starts.
+  await Promise.race([ctx?.resume(), new Promise((r) => setTimeout(r, 300))])
+  if (ctx?.state !== 'running') return null
+  const uit = ctx.createGain()
+  uit.connect(ctx.destination)
+  const lengte = BAS.length * 4 * TEL
+  const ronde = (na) => {
+    let tel = 0
+    for (const [midi, duur] of DEUN) {
+      bel(hertz(midi), na + tel * TEL, 0.13, 0.5 + duur * TEL, uit)
+      tel += duur
+    }
+    BAS.forEach((midi, maat) => {
+      for (let i = 0; i < 4; i++) {
+        const t = na + (maat * 4 + i) * TEL
+        rinkel(t, i % 2 ? 0.05 : 0.03, uit)
+        // Low note, then the chord above it.
+        if (i % 2 === 0) bel(hertz(midi), t, 0.12, 0.5, uit)
+        else for (const op of midi === 50 ? [12, 15, 19] : [12, 16, 19]) bel(hertz(midi + op), t, 0.03, 0.35, uit)
+      }
+    })
+  }
+  const begin = ctx.currentTime
+  let n = 0
+  const plan = () => ronde(begin + 0.05 + n++ * lengte - ctx.currentTime)
+  plan()
+  const klok = setInterval(plan, lengte * 1000 - 500)
+  return () => {
+    clearInterval(klok)
+    uit.gain.setTargetAtTime(0, ctx.currentTime, 0.12)
+    setTimeout(() => uit.disconnect(), 800)
+  }
 }
 
 // What there is to hear about a moment, and which sound fits the change from
