@@ -20,7 +20,7 @@
 .kerstnacht .laag.links{background:linear-gradient(90deg,rgba(2,16,16,.82) 20%,rgba(2,16,16,.35) 60%,transparent)}
 
 /* Cover */
-.kerstnacht .groot{left:0;right:0;text-align:center;top:176px;font-size:226px;letter-spacing:-4px;font-variation-settings:'opsz' 16}
+.kerstnacht .groot{left:0;right:0;text-align:center;top:200px;font-size:170px;letter-spacing:-4px;font-variation-settings:'opsz' 16}
 .t-show .onder{position:absolute;left:0;right:0;top:432px;text-align:center;font-size:50px;z-index:7;text-shadow:0 3px 10px #000}
 .lid,.lidnaam,.kaart{position:absolute}
 .lid{animation:opkomst 1s cubic-bezier(.17,1.2,.4,1) both;animation-delay:calc(.6s + var(--i)*110ms)}
@@ -82,7 +82,7 @@
 
 /* Quiz slides */
 .podium .t-scherm{background:linear-gradient(rgba(20,0,6,.72),transparent 200px),radial-gradient(1300px 800px at 50% 45%,rgba(20,0,6,.72),rgba(20,0,6,.38))}
-.kerstnacht .t-groot{left:0;right:0;text-align:center;top:46px;font-size:180px}.kerstnacht .t-mid{left:0;right:0;text-align:center;top:44px;font-size:140px}
+.kerstnacht .t-groot{left:0;right:0;text-align:center;top:56px;font-size:150px}.kerstnacht .t-mid{left:0;right:0;text-align:center;top:44px;font-size:140px}
 .t-onder{position:absolute;left:0;right:0;top:300px;text-align:center;font-size:52px;z-index:7}
 .t-qr{position:absolute;left:100px;top:350px;width:470px;padding:34px;border-radius:36px;background:var(--sneeuw);color:#4a0510;text-align:center;font-size:42px;line-height:1.15;z-index:7;box-shadow:0 0 0 8px var(--goud),0 26px 50px rgba(0,0,0,.5)}.t-qr img{width:100%;display:block;margin-bottom:16px}.t-qr b{display:block;font-size:52px;margin-top:8px}
 .t-boom{position:absolute;left:660px;right:60px;top:350px;display:grid;grid-template-columns:repeat(4,1fr);gap:44px 0;z-index:5}.t-gast{position:relative;height:310px;display:grid;justify-items:center}.t-leeg{position:absolute;top:0;width:190px;height:190px;border-radius:50%;border:5px dashed rgba(242,193,78,.55)}.t-in{display:grid;justify-items:center;transform:scale(0);transition:transform .7s cubic-bezier(.2,1.6,.4,1)}.er .t-in{transform:none}.er .t-leeg{opacity:0}.t-in .naam{margin-top:-14px;z-index:2}

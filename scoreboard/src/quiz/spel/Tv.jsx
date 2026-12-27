@@ -22,6 +22,7 @@ function useNa(aan, ms) {
   return aan && na
 }
 
+const TITEL = 'The Boys Quiz - 2026'
 const Titel = ({ className, children }) => <h1 className={`titel ${className}`}>{children}</h1>
 const Decor = ({ naam, ver }) => {
   const { stijl } = useContext(Thema)
@@ -66,7 +67,7 @@ function Omslag({ b }) {
   return (
     <>
       <Decor />
-      <Titel className="groot">The Boys Quiz</Titel>
+      <Titel className="groot">{TITEL}</Titel>
       <p className="onder">{stijl.editie}</p>
       {alle.map((id, i) => (
         <div key={id} className="lid" style={{ left: plek(i) - 240, top: i % 2 ? 512 : 604, zIndex: i % 2 ? 1 : 2, '--i': i }}>
@@ -88,7 +89,7 @@ function Join({ b, joinUrl }) {
     <>
       <Decor />
       <div className="laag t-scherm" />
-      <Titel className="t-groot">The Boys Quiz</Titel>
+      <Titel className="t-groot">{TITEL}</Titel>
       <div className="t-qr">
         <img src={qrSvg(joinUrl)} alt="QR-code om mee te doen" />
         <p>Scan en kies je icoon</p>

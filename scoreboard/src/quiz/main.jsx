@@ -25,7 +25,7 @@ function Start() {
   const laatste = laatsteQuiz()
   return (
     <main className="start">
-      <h1>The Boys Quiz</h1>
+      <h1>The Boys Quiz - 2026</h1>
       {laatste && (
         <a className="knop" href={`?game=${laatste}${leesGeheim(laatste) ? '&mode=regie' : ''}`}>
           Verder met de laatste quiz

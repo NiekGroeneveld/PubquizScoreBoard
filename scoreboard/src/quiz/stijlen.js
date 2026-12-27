@@ -12,7 +12,7 @@ const kerstQuiz = op(import.meta.glob('./beeld/kerst-quiz/*.webp', { eager: true
 export const STIJLEN = {
   kerstnacht: {
     label: 'Kerstnacht',
-    editie: 'Kersteditie 2026',
+    editie: 'Kersteditie',
     beeld: kerst,
     // Pictures for the slides. Only the Christmas edition has slides so far.
     quiz: kerstQuiz,
@@ -22,7 +22,7 @@ export const STIJLEN = {
   },
   vuurwerknacht: {
     label: 'Vuurwerknacht',
-    editie: 'Oudejaarseditie 2026',
+    editie: 'Oudejaarseditie',
     beeld: nieuw,
     decor: nieuw.skyline,
     hoogte: (f) => 660 - f * 400,

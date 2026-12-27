@@ -79,7 +79,7 @@ export function maakQuiz({ name, isPublic = true, style }) {
   const gameId = nieuwId()
   const nu = Date.now()
   bewaarLokaal(opBegin(gameId) + opId(), {
-    name: (name || '').trim() || 'The Boys Quiz 2026',
+    name: (name || '').trim() || 'The Boys Quiz - 2026',
     isPublic: Boolean(isPublic),
     style,
     createdAt: nu,
