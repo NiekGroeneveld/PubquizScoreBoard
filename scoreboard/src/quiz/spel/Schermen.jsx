@@ -58,9 +58,22 @@ export function useTv(adres, naam) {
   const [melding, setMelding] = useState('')
 
   useEffect(() => {
-    const stop = luister((m) => m.soort === 'tv' && setStand(m.stand))
+    let gehoord = 0
+    const stop = luister((m) => {
+      if (m.soort !== 'tv') return
+      gehoord = Date.now()
+      setStand(m.stand)
+    })
     roep({ soort: 'tv?' })
-    return stop
+    // A closing window can't always say so, so keep asking if it is there.
+    const vraag = setInterval(() => {
+      if (venster.current?.closed || Date.now() - gehoord > 5000) setStand('weg')
+      roep({ soort: 'tv?' })
+    }, 1500)
+    return () => {
+      stop()
+      clearInterval(vraag)
+    }
   }, [])
 
   const open = (scherm) => {
