@@ -33,6 +33,7 @@ export default function Sjablonen() {
   const [lijst, setLijst] = useState(sjablonen)
   const [melding, setMelding] = useState('')
   const [bezig, setBezig] = useState(false)
+  // No `accept`: Safari can make files of a kind it does not know unselectable.
   const kies = useRef(null)
   const laad = async (e) => {
     const bestand = e.target.files[0]
@@ -55,7 +56,7 @@ export default function Sjablonen() {
       <button type="button" className="knop licht" disabled={bezig} onClick={() => kies.current.click()}>
         {lijst.length ? 'Laad een andere quiz' : 'Laad een quiz van deze computer'}
       </button>
-      <input ref={kies} type="file" accept=".boysquiz,.json" hidden onChange={laad} />
+      <input ref={kies} type="file" className="kies-quiz" hidden onChange={laad} />
       {melding && <p role="status">{melding}</p>}
     </>
   )

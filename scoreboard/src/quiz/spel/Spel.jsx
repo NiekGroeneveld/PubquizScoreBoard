@@ -6,7 +6,7 @@ import { QUIZZEN } from '../quizzen'
 import { maakActies } from './acties'
 import { bewaarInhoud, leesBestand, leesGeheim, leesInhoud, maakGeheim, ontsleutel, versleutel } from './inhoud'
 import { maakBeeld, maakQuiz, REGIE } from './loop'
-import { useTvVenster, volledig as vulScherm } from './Schermen'
+import { useToetsen, useTvVenster, volledig as vulScherm } from './Schermen'
 import { isBrief, leesBrief, maakBrievenbus, openBrieven, schrijfBrief, sluitOp } from './slot'
 import { naamVan, Thema } from './Beeld'
 import Regie from './Regie'
@@ -79,25 +79,20 @@ function TvVenster({ b, acties, joinUrl, stijl }) {
   const [stil, setStil] = useState(true)
   useWakker()
   useTvVenster()
-  // A presenter remote works on whichever window has the focus. Keys, not
-  // buttons: the TV shows only slides.
+  // Keys, not buttons: the TV shows only slides.
+  useToetsen(acties, {
+    verder: ['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'],
+    terug: ['ArrowLeft', 'ArrowUp', 'PageUp'],
+  })
   useEffect(() => {
     const volledig = () => {
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
       else vulScherm()
     }
-    let laatste = 0
     const toets = (e) => {
-      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
-      const verder = ['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)
-      const terug = ['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)
-      if (e.key.toLowerCase() === 'f') volledig()
-      else if ((verder || terug) && performance.now() - laatste > 300) {
-        laatste = performance.now()
-        if (terug) acties.terug()
-        else if (acties.beeld().fase !== 'eind') acties.verder()
-      } else return
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.key.toLowerCase() !== 'f') return
       e.preventDefault()
+      volledig()
     }
     let t
     const muis = () => {
@@ -114,7 +109,7 @@ function TvVenster({ b, acties, joinUrl, stijl }) {
       window.removeEventListener('dblclick', volledig)
       window.removeEventListener('mousemove', muis)
     }
-  }, [acties])
+  }, [])
   if (!klaar) return <div className="quiz kerstnacht" />
   return (
     <div className={stil ? 'stil' : ''}>

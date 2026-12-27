@@ -3,6 +3,7 @@
 // window, to drag to the TV.
 import { useEffect, useRef, useState } from 'react'
 import { bewaarLokaal, leesLokaal } from '../opslag'
+import { magGeluid, maakWakker, speel, wekMetKlik } from './geluid'
 import { luister, roep } from './media'
 
 const KEUZE = 'boysquiz:tvscherm'
@@ -15,27 +16,65 @@ export function volledig() {
 
 // In the TV window: tells the director how it is shown, and goes full screen
 // when the director's click is passed on.
+// The quiz runs like a slideshow: the arrow keys or a presenter remote do the
+// same as the big button. They work on whichever window has the focus.
+export function useToetsen(acties, { verder, terug, aan = true }) {
+  const lijst = [verder.join(), terug.join()].join('|')
+  useEffect(() => {
+    if (!aan) return
+    const [v, t] = lijst.split('|').map((x) => x.split(','))
+    let laatste = 0
+    const toets = (e) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return
+      if (e.target.closest?.('input, textarea, select, [contenteditable]')) return
+      const heen = v.includes(e.key)
+      if (!heen && !t.includes(e.key)) return
+      e.preventDefault()
+      if (performance.now() - laatste < 300) return
+      laatste = performance.now()
+      const b = acties.beeld()
+      if (!heen) acties.terug()
+      else if (b.fase !== 'eind' && (!b.wacht || b.regie.kijk != null)) acties.verder()
+    }
+    window.addEventListener('keydown', toets)
+    return () => window.removeEventListener('keydown', toets)
+  }, [acties, aan, lijst])
+}
+
 export function useTvVenster() {
   useEffect(() => {
     // A window that opened full screen by itself has no fullscreen element.
     const vol = () => Boolean(document.fullscreenElement) || (window.innerHeight >= window.screen.height && window.innerWidth >= window.screen.width)
-    const meld = () => roep({ soort: 'tv', stand: vol() ? 'volledig' : 'venster' })
+    // Safari makes a tab of it when it is full screen itself, or set to always
+    // use tabs. Then the slides are hidden behind the director's screen.
+    const tab = () => document.hidden && window.toolbar?.visible !== false
+    const meld = () => roep({ soort: 'tv', stand: tab() ? 'tab' : vol() ? 'volledig' : 'venster', geluid: magGeluid() })
     const weg = () => roep({ soort: 'tv', stand: 'weg' })
     const bericht = (e) => {
       if (e.origin === window.location.origin && e.data === 'boysquiz:volledig') volledig()
     }
     meld()
-    const stop = luister((m) => m.soort === 'tv?' && meld())
+    // Works at once if the browser already allows sound here.
+    maakWakker()
+    const slaap = wekMetKlik()
+    const stop = luister((m) => {
+      if (m.soort === 'tv?') meld()
+      else if (m.soort === 'klank') speel(m.klank)
+      else if (m.soort === 'proef') roep({ soort: 'proefklaar', gelukt: speel('goed') })
+    })
     window.addEventListener('message', bericht)
     window.addEventListener('resize', meld)
     window.addEventListener('pagehide', weg)
     document.addEventListener('fullscreenchange', meld)
+    document.addEventListener('visibilitychange', meld)
     return () => {
       stop()
+      slaap()
       window.removeEventListener('message', bericht)
       window.removeEventListener('resize', meld)
       window.removeEventListener('pagehide', weg)
       document.removeEventListener('fullscreenchange', meld)
+      document.removeEventListener('visibilitychange', meld)
     }
   }, [])
 }
@@ -79,7 +118,7 @@ export function useTv(adres, naam) {
   const open = (scherm) => {
     const plek = scherm
       ? `popup,left=${scherm.availLeft},top=${scherm.availTop},width=${scherm.availWidth},height=${scherm.availHeight},fullscreen`
-      : 'popup,width=1280,height=720'
+      : 'popup=yes,left=80,top=80,width=1280,height=720'
     // An open window can't always be moved, so it opens again in the new place.
     if (scherm && venster.current && !venster.current.closed) {
       venster.current.close()
@@ -161,6 +200,11 @@ export function TvKnoppen({ tv }) {
           {tv.stand === 'venster' && <button type="button" className="hoofd" onClick={tv.maakVol}>Zet de tv op volledig scherm</button>}
           {tv.stand === 'weg' && <button type="button" className="hoofd" onClick={() => tv.start(false)}>Open de tv</button>}
           {tv.kan && <button type="button" onClick={() => tv.start(true)}>Kies een ander scherm</button>}
+        </div>
+      )}
+      {tv.stand === 'tab' && (
+        <div className="r-meld" role="status">
+          <b>De tv staat in een tabblad.</b> Sleep dat tabblad uit de balk, dan wordt het een eigen venster. Staat je browser zelf op volledig scherm? Zet dat eerst uit.
         </div>
       )}
       {tv.melding && <p className="r-meld" role="status">{tv.melding}</p>}

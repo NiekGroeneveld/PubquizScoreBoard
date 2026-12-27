@@ -169,6 +169,7 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
       const b = beeld(data)
       if (b.regie.kijk != null) return zet(data, {}, {})
       if (b.fase === 'dicht') return opTv(iedereen(b))
+      if (b.fase === 'orde' && !b.orde.klaar) return acties.ordeGeef()
       if (b.lijst && !b.lijst.klaar) return b.lijst.toon ? acties.lijstGeef() : b.lijst.af && acties.lijstToon()
       if (b.fase === 'lees' && heeftFilm(b.vraag) && !b.regie.film) return acties.film()
       if (b.fase === 'goed' && !b.onthuld) return zet(data, {}, { onth: b.regie.onth + 1 })

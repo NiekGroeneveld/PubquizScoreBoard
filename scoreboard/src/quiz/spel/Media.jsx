@@ -91,11 +91,16 @@ function Film({ b, url, antwoord, stil, rust, onVorm }) {
   useEffect(() => {
     if (stil) return
     const klik = () => {
-      el.current.muted = dempt
+      const v = el.current
+      const speelde = !v.paused
+      v.muted = dempt
+      // Safari stops a video that gets its sound back.
+      if (speelde && v.paused) v.play().catch(() => {})
       roep({ soort: 'geluid' })
     }
-    window.addEventListener('pointerdown', klik)
-    return () => window.removeEventListener('pointerdown', klik)
+    const soorten = ['pointerdown', 'click', 'keydown']
+    soorten.forEach((s) => window.addEventListener(s, klik))
+    return () => soorten.forEach((s) => window.removeEventListener(s, klik))
   }, [stil, dempt])
   // Hidden until it is at the right moment, so nothing earlier flashes by.
   return <video ref={el} src={url} playsInline preload="auto" muted={dempt} style={{ visibility: klaar ? 'visible' : 'hidden' }} onSeeked={(e) => e.target.currentTime >= begin - 0.01 && setKlaar(true)} onLoadedMetadata={(e) => onVorm(e.target.videoWidth, e.target.videoHeight)} />
@@ -331,14 +336,22 @@ export function MediaMelding({ b }) {
   const stand = useStatus(namen)
   const bestand = useBestand(b.vraag?.media?.[0])
   const plek = b.fase === 'lees' && bestand && mistPlek(b.vraag, bestand)
+  // A blocked video, or a TV window that says beforehand it may not make sound.
   const [stil, setStil] = useState(false)
-  useEffect(() => luister((m) => (m.soort === 'stil' || m.soort === 'geluid') && setStil(m.soort === 'stil')), [])
+  const [blok, setBlok] = useState(false)
+  useEffect(() => luister((m) => {
+    if (m.soort === 'stil' || m.soort === 'geluid') setStil(m.soort === 'stil')
+    else if (m.soort === 'tv') {
+      setBlok(m.geluid === false)
+      if (m.stand === 'weg') setStil(false)
+    }
+  }), [])
   const mis = namen.filter((n) => stand[n] && stand[n] !== 'ja')
   return (
     <>
       {mis.length > 0 && <div className="r-meld"><b>Kan niet op tv:</b> {mis.join(', ')}. Kies de bestanden bij Quiz.</div>}
       {plek && <div className="r-meld"><b>Dit staat nog niet op tv.</b> Wijs eerst {plek} aan, bij Quiz.</div>}
-      {stil && <div className="r-meld"><b>De tv mag nog geen geluid maken.</b> Klik één keer op het venster van de tv.</div>}
+      {(stil || blok) && <div className="r-meld"><b>De tv mag nog geen geluid maken.</b> Klik één keer op het venster van de tv.</div>}
     </>
   )
 }
