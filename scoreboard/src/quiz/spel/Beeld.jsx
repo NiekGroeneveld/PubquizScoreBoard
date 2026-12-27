@@ -63,6 +63,17 @@ export function Antwoord({ vraag, v }) {
   switch (vraag.soort) {
     case 'wie':
       return a.map((id, i) => <Mini key={i} id={id} rand={Array.isArray(vraag.slots[i]) ? vraag.slots[i][0] : vraag.slots[i]} />)
+    case 'rang':
+      return (
+        <span className="rangrij">
+          {a.map((id, i) => (
+            <span key={id}>
+              <Mini id={id} />
+              <b>{i + 1}</b>
+            </span>
+          ))}
+        </span>
+      )
     case 'meer':
       return a.map((id) => <Mini key={id} id={id} />)
     case 'keuze':
