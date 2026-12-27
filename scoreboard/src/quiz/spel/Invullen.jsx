@@ -2,7 +2,7 @@
 // in for someone. `vraag` is what the phones get to see of a question.
 import { useContext, useEffect, useRef, useState } from 'react'
 import { SPELERS } from '../spelers'
-import { kiesInzet, lees, letter, schrijf } from './loop'
+import { kiesInzet, lees, letter, LETTERS, schrijf } from './loop'
 import { Mini, naamVan, Naam, pad, PAPIERWIT, Tekening, Thema } from './Beeld'
 
 const IEDEREEN = SPELERS.map((s) => s.id)
@@ -15,7 +15,7 @@ const KLEUREN = [
   ['#2F7BFF', 'Blauw'],
   [PAPIERWIT, 'Gum'],
 ]
-const KLEURNAAM = { rood: 'Rood', groen: 'Groen', ivoor: 'Wit' }
+const KLEURNAAM = { rood: 'Rood', groen: 'Groen', ivoor: 'Wit', blauw: 'Blauw' }
 
 export function Gezicht({ id, gekozen, bezet, plek, disabled, onClick, children }) {
   const { stijl } = useContext(Thema)
@@ -79,6 +79,129 @@ function Meer({ vraag, v, zet }) {
       </p>
       <Raster gekozen={(id) => waarde.includes(id)} onKies={kies} />
     </>
+  )
+}
+
+// One answer, or as many as the question asks for (vraag.aantal).
+function Keuze({ vraag, v, zet }) {
+  const waarde = v ? v.split(',') : []
+  const aantal = vraag.aantal || 1
+  const kies = (x) => {
+    if (aantal === 1) return zet(x)
+    const nieuw = waarde.includes(x) ? waarde.filter((y) => y !== x) : [...waarde.slice(waarde.length < aantal ? 0 : 1), x]
+    zet(nieuw.join(','))
+  }
+  return (
+    <>
+      {aantal > 1 && (
+        <p className="hulp">
+          Kies er {aantal}. Je hebt er {waarde.length}.
+        </p>
+      )}
+      <div className={`keuzes ${vraag.opties.length > 4 ? 'veel' : ''}`}>
+        {vraag.opties.map((o, i) => (
+          <button key={i} type="button" className={waarde.includes(letter(i)) ? 'kies' : ''} aria-pressed={waarde.includes(letter(i))} onClick={() => kies(letter(i))}>
+            <b>{letter(i)}</b>
+            {o}
+          </button>
+        ))}
+      </div>
+    </>
+  )
+}
+
+// Bars with the amounts: drag every name or word to its bar. A tap works too: it
+// goes to the first free bar, or back.
+function Balken({ vraag, v, zet }) {
+  // The newest order, also when two taps come faster than the screen.
+  const stand = useRef(v)
+  useEffect(() => {
+    stand.current = v
+  }, [v])
+  const plekken = (x) => vraag.balken.map((_, i) => lees('rang', x)?.[i] || '')
+  const waarde = plekken(v)
+  const [sleep, setSleep] = useState(null)
+  const start = useRef(null)
+  const leg = (x, plek) => {
+    const nieuw = plekken(stand.current)
+    const van = nieuw.indexOf(x)
+    if (van >= 0) nieuw[van] = plek == null ? '' : nieuw[plek]
+    if (plek != null) nieuw[plek] = x
+    stand.current = nieuw.some(Boolean) ? schrijf('rang', nieuw) : ''
+    zet(stand.current)
+  }
+  const tik = (x) => {
+    const nu = plekken(stand.current)
+    const vrij = nu.indexOf('')
+    if (nu.includes(x)) leg(x, null)
+    else if (vrij >= 0) leg(x, vrij)
+  }
+  const onder = (e) => document.elementsFromPoint(e.clientX, e.clientY).find((el) => el.dataset.plek)?.dataset.plek
+  const pak = (x) => ({
+    type: 'button',
+    onPointerDown: (e) => {
+      if (start.current) return
+      delete e.currentTarget.dataset.gesleept
+      e.currentTarget.setPointerCapture(e.pointerId)
+      start.current = { id: e.pointerId, x: e.clientX, y: e.clientY }
+    },
+    onPointerMove: (e) => {
+      const s = start.current
+      if (s?.id !== e.pointerId) return
+      if (!s.los && Math.hypot(e.clientX - s.x, e.clientY - s.y) < 8) return
+      s.los = true
+      setSleep({ wat: x, dx: e.clientX - s.x, dy: e.clientY - s.y, boven: onder(e) })
+    },
+    onPointerUp: (e) => {
+      const s = start.current
+      if (s?.id !== e.pointerId) return
+      // The click after a drag must not count as a tap. A click without a
+      // pointer (a keyboard) still does.
+      start.current = null
+      if (s.los) {
+        const plek = onder(e)
+        leg(x, plek == null ? null : Number(plek))
+        e.currentTarget.dataset.gesleept = '1'
+      }
+      setSleep(null)
+    },
+    onPointerCancel: () => {
+      start.current = null
+      setSleep(null)
+    },
+    onClick: (e) => {
+      if (e.currentTarget.dataset.gesleept) delete e.currentTarget.dataset.gesleept
+      else tik(x)
+    },
+    className: `b-stuk ${sleep?.wat === x ? 'los' : ''}`,
+    style: sleep?.wat === x ? { transform: `translate(${sleep.dx}px,${sleep.dy}px)` } : undefined,
+  })
+  const Stuk = (x) => (
+    <button key={x} {...pak(x)}>
+      {vraag.opties ? (
+        vraag.opties[LETTERS.indexOf(x)]
+      ) : (
+        <>
+          <Mini id={x} />
+          {naamVan(x)}
+        </>
+      )}
+    </button>
+  )
+  const over = vraag.kandidaten.filter((x) => !waarde.includes(x))
+  return (
+    <div className="balken">
+      <ol>
+        {vraag.balken.map((lang, i) => (
+          <li key={i} data-plek={i} className={sleep?.boven === String(i) ? 'boven' : ''} style={{ '--lang': `${lang}%` }}>
+            <b>{i + 1}</b>
+            {waarde[i] && Stuk(waarde[i])}
+          </li>
+        ))}
+      </ol>
+      <p className="hulp">{over.length ? 'Sleep ze naar de juiste balk. Tikken mag ook.' : 'Klaar. Schuiven kan nog.'}</p>
+      <div className="b-over">{over.map(Stuk)}</div>
+    </div>
   )
 }
 
@@ -235,20 +358,11 @@ export default function Invullen({ vraag, v, zet, concept }) {
     case 'meer':
       return <Meer vraag={vraag} v={v} zet={zet} />
     case 'rang':
-      return <Rang vraag={vraag} v={v} zet={zet} />
+      return vraag.balken ? <Balken vraag={vraag} v={v} zet={zet} /> : <Rang vraag={vraag} v={v} zet={zet} />
     case 'wijs':
       return <Raster gekozen={(id) => v === id} onKies={zet} />
     case 'keuze':
-      return (
-        <div className="keuzes">
-          {vraag.opties.map((o, i) => (
-            <button key={i} type="button" className={v === letter(i) ? 'kies' : ''} aria-pressed={v === letter(i)} onClick={() => zet(letter(i))}>
-              <b>{letter(i)}</b>
-              {o}
-            </button>
-          ))}
-        </div>
-      )
+      return <Keuze vraag={vraag} v={v} zet={zet} />
     case 'teken':
       return <Tekenen v={v} zet={zet} concept={concept} />
     default:

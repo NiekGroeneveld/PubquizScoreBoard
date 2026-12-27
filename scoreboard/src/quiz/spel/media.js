@@ -118,7 +118,7 @@ export function useBestand(naam) {
 
 // Music under a video: a file, next to the built-in "kerst".
 export const muziekVan = (vraag) => (typeof vraag.stil === 'string' && vraag.stil !== 'kerst' ? vraag.stil : null)
-export const bestandenVan = (vraag) => [...(vraag.media || []), ...(vraag.antwoordfoto ? [vraag.antwoordfoto] : []), ...(muziekVan(vraag) ? [vraag.stil] : [])]
+export const bestandenVan = (vraag) => [...(vraag.media || []), ...(vraag.antwoordfoto ? [vraag.antwoordfoto] : []), ...(muziekVan(vraag) ? [vraag.stil] : []), ...[vraag.beeld, vraag.beeldantwoord, ...(vraag.berichten || []).map((bericht) => bericht[3])].filter(Boolean)]
 export const mediaVan = (quiz) => [...new Set(quiz.rondes.flatMap((r) => r.vragen.flatMap(bestandenVan)))]
 
 // What the files of these names are like: {naam: 'ja' | 'nee' | 'weg'}.
@@ -143,4 +143,21 @@ export function useStatus(namen) {
     }
   }, [lijst])
   return stand
+}
+
+// Album covers come from Spotify's own server. All of them are fetched when the
+// quiz opens and kept in this browser, so they are there without internet too.
+const hoezen = new Map()
+export function haalHoezen(links) {
+  for (const link of links) {
+    if (hoezen.has(link)) continue
+    const beeld = new Image()
+    beeld.src = link
+    hoezen.set(link, beeld)
+    if ('caches' in window)
+      caches
+        .open('hoezen')
+        .then(async (kist) => (await kist.match(link)) || kist.put(link, await fetch(link, { mode: 'no-cors' })))
+        .catch(() => {})
+  }
 }

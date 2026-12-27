@@ -9,11 +9,18 @@
 //   opdracht  the dinner exercises, one player at a time: the player bets on
 //             A, B or C, the others guess. C is one they made up and type
 //             themselves                       speler, opdrachten: [A, B]
-//   wie       chat messages, who sent which colour   berichten: [[player, text], ...]
+//   wie       chat messages, who sent which colour   berichten: [[player, text, time?, photo?], ...],
+//             chat: the name of the group, on the TV from the start,
+//             noot: a remark with the answer. ||This|| is blurred until then.
+//             No more than four people.
 //   meer      pick everyone who fits                 lied, artiest, goed: { player: rank }
-//   keuze     multiple choice, 2 to 4 options        vraag, opties, goed: 'A'
+//   keuze     multiple choice, 2 to 6 options        vraag, opties, goed: 'A'
+//             goed: ['A', 'C', 'E'] asks for that many answers; one short
+//             gives half the points
 //   tekst     type the answer                        vraag, goed, ook: [other spellings]
 //   rang      put people in order                    vraag, volgorde: [most, ..., least], waarden
+//             volgorde can also hold 3 to 6 words. balken: true shows the
+//             amounts as bars to drag onto, ongeveer: true says "ongeveer"
 //   schets    everyone draws a secret subject, then each drawing is guessed
 //             geheim: { player: subject } on the round, no vragen
 //   teken     everyone draws the same, then votes    vraag
@@ -21,9 +28,18 @@
 //   lijst     one list for everyone: name one in turn, wrong is out
 //             vraag, lijst: [{ naam, hint, getal }, ...], hint is on the TV
 //             from the start; on the round: bonus (2) for the last one in
+//   video     a video that stops, then the answer      vraag, bestand, goed,
+//             opties, stop (seconds). antwoordfoto: a photo or another
+//             video with the answer
 //   orde      a game in another app: the director taps the final order
 // Optional per round: punten (2), uitleg, prop and decor (pictures of the
 // theme), inzet: true (stake points first), nakijken: 'knop' or 'hand'.
+// kleur: { accent, op, titel }: the round's own colours as #rrggbb (op is the
+// text on the accent), beeld: a picture for every question of the round.
+// Optional per question: beeld, a photo the director picks under "Quiz", like
+// the videos, and beeldantwoord, another one with the right answer.
+// uitleg: a small line under the question.
+// soort: 'tekst' or 'keuze' mixes typing and multiple choice in one round.
 // Optional for keuze: wie and top, a player with a top 5 next to the options.
 export default {
   naam: 'Kerstquiz 2026',

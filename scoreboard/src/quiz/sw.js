@@ -25,7 +25,13 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url)
-  if (e.request.method !== 'GET' || url.origin !== self.location.origin) return
+  if (e.request.method !== 'GET') return
+  if (url.origin !== self.location.origin) {
+    // Album covers, kept by media.js.
+    if (e.request.destination === 'image')
+      e.respondWith(caches.match(e.request.url, { cacheName: 'hoezen' }).then((copy) => copy || fetch(e.request)))
+    return
+  }
 
   // The page itself: newest version, or the copy when the network fails or hangs.
   if (e.request.mode === 'navigate') {

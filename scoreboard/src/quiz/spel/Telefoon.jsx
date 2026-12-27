@@ -318,6 +318,7 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
       return (
         <>
           <h2 className="vraagje">{!nu.geheim ? nu.vraag : geheim ? `Teken: ${geheim}` : 'Vraag de spelleider wat je moet tekenen'}</h2>
+          {nu.uitleg && <p className="hulp">{nu.uitleg}</p>}
           {mijn(key)?.door === 'regie' && <p className="hulp boven">De spelleider vulde dit voor je in. Je mag het veranderen.</p>}
           <Invullen key={`${key}-${mijn(key)?.door || ''}`} vraag={nu} v={eigen} zet={stuur} concept={concept} />
           {nu.soort !== 'tekst' && nu.soort !== 'teken' && (

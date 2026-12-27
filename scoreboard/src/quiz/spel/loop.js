@@ -10,8 +10,9 @@ export const PAPIER = [
   ['rood', 'Rood'],
   ['groen', 'Groen'],
   ['ivoor', 'Wit'],
+  ['blauw', 'Blauw'],
 ]
-const LETTERS = 'ABCDEFGHIJKLMNOP'
+export const LETTERS = 'ABCDEFGHIJKLMNOP'
 export const letter = (i) => LETTERS[i]
 
 // Kinds of rounds. A question in them has a kind of its own (vraag.soort),
@@ -25,6 +26,8 @@ export const heeftFilm = (vraag) => Boolean(vraag?.media?.some((naam) => FILM.te
 // A song this high in someone's list is worth double, for finding that person.
 const DUBBEL = 3
 export const isDubbel = (vraag, id) => vraag.plek?.[id] <= DUBBEL
+
+const METBEELD = ['meer', 'keuze', 'wijs', 'tekst', 'rang', 'lijst']
 
 const isSpeler = (id) => SPELERS.some((s) => s.id === id)
 export const half = (n) => Math.round(n / 2)
@@ -51,12 +54,22 @@ export const WINNAAR = 2
 // Extra in a "lijst" round, for whoever is the last one in.
 const LAATSTE = 2
 
+// Multiple choice can have more than one right answer: goed is then a list of
+// letters, and everyone picks that many. The answer is stored as "A,C,E".
+export const goedeLetters = (vraag) => [vraag.goed].flat()
+
 const lijst = (woorden) =>
   woorden.length < 2 ? woorden.join('') : `${woorden.slice(0, -1).join(', ')} en ${woorden.at(-1)}`
 
+// Typing and multiple choice can be mixed in one round.
+const MIX = ['tekst', 'keuze']
+export const soortVan = (ronde, vraag) => (MIX.includes(ronde.soort) && MIX.includes(vraag.soort) ? vraag.soort : ronde.soort)
+
 // Fills in everything a question can leave out.
 function maakVraag(ronde, vraag, r, v, naam) {
-  const q = { ...vraag, soort: ronde.soort, key: `r${r}v${v}`, nummer: v + 1 }
+  const q = { ...vraag, soort: soortVan(ronde, vraag), key: `r${r}v${v}`, nummer: v + 1 }
+  // A picture fits next to the question only for these kinds.
+  q.beeld = METBEELD.includes(q.soort) ? vraag.beeld || ronde.beeld : undefined
   // How people answer a question with a video or photo follows from the answer.
   if (q.soort === 'video' || q.soort === 'foto') {
     q.media = vraag.bestanden || [vraag.bestand]
@@ -76,7 +89,18 @@ function maakVraag(ronde, vraag, r, v, naam) {
     q.goed = Object.keys(vraag.goed).sort((a, b) => vraag.goed[a] - vraag.goed[b])
     q.vraag ||= 'Wie hadden dit nummer?'
   }
-  if (q.soort === 'rang') q.goed = vraag.volgorde
+  if (q.soort === 'rang') {
+    q.goed = vraag.volgorde
+    // Words instead of people: shown in a mixed order, each with a letter,
+    // because an answer cannot hold a comma.
+    if (!q.goed.every(isSpeler)) {
+      q.woorden = hussel(vraag.volgorde, q.key)
+      q.goed = vraag.volgorde.map((x) => letter(q.woorden.indexOf(x)))
+    }
+    // The amounts as bars, to put the names or words on. Only how long they are
+    // goes to the phones, and a short one stays long enough to see.
+    if (vraag.balken || q.woorden) q.balken = vraag.volgorde.map((_, i) => (vraag.balken ? Math.max(6, Math.round((vraag.waarden[i] / vraag.waarden[0]) * 100)) : 100))
+  }
   if (q.soort === 'lijst') q.regels = vraag.lijst.map((x) => (typeof x === 'string' ? { naam: x } : x))
   // Questions about one player (van). That player does not guess.
   if (q.soort === 'opdracht') Object.assign(q, { soort: 'tekst', opdracht: true, van: q.speler, vraag: `Wat was de opdracht van ${naam(q.speler)}?` })
@@ -117,7 +141,7 @@ export function maakQuiz(inhoud, naam = (id) => id) {
     }
     ronde.vragen.forEach((vraag, q) => {
       if (ronde.inzet) loop.push({ s: 'inzet', r, q })
-      const fasen = vraag.soort === 'lijst' ? ['lijst'] : vraag.geheim ? ['lees', 'open'] : ['lees', 'open', 'dicht', 'antw', ...(vraag.soort === 'teken' ? ['stem'] : []), 'goed']
+      const fasen = vraag.soort === 'lijst' ? [...(vraag.beeld ? ['lees'] : []), 'lijst'] : vraag.geheim ? ['lees', 'open'] : ['lees', 'open', 'dicht', 'antw', ...(vraag.soort === 'teken' ? ['stem'] : []), 'goed']
       for (const f of fasen) {
         loop.push({ s: 'vraag', r, q, f })
       }
@@ -155,7 +179,8 @@ export function compleet(vraag, v) {
   const a = lees(vraag.soort, v)
   if (!a) return false
   if (vraag.soort === 'wie') return a.filter(Boolean).length === (vraag.slots?.length || vraag.aantal)
-  if (vraag.soort === 'meer' || vraag.soort === 'rang') return a.length === (vraag.goed?.length || vraag.aantal)
+  if (vraag.soort === 'meer' || vraag.soort === 'rang') return a.filter(Boolean).length === (vraag.goed?.length || vraag.aantal)
+  if (vraag.soort === 'keuze') return a.split(',').length === (vraag.goed ? goedeLetters(vraag).length : vraag.aantal || 1)
   if (vraag.soort === 'teken') return a.length > 0
   return true
 }
@@ -235,7 +260,7 @@ export const invoerKey = (st, vraag) =>
   !vraag ? null : st.s === 'inzet' ? `${vraag.key}-inzet` : st.f === 'stem' ? `${vraag.key}-stem` : st.f === 'lees' && vraag.opdracht ? `${vraag.key}-bet` : vraag.key
 
 // A ranking can leave people out.
-export const kandidaten = (vraag) => SPELERS.map((s) => s.id).filter((id) => vraag.goed.includes(id))
+export const kandidaten = (vraag) => (vraag.woorden ? vraag.woorden.map((_, i) => letter(i)) : SPELERS.map((s) => s.id).filter((id) => vraag.goed.includes(id)))
 
 // How many times "next" it takes to show the whole right answer.
 export const stappen = (vraag) => (vraag.soort === 'wie' || vraag.soort === 'rang' ? vraag.goed.length : 1)
@@ -303,11 +328,17 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
     if (vraag.soort === 'meer') return samen(a)
     if (vraag.soort === 'rang') {
       return a.reduce((som, x, n) => {
+        if (!x) return som
         const naast = Math.abs(n - vraag.goed.indexOf(x))
         return som + (naast > 1 ? 0 : naast ? half(ronde.punten) : ronde.punten)
       }, 0)
     }
-    if (vraag.soort === 'keuze') return a === vraag.goed ? ronde.punten : 0
+    if (vraag.soort === 'keuze') {
+      const goed = goedeLetters(vraag)
+      const mist = goed.length - a.split(',').filter((x) => goed.includes(x)).length
+      // All right, or one short when there are several to find.
+      return mist === 0 ? ronde.punten : mist === 1 && goed.length > 1 ? half(ronde.punten) : 0
+    }
     if (vraag.soort === 'wijs') return meeste().wie.includes(a) ? ronde.punten : 0
     if (lijktGoed(vraag, a)) return maxPunten(id)
     return ronde.inzet ? -inzetVan(id) : 0
@@ -337,7 +368,7 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
     tekening: vraag?.tekening ? record(vraag.tekening, vraag.van)?.v : null,
     isA: (id) => Boolean(vraag) && ruw(id) === 'A',
     orde: q.orde?.[st.r] || {},
-    lijst: vraag?.soort === 'lijst' ? lijstStand(vraag, ronde, spelers, q.lijst?.[vraag.key]) : null,
+    lijst: st.f === 'lijst' ? lijstStand(vraag, ronde, spelers, q.lijst?.[vraag.key]) : null,
     ronde, vraag, spelers, tv, winnaar,
     fase: st.f || st.s,
     antwoord, inzet, stem, stemmen, oordeel, heeft, meeste, maxPunten, voorstel,
@@ -363,11 +394,11 @@ export function goedTekst(b, naam) {
     case 'wie':
       return vraag.goed.length > 1 ? vraag.goed.map((g, i) => `${vraag.slots[i][1]} is ${naam(g)}`).join(', ') : naam(vraag.goed[0])
     case 'rang':
-      return vraag.goed.map((id, i) => `${i + 1} ${naam(id)}`).join(', ')
+      return vraag.goed.map((id, i) => `${i + 1} ${vraag.woorden ? vraag.volgorde[i] : naam(id)}`).join(', ')
     case 'meer':
       return vraag.goed.map((id) => naam(id) + (isDubbel(vraag, id) ? ' (dubbel)' : '')).join(', ')
     case 'keuze':
-      return `${vraag.goed}, ${vraag.opties[LETTERS.indexOf(vraag.goed)]}`
+      return goedeLetters(vraag).map((x) => `${x}, ${vraag.opties[LETTERS.indexOf(x)]}`).join('; ')
     case 'wijs':
       return b.meeste().wie.map(naam).join(' en ') || 'nog geen stemmen'
     case 'teken':

@@ -1,10 +1,12 @@
 // The television: a slideshow without any controls. It only shows what the
 // director chose. Slides are 1920 x 1080 and scaled to the screen.
-import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { rustig, useSchaal, useVuur } from '../podium'
-import { isDubbel, lees, letter, zoveelStemmen } from './loop'
+import { goedeLetters, isDubbel, kandidaten, lees, letter, LETTERS, zoveelStemmen } from './loop'
+import { SPELERS } from '../spelers'
 import { Antwoord, Kop, Mini, lichtVan, Naam, naamVan, teken, Tekening, Thema } from './Beeld'
 import Media, { VraagMedia } from './Media'
+import { haalHoezen, useBestand } from './media'
 import { useKlok } from './klok'
 import { qrSvg } from './qr'
 
@@ -36,19 +38,31 @@ const Plaat = ({ naam, className }) => {
 const Kopje = ({ b }) => (
   <div className="t-kop">
     <span className="nr">{b.ronde.naam}</span>
-    {b.teller && <span>{b.teller.soort} {b.teller.n} van {b.teller.van}</span>}
+    {b.teller && <span className="t-label">{b.vraag.chat ? '' : `${b.teller.soort} `}{b.teller.n} van {b.teller.van}</span>}
+    {b.vraag?.chat && <span className="t-label t-groep">{b.vraag.chat}</span>}
     {b.quiz.voorbeeld && <span className="voorbeeld">Voorbeeld</span>}
   </div>
 )
+
+// The photo with a question comes from this computer, like the videos. One that
+// is not here leaves a slide without a photo.
+function useBeeld({ vraag, fase }) {
+  const naam = (fase === 'goed' && vraag?.beeldantwoord) || vraag?.beeld
+  const foto = useBestand(naam)
+  return (foto?.goed && !foto.film && foto.url) || null
+}
+const Plaatje = ({ b }) => (b.beeld ? <img className="t-beeld" src={b.beeld} alt="" /> : null)
 
 // Gives text the largest size that fits its box.
 function usePassend(van, tot, deps) {
   const ref = useRef(null)
   useLayoutEffect(() => {
     const el = ref.current
-    if (!el) return
+    if (!el || !van) return
     let n = van
-    const past = () => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1
+    const heel = (x) => x.scrollHeight <= x.clientHeight + 1 && x.scrollWidth <= x.clientWidth + 1
+    // Options are boxes of their own, and a long word must fit in its box.
+    const past = () => heel(el) && (!el.matches('.t-opties') || [...el.children].every(heel))
     el.style.fontSize = `${n}px`
     while (n > tot && !past()) {
       n -= 2
@@ -143,7 +157,7 @@ const Ronde = ({ b }) => (
     </div>
     <div className="rt">
       <p className="nr">Ronde {b.ronde.nummer}</p>
-      <Titel className="ronde">{b.ronde.naam}</Titel>
+      <Titel className={`ronde ${b.ronde.naam.length > 20 ? 'lang' : ''}`}>{b.ronde.naam}</Titel>
       <p className="uitleg">{b.ronde.uitleg}</p>
       <p className="t-regel">{b.ronde.regel}</p>
     </div>
@@ -207,16 +221,41 @@ function Cadeau({ id, papier, x, y, maat, open, wacht = 0, vuur }) {
   )
 }
 
-function Bel({ bericht, b, i }) {
-  const [wie, tekst] = bericht
+// A picture someone sent. While the chat is read, a tall one (a screenshot) does
+// not fit in its bubble and stands large next to the chat (groot).
+function ChatFoto({ naam, groot, stil, onMaat, className = '', style }) {
+  const foto = useBestand(naam)
+  const [vorm, setVorm] = useState(null)
+  const staand = vorm && vorm < 1
+  if (foto === null) return null
+  if (!foto || !foto.goed || foto.film) return groot ? null : '📷'
+  const weg = !vorm || (groot ? !staand : staand && stil)
+  const meet = (e) => {
+    setVorm(e.target.naturalWidth / e.target.naturalHeight)
+    onMaat?.()
+  }
+  return <img className={`${className} ${weg ? 'weg' : vorm > 4 ? 'strook' : ''}`} style={style} src={foto.url} alt="" onLoad={meet} />
+}
+
+// ||Between lines|| is blurred until the whole answer is there. Another word is
+// under the blur, so nobody can read it after all.
+const Bericht = ({ tekst, open }) => tekst.split('||').map((deel, i) => (i % 2 ? <span key={i} className="wazig">{open ? deel : 'xoxox'}</span> : deel))
+
+// With this many messages a chat takes the whole slide while it is read.
+const LANG = 7
+
+function Bel({ bericht, b, i, onMaat }) {
+  const [wie, tekst, tijd, foto] = bericht
   const n = b.vraag.goed.indexOf(wie)
   const bekend = useNa(b.fase === 'goed' && b.regie.onth > n, n ? 1700 : 2400)
   return (
-    <div className={`bel bel-${b.vraag.slots[n][0]} ${n % 2 ? 'b' : 'a'} ${bekend ? 'bekend' : ''}`} style={{ '--i': i }}>
+    <div className={`bel bel-${b.vraag.slots[n][0]} ${n % 2 ? 'b' : 'a'} ${bekend ? 'bekend' : ''} ${b.onthuld ? 'helder' : ''}`} style={{ '--i': i }}>
       <div className="wie">
-        <Naam id={wie} breed={250} hoog={80} />
+        <Naam id={wie} breed={220} hoog={b.vraag.berichten.length > LANG ? 44 : 74} />
       </div>
-      {tekst}
+      {foto && <ChatFoto naam={foto} stil={b.fase === 'lees'} onMaat={onMaat} />}
+      <Bericht tekst={tekst} open={b.onthuld} />
+      {tijd && <time>{tijd}</time>}
     </div>
   )
 }
@@ -225,18 +264,25 @@ const CADEAUS = {
   1: { maat: 560, y: 750, x: [1440] },
   2: { maat: 430, y: 720, x: [1255, 1640] },
   3: { maat: 350, y: 690, x: [1190, 1462, 1734] },
+  4: { maat: 278, y: 680, x: [1140, 1348, 1556, 1764] },
 }
 function VraagWie({ b, vuur }) {
-  const chat = usePassend(42, 20, [b.vraag.key])
+  const [maten, setMaten] = useState(0)
+  const chat = usePassend(46, 20, [b.vraag.key, maten])
   const plek = CADEAUS[b.vraag.goed.length]
+  const aantal = b.vraag.berichten.length
+  const lang = aantal > LANG
   return (
     <>
-      <div className="chat t-chat" ref={chat}>
+      <div className={`chat t-chat ${lang ? 'lang' : ''}`} style={{ '--rijen': Math.ceil(aantal / 2) }} ref={chat}>
         {b.vraag.berichten.map((bericht, i) => (
-          <Bel key={i} bericht={bericht} b={b} i={i} />
+          <Bel key={i} bericht={bericht} b={b} i={i} onMaat={() => setMaten((n) => n + 1)} />
         ))}
       </div>
-      {b.vraag.goed.map((id, i) => (
+      {b.fase === 'lees' &&
+        b.vraag.berichten.map(([wie, , , foto], i) => foto && <ChatFoto key={i} naam={foto} groot className={`t-chatfoto rand-${b.vraag.slots[b.vraag.goed.indexOf(wie)][0]}`} style={{ '--i': i }} />)}
+      {b.vraag.noot && b.onthuld && <p className="t-noot">{b.vraag.noot}</p>}
+      {(b.fase !== 'lees' || !lang) && b.vraag.goed.map((id, i) => (
         <Cadeau key={id} id={id} papier={b.vraag.slots[i][0]} x={plek.x[i]} y={plek.y} maat={plek.maat} open={b.fase === 'goed' && b.regie.onth > i} wacht={i ? 0 : 700} vuur={vuur} />
       ))}
     </>
@@ -244,13 +290,14 @@ function VraagWie({ b, vuur }) {
 }
 
 function VraagMeer({ b }) {
-  const { lied, artiest, goed, plek } = b.vraag
+  const { lied, artiest, goed, plek, hoes } = b.vraag
+  const [mis, setMis] = useState(null)
   const titel = usePassend(130, 60, [lied])
   return (
     <>
       <h1 className="titel t-lied" ref={titel}>{lied}</h1>
       <p className="t-artiest">{artiest}</p>
-      <Plaat naam="ronde-2" className="t-plaat" />
+      {!b.beeld && (hoes && mis !== hoes ? <img className="t-hoes" src={hoes} alt="" onError={() => setMis(hoes)} /> : <Plaat naam="ronde-2" className="t-plaat" />)}
       <div className={`t-had ${goed.length > 4 ? 'veel' : ''}`}>
         {goed.map((id, i) => (
           <div key={id} style={{ '--i': i }}>
@@ -267,8 +314,9 @@ function VraagMeer({ b }) {
 
 function VraagKeuze({ b }) {
   const { stijl } = useContext(Thema)
-  const { vraag, wie, top, opties, goed } = b.vraag
-  const lijst = usePassend(60, 26, [b.vraag.key])
+  const { wie, top, opties } = b.vraag
+  const goed = goedeLetters(b.vraag)
+  const lijst = usePassend(66, 26, [b.vraag.key])
   return (
     <>
       {wie && top ? (
@@ -287,11 +335,11 @@ function VraagKeuze({ b }) {
           </ol>
         </>
       ) : (
-        <h2 className="t-vraag">{vraag}</h2>
+        <Vraagtekst b={b} />
       )}
-      <div className={`t-opties ${wie && top ? '' : 't-breed'}`} ref={lijst}>
+      <div className={`t-opties ${wie && top ? '' : 't-breed'} ${opties.length > 4 ? `t-veel t-${opties.length}` : ''}`} ref={lijst}>
         {opties.map((o, i) => (
-          <div key={i} className={letter(i) === goed ? 'goed' : ''}>
+          <div key={i} className={goed.includes(letter(i)) ? 'goed' : ''}>
             <b>{letter(i)}</b>
             <span>{o}</span>
           </div>
@@ -301,17 +349,54 @@ function VraagKeuze({ b }) {
   )
 }
 
+// Next to a picture there is less room, so there the text finds its own size.
+function Vraagtekst({ b }) {
+  const ref = usePassend(b.beeld ? 88 : b.vraag.opties ? 92 : b.vraag.balken ? 76 : 0, 34, [b.vraag.key, b.fase, b.beeld])
+  return <h2 className="t-vraag" ref={ref}>
+      {b.vraag.vraag}
+      {b.vraag.uitleg && b.fase !== 'goed' && <small>{b.vraag.uitleg}</small>}
+    </h2>
+}
+
 // The places open from last to first.
 function VraagRang({ b, vuur }) {
-  const { vraag, volgorde, waarden } = b.vraag
+  const { volgorde, waarden, balken, woorden, ongeveer } = b.vraag
   const vanaf = volgorde.length - (b.fase === 'goed' ? b.regie.onth : 0)
   const winnaar = vanaf <= 0
   useEffect(() => {
     if (winnaar && !rustig) vuur.current?.knal(170, 330, '#F2C14E', 180, 7)
   }, [winnaar, vuur])
+  const getal = (i) => waarden && <span>{ongeveer ? 'ongeveer ' : ''}{typeof waarden[i] === 'number' ? waarden[i].toLocaleString('nl-NL') : waarden[i]}</span>
+  if (balken) {
+    // Everything to place stands next to the bars, in an order that says nothing.
+    return (
+      <>
+        <Vraagtekst b={b} />
+        <ol className="t-balken">
+          {volgorde.map((x, i) => (
+            <li key={x} className={i >= vanaf ? 'op' : ''} style={{ '--lang': balken[i], '--i': i }}>
+              <b className="nr">{i + 1}</b>
+              <i />
+              {i >= vanaf && (
+                <strong>
+                  {woorden ? <em>{x}</em> : <><Mini id={x} /><Naam id={x} breed={170} hoog={56} /></>}
+                  {getal(i)}
+                </strong>
+              )}
+            </li>
+          ))}
+        </ol>
+        {b.fase !== 'goed' && (
+          <div className={`t-los ${woorden && woorden.every((x) => /^\p{Extended_Pictographic}/u.test(x)) ? 'emoji' : ''}`}>
+            {woorden ? woorden.map((x) => <span key={x}>{x}</span>) : kandidaten(b.vraag).map((id) => <span key={id}><Mini id={id} /><Naam id={id} breed={190} hoog={60} /></span>)}
+          </div>
+        )}
+      </>
+    )
+  }
   return (
     <>
-      <h2 className="t-vraag">{vraag}</h2>
+      <Vraagtekst b={b} />
       <div className="t-trap">
         {volgorde.map((id, i) => (
           <div key={id} className={`t-tree ${i >= vanaf ? 'op' : ''}`} style={{ left: (9 - volgorde.length) * 100 + i * 200, top: i * 17 }}>
@@ -320,7 +405,7 @@ function VraagRang({ b, vuur }) {
               <div className="t-op">
                 <Kop id={id} maat={132} />
                 <Naam id={id} breed={190} hoog={72} />
-                {waarden && <span>{typeof waarden[i] === 'number' ? waarden[i].toLocaleString('nl-NL') : waarden[i]}</span>}
+                {getal(i)}
               </div>
             )}
           </div>
@@ -418,15 +503,17 @@ function Vraag({ b, vuur, stil, rust }) {
       <Kopje b={b} />
       {soort === 'meer' && <div className="aantal t-aantal">{b.vraag.goed.length}</div>}
       <div className={`t-main v-${soort}`}>
+        <Plaatje b={b} />
         {soort === 'media' && <VraagMedia b={b} stil={stil} rust={rust} />}
         {soort === 'wie' && <VraagWie b={b} vuur={vuur} />}
         {soort === 'meer' && <VraagMeer b={b} />}
         {soort === 'keuze' && <VraagKeuze b={b} />}
         {soort === 'rang' && <VraagRang b={b} vuur={vuur} />}
         {b.vraag.van && <VraagVan b={b} />}
-        {!donker && !b.vraag.van && soort !== 'keuze' && soort !== 'rang' && soort !== 'media' && (
+        {soort === 'lijst' && <Vraagtekst b={b} />}
+        {soort !== 'lijst' && !donker && !b.vraag.van && soort !== 'keuze' && soort !== 'rang' && soort !== 'media' && (
           <>
-            <h2 className="t-vraag">{b.vraag.vraag}</h2>
+            <Vraagtekst b={b} />
             <Uitslag b={b} vuur={vuur} />
           </>
         )}
@@ -437,13 +524,15 @@ function Vraag({ b, vuur, stil, rust }) {
 }
 
 // The question again, small, on the waiting slide and above the answers.
-function Kort({ b, boven }) {
+// `kaal`: the options are already on the slide.
+function Kort({ b, boven, kaal }) {
   const v = b.vraag
-  const ref = usePassend(boven ? 29 : 36, 14, [v.key])
+  const [maten, setMaten] = useState(0)
+  const ref = usePassend(boven ? 36 : 42, 14, [v.key, maten])
   let inhoud
   if (v.soort === 'wie') {
-    inhoud = v.berichten.map(([wie, tekst], i) => (
-      <span key={i} className={`t-bel bel-${v.slots[v.goed.indexOf(wie)][0]}`}>{tekst}</span>
+    inhoud = v.berichten.map(([wie, tekst, tijd, foto], i) => (
+      <span key={i} className={`t-bel bel-${v.slots[v.goed.indexOf(wie)][0]}`}>{foto && <ChatFoto naam={foto} onMaat={() => setMaten((n) => n + 1)} />}<Bericht tekst={tekst} />{tijd && <time>{tijd}</time>}</span>
     ))
   } else if (v.soort === 'meer' && !v.media) {
     inhoud = (
@@ -456,7 +545,15 @@ function Kort({ b, boven }) {
     inhoud = (
       <>
         <h2>{v.vraag}</h2>
-        {v.opties && !(v.media?.length > 1) && (
+        {v.uitleg && <p>{v.uitleg}</p>}
+        {v.woorden && !kaal && (
+          <p className="t-kk">
+            {v.woorden.map((woord) => (
+              <span key={woord}>{woord}</span>
+            ))}
+          </p>
+        )}
+        {v.opties && !kaal && !(v.media?.length > 1) && (
           <p className="t-kk">
             {v.opties.map((o, i) => (
               <span key={i}><b>{letter(i)}</b> {o}</span>
@@ -485,7 +582,8 @@ function Wacht({ b, stil, rust }) {
         </div>
       )}
       {b.vraag.media && <Media b={b} stil={stil} rust={rust} />}
-      <div className={`t-teller ${b.vraag.tekening || b.vraag.media ? 't-naast' : ''}`}>
+      <Plaatje b={b} />
+      <div className={`t-teller ${b.vraag.tekening || b.vraag.media || b.beeld ? 't-naast' : ''}`}>
         <b className="nr">{n} van {m}</b>
         <p>
           {dicht ? 'De antwoorden zijn gesloten' : n === m ? 'Iedereen is klaar' : b.vraag.soort === 'teken' ? 'tekeningen zijn binnen' : 'antwoorden zijn binnen'}
@@ -525,16 +623,111 @@ const Inhoud = ({ b, v, groot }) =>
     </div>
   )
 
+/* ---------- everyone's answers, by kind of question ---------- */
+// A person who answered, with the points once they are given.
+function Wie({ b, id, i }) {
+  const n = b.oordeel(id)
+  return (
+    <span className="a-wie" style={{ '--i': i }}>
+      <Mini id={id} />
+      <Naam id={id} breed={130} hoog={42} />
+      {n != null && <b className={n > 0 ? '' : 'mis'}>{teken(n)}</b>}
+    </span>
+  )
+}
+// Who has nothing on the TV: no answer, or one the director did not show yet.
+function Rest({ b }) {
+  const niets = b.spelers.filter((id) => !b.antwoord(id) && id !== b.vraag.van)
+  const dicht = b.spelers.filter((id) => b.antwoord(id) && !b.tv[id])
+  if (!niets.length && !dicht.length) return null
+  return (
+    <p className="a-rest">
+      {dicht.length > 0 && <span>Nog geheim {dicht.map((id) => <Mini key={id} id={id} />)}</span>}
+      {niets.length > 0 && <span>Geen antwoord {niets.map((id) => <Mini key={id} id={id} />)}</span>}
+    </p>
+  )
+}
+
+// Multiple choice: everyone stands next to what they picked.
+function PerOptie({ b, wat }) {
+  const { opties } = b.vraag
+  return (
+    <ul className="a-opties">
+      {opties.map((o, i) => (
+        <li key={i}>
+          <b>{letter(i)}</b>
+          <span className="a-tekst">{o}</span>
+          <span className="a-rij">{b.spelers.filter((id) => wat(id)?.split(',').includes(letter(i))).map((id, n) => <Wie key={id} b={b} id={id} i={n} />)}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+// Pick people: under each person stands who picked them.
+function PerPersoon({ b, wat }) {
+  const kan = SPELERS.map((s) => s.id)
+  return (
+    <ul className="a-personen">
+      {kan.map((op) => {
+        const door = b.spelers.filter((id) => [wat(id)].flat().includes(op))
+        return (
+          <li key={op} className={door.length ? '' : 'niemand'}>
+            <Kop id={op} maat={130} />
+            <Naam id={op} breed={176} hoog={60} />
+            <span className={door.length > 4 ? 'veel' : ''}>{door.map((id, n) => <Wie key={id} b={b} id={id} i={n} />)}</span>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+// Who is who, and rankings: a column for every player.
+function PerSpeler({ b, wat }) {
+  const { soort, slots, goed, woorden } = b.vraag
+  const rijen = soort === 'wie' ? slots.map((s) => s[0]) : goed.map((_, i) => i + 1)
+  return (
+    <div className={`a-tabel a-${woorden ? 'woorden' : 'koppen'}`} style={{ '--n': b.spelers.length, '--r': rijen.length }}>
+      <i />
+      {b.spelers.map((id, i) => <Wie key={id} b={b} id={id} i={i} />)}
+      {rijen.map((rij, r) => (
+        <Fragment key={rij}>
+          <span className="a-nr">{soort === 'wie' ? <Plaat naam={`cadeau-${rij}-dicht`} /> : <b>{rij}</b>}</span>
+          {b.spelers.map((id, i) => {
+            const x = wat(id)?.[r]
+            return (
+              <span key={id} className={`a-cel ${x ? '' : 'leeg'}`} style={{ '--i': i }}>
+                {x && (woorden ? woorden[LETTERS.indexOf(x)] : <Mini id={x} />)}
+              </span>
+            )
+          })}
+        </Fragment>
+      ))}
+    </div>
+  )
+}
+const PER = { keuze: PerOptie, meer: PerPersoon, wijs: PerPersoon, wie: PerSpeler, rang: PerSpeler }
+
 function Antwoorden({ b }) {
   const { namen, groot } = b.regie
   const tekenen = b.vraag.soort === 'teken'
   const nummer = (id) => tekenen && <b className="nr">{letter(b.volgorde.indexOf(id))}</b>
   const groots = groot && b.antwoord(groot)
+  // Without names, and for what people typed or drew, everyone has a card.
+  const Per = namen && PER[b.vraag.soort]
+  const wat = (id) => b.tv[id] && lees(b.vraag.soort, b.antwoord(id))
   return (
     <>
       <Decor naam={b.ronde.decor} ver />
       <Kopje b={b} />
-      <Kort b={b} boven />
+      <Kort b={b} boven kaal={Boolean(Per)} />
+      {Per ? (
+        <>
+          <Per b={b} wat={wat} />
+          <Rest b={b} />
+        </>
+      ) : (
       <div className={`t-muur k-${b.vraag.soort}`} style={{ '--n': Math.max(1, Math.ceil(b.spelers.length / 2)) }}>
         {(namen ? b.spelers : b.volgorde).map((id, i) => {
           const v = b.antwoord(id)
@@ -560,6 +753,7 @@ function Antwoorden({ b }) {
           )
         })}
       </div>
+      )}
       {groots && (
         <div className="t-groot-antw aan vers" key={groot}>
           <h2>{b.vraag.vraag}</h2>
@@ -737,14 +931,22 @@ const dia = (b) => {
   return [groep, st.r ?? '', st.q ?? ''].join('-')
 }
 
-function Dia({ b, schaal, className, joinUrl, klein }) {
+// Indoors it does not snow.
+const BINNEN = ['gordijn', 'diner', 'haard', 'comedy']
+
+function Dia({ b: alles, schaal, className, joinUrl, klein }) {
+  const beeld = useBeeld(alles)
+  const b = { ...alles, beeld }
   const { stijl } = useContext(Thema)
   const podium = useRef(null)
-  const goud = !b.ronde || !b.ronde.decor || b.ronde.decor === 'gordijn' || ['stand', 'eind', 'inzet', 'orde'].includes(b.st.s)
+  // The scores always look the same; a round can have its own place and colour.
+  const eigen = b.ronde && !['stand', 'eind', 'inzet', 'orde'].includes(b.st.s)
+  const goud = !eigen || !b.ronde.decor || BINNEN.includes(b.ronde.decor)
+  const kleur = eigen && b.ronde.kleur
   const vuur = useVuur(podium, stijl, goud ? stijl.goud : stijl.sneeuw)
   const Soort = DIAS[b.fase]
   return (
-    <div className={`podium s-${b.st.s} ${className}`} ref={podium} style={schaal} data-f={b.fase}>
+    <div className={`podium s-${b.st.s} ${kleur ? 'gekleurd' : ''} ${eigen && b.beeld ? 'met-beeld' : ''} ${className}`} ref={podium} style={kleur ? { ...schaal, '--accent': kleur.accent, '--op': kleur.op, '--titel': kleur.titel } : schaal} data-f={b.fase}>
       <Soort b={b} vuur={vuur} joinUrl={joinUrl} stil={klein} rust={className === 'oud'} />
     </div>
   )
@@ -754,6 +956,8 @@ export default function Tv({ b, joinUrl, klein }) {
   const vak = useRef(null)
   const schaal = useSchaal(vak)
   const key = dia(b)
+  const { rondes } = b.quiz
+  useEffect(() => haalHoezen(rondes.flatMap((r) => r.vragen.map((v) => v.hoes)).filter(Boolean)), [rondes])
   // The slide that is leaving stays as it was until the transition is over.
   const [oud, setOud] = useState(null)
   const vorig = useRef({ key, b })

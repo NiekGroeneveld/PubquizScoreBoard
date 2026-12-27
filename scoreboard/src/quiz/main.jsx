@@ -5,6 +5,7 @@ import { STIJLEN } from './stijlen'
 import { laadLetters } from './stijl'
 import Scherm from './Scherm'
 import Invoer from './Invoer'
+import Sjablonen from './Sjablonen'
 import Spel from './spel/Spel'
 import { leesGeheim } from './spel/inhoud'
 import './letters.css'
@@ -31,6 +32,7 @@ function Start() {
           Verder met de laatste quiz
         </a>
       )}
+      <Sjablonen />
       {Object.entries(STIJLEN).map(([style, s]) => (
         <button
           key={style}

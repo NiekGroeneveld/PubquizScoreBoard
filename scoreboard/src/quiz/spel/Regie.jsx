@@ -2,7 +2,8 @@
 // points are given until the director does it here.
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { SPELERS } from '../spelers'
-import { goedTekst, half, heeftFilm, kandidaten, lees, letter, lijktGoed, ordePunten, WINNAAR } from './loop'
+import { openPakket } from './pakket'
+import { FILM, goedTekst, half, heeftFilm, kandidaten, lees, letter, lijktGoed, ordePunten, WINNAAR } from './loop'
 import { Antwoord, Kop, Naam, naamVan, teken, Tekening, Thema } from './Beeld'
 import Invullen, { Gezicht, Inzetten, OPDRACHTEN, Stemmen } from './Invullen'
 import { useKlok } from './klok'
@@ -45,6 +46,7 @@ function volgendeNaam(b) {
       if (vraag.geheim) return 'Start met tekenen'
       if (heeftFilm(vraag) && !b.regie.film) return 'Speel het filmpje'
       if (vraag.opdracht && !b.betKlaar) return `${naamVan(vraag.van)} ${b.bet ? 'typt' : 'kiest'} nog`
+      if (vraag.soort === 'lijst') return 'Toon de lijst'
       return b.bet === 'geen' ? `Sla ${naamVan(vraag.van)} over` : 'Start antwoorden'
     case 'open':
       return vraag.geheim ? 'Stop met tekenen' : 'Stop antwoorden'
@@ -154,8 +156,8 @@ function Stuur({ b, acties }) {
           {over ? `Sluit over ${over}. Stop met tellen` : 'Nog 10 tellen'}
         </button>
       )}
-      {heeftFilm(b.vraag) && ((b.fase === 'lees' && b.regie.film > 0) || (b.fase === 'goed' && !b.vraag.antwoordfoto)) && (
-        <button type="button" className="r-klein" onClick={acties.film}>{b.fase === 'goed' ? 'Speel het hele filmpje' : 'Speel het nog een keer'}</button>
+      {heeftFilm(b.vraag) && ((b.fase === 'lees' && b.regie.film > 0) || (b.fase === 'goed' && (!b.vraag.antwoordfoto || FILM.test(b.vraag.antwoordfoto)))) && (
+        <button type="button" className="r-klein" onClick={acties.film}>{b.fase === 'goed' ? b.vraag.antwoordfoto ? 'Speel het nog een keer' : 'Speel het hele filmpje' : 'Speel het nog een keer'}</button>
       )}
       {b.fase === 'dicht' && (
         <>
@@ -199,7 +201,8 @@ function Meldingen({ b, acties, laat, offline }) {
 const voorInvoer = (vraag) => ({
   key: vraag.key,
   soort: vraag.soort,
-  opties: vraag.opties,
+  opties: vraag.opties || vraag.woorden,
+  balken: vraag.balken,
   slots: vraag.slots?.map((s) => s[0]),
   kandidaten: vraag.soort === 'rang' ? kandidaten(vraag) : undefined,
   aantal: Array.isArray(vraag.goed) ? vraag.goed.length : null,
@@ -461,6 +464,7 @@ function Antwoorden({ b, acties, links, onZelf }) {
 
   if (b.fase === 'orde') return <Orde b={b} acties={acties} />
   if (b.lijst) return <Lijst b={b} acties={acties} />
+  if (b.vraag?.soort === 'lijst') return <p className="r-leeg">Lees de vraag voor. Daarna komt de lijst op tv en begint de eerste speler.</p>
   if (!b.vraag) {
     if (['omslag', 'join', 'spelers', 'ronde'].includes(b.fase)) return <Spelers b={b} acties={acties} links={links} />
     return <p className="r-leeg">Hier komen de antwoorden zodra er een vraag open is.</p>
@@ -643,7 +647,7 @@ function QuizTab({ b, acties, spel, links, tv, onBestand }) {
     e.target.value = ''
     if (!bestand) return
     try {
-      const n = await onBestand(await bestand.text())
+      const n = await onBestand(JSON.stringify(await openPakket(bestand, (i, van) => setMelding(`Filmpjes en foto's klaarzetten: ${i} van ${van}`))))
       setMelding(`Geladen: ${n} ${n === 1 ? 'vraag' : 'vragen'}`)
     } catch (err) {
       setMelding(`Laden lukte niet. ${err.message}`)
@@ -651,7 +655,7 @@ function QuizTab({ b, acties, spel, links, tv, onBestand }) {
   }
   const plekken = b.quiz.loop
     .map((st, i) => ({ st, i }))
-    .filter(({ st }) => ['omslag', 'join', 'ronde', 'orde', 'stand', 'eind'].includes(st.s) || st.f === 'lees' || st.f === 'lijst')
+    .filter(({ st }) => ['omslag', 'join', 'ronde', 'orde', 'stand', 'eind'].includes(st.s) || st.f === 'lees' || (st.f === 'lijst' && !b.quiz.rondes[st.r].vragen[st.q].beeld))
   const heet = ({ s, r, q }) => {
     if (s === 'vraag') {
       const { van, geheim } = b.quiz.rondes[r].vragen[q]
@@ -688,7 +692,7 @@ function QuizTab({ b, acties, spel, links, tv, onBestand }) {
       <p>{b.quiz.voorbeeld ? 'Dit zijn voorbeeldvragen. Laad het bestand met de echte vragen.' : b.quiz.naam}</p>
       <div className="r-bar">
         <button type="button" onClick={() => kies.current.click()}>Laad een quizbestand</button>
-        <input ref={kies} type="file" accept=".json,application/json" hidden onChange={laad} />
+        <input ref={kies} type="file" accept=".json,.boysquiz,application/json" hidden onChange={laad} />
       </div>
 
       <Bestanden quiz={b.quiz} />

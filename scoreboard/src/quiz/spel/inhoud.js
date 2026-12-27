@@ -6,9 +6,9 @@
 // encrypted copy from the game; the key is only in the director's own links.
 import { SPELERS } from '../spelers'
 import { bewaarLokaal, leesLokaal } from '../opslag'
-import { letter, SOORTEN } from './loop'
+import { goedeLetters, letter, SOORTEN, soortVan } from './loop'
 
-const MAX_AFZENDERS = 3
+const MAX_AFZENDERS = 4
 const isTekst = (t) => typeof t === 'string' && t.trim() !== ''
 
 // Checks everything up front, so a typo shows now and not halfway the evening.
@@ -26,6 +26,8 @@ export function controleer(inhoud) {
     eis(SOORTEN.includes(ronde?.soort), waar, `onbekende soort "${ronde?.soort}"`)
     eis(isTekst(ronde.naam), waar, 'geen naam')
     eis(ronde.punten == null || Number.isFinite(ronde.punten), waar, 'punten is geen getal')
+    eis(ronde.beeld == null || isTekst(ronde.beeld), waar, 'beeld is geen bestandsnaam')
+    eis(ronde.kleur == null || ['accent', 'op', 'titel'].every((k) => /^#[0-9a-f]{6}$/i.test(ronde.kleur[k])), waar, 'geef bij kleur accent, op en titel als #rrggbb')
     eis(ronde.bonus == null || Number.isFinite(ronde.bonus), waar, 'bonus is geen getal')
     eis(!ronde.inzet || ronde.soort === 'tekst' || ronde.soort === 'keuze', waar, 'inzetten kan alleen bij typen en meerkeuze')
     if (ronde.soort === 'orde') return
@@ -40,11 +42,16 @@ export function controleer(inhoud) {
     eis(Array.isArray(ronde.vragen) && ronde.vragen.length, waar, 'geen vragen')
     ronde.vragen.forEach((v, i) => {
       const plek = `${waar}, vraag ${i + 1}`
+      eis([v.beeld, v.beeldantwoord].every((x) => x == null || isTekst(x)), plek, 'beeld is geen bestandsnaam')
       eis(spotify(v.spotify), plek, 'geef bij spotify een link van open.spotify.com')
       if (ronde.soort === 'wie') {
         eis(Array.isArray(v.berichten) && v.berichten.length, plek, 'geen berichten')
+        eis(v.chat == null || isTekst(v.chat), plek, 'chat is geen naam van een groep')
+        eis(v.noot == null || isTekst(v.noot), plek, 'noot is geen tekst')
         for (const b of v.berichten) {
-          eis(Array.isArray(b) && isTekst(b[1]), plek, 'een bericht zonder tekst')
+          eis(Array.isArray(b) && (isTekst(b[1]) || isTekst(b[3])), plek, 'een bericht zonder tekst')
+          eis(b[3] == null || isTekst(b[3]), plek, 'de foto bij een bericht is geen bestandsnaam')
+          eis(b[2] == null || isTekst(b[2]), plek, 'de tijd van een bericht is geen tekst')
           speler(b[0], plek)
         }
         eis(new Set(v.berichten.map((b) => b[0])).size <= MAX_AFZENDERS, plek, `meer dan ${MAX_AFZENDERS} afzenders`)
@@ -52,6 +59,7 @@ export function controleer(inhoud) {
       }
       if (ronde.soort === 'meer') {
         eis(isTekst(v.lied), plek, 'geen nummer')
+        eis(v.hoes == null || /^https:\/\/[\w.-]+\.(spotifycdn\.com|scdn\.co)\//.test(v.hoes), plek, 'hoes is geen link naar een albumhoes van Spotify')
         eis(v.goed && Object.keys(v.goed).length, plek, 'niemand had dit nummer')
         for (const [id, n] of Object.entries(v.goed)) {
           speler(id, plek)
@@ -65,6 +73,7 @@ export function controleer(inhoud) {
         return
       }
       eis(isTekst(v.vraag), plek, 'geen vraag')
+      eis(v.uitleg == null || isTekst(v.uitleg), plek, 'uitleg is geen tekst')
       if (ronde.soort === 'video' || ronde.soort === 'foto') {
         const bestanden = v.bestanden || [v.bestand]
         eis(Array.isArray(bestanden) && bestanden.every(isTekst), plek, 'geen bestand')
@@ -89,13 +98,19 @@ export function controleer(inhoud) {
       }
       if (ronde.soort === 'rang') {
         eis(Array.isArray(v.volgorde) && v.volgorde.length > 2 && new Set(v.volgorde).size === v.volgorde.length, plek, 'geef een volgorde zonder dubbele namen')
-        for (const id of v.volgorde) speler(id, plek)
+        // People, or words. One wrong name between people is a mistake.
+        const mensen = v.volgorde.filter((id) => SPELERS.some((s) => s.id === id)).length
+        if (mensen) for (const id of v.volgorde) speler(id, plek)
+        else eis(v.volgorde.every(isTekst) && v.volgorde.length < 7, plek, 'geef 3 tot 6 woorden')
         eis(v.waarden == null || (Array.isArray(v.waarden) && v.waarden.length === v.volgorde.length), plek, 'geef bij elke plek een getal')
+        eis(!v.balken || v.waarden?.every((n, i) => n > 0 && (!i || n <= v.waarden[i - 1])), plek, 'voor balken zijn getallen van hoog naar laag nodig')
       }
-      if (ronde.soort === 'tekst') eis(isTekst(v.goed), plek, 'geen goed antwoord')
-      if (ronde.soort === 'keuze') {
-        eis(Array.isArray(v.opties) && v.opties.length > 1 && v.opties.length < 5 && v.opties.every(isTekst), plek, 'geef 2 tot 4 opties')
-        eis(v.opties.some((_, n) => letter(n) === v.goed), plek, `"${v.goed}" is geen optie`)
+      if (soortVan(ronde, v) === 'tekst') eis(isTekst(v.goed), plek, 'geen goed antwoord')
+      if (soortVan(ronde, v) === 'keuze') {
+        eis(Array.isArray(v.opties) && v.opties.length > 1 && v.opties.length < 7 && v.opties.every(isTekst), plek, 'geef 2 tot 6 opties')
+        const goed = goedeLetters(v)
+        eis(goed.length && new Set(goed).size === goed.length, plek, 'geen goed antwoord')
+        for (const x of goed) eis(v.opties.some((_, n) => letter(n) === x), plek, `"${x}" is geen optie`)
         if (v.wie) speler(v.wie, plek)
       }
     })

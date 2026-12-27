@@ -1,7 +1,7 @@
 // Small pictures every screen uses: names, faces, drawings and answers.
 import { createContext, useContext, useMemo } from 'react'
 import { SPELERS } from '../spelers'
-import { lees } from './loop'
+import { LETTERS, lees } from './loop'
 
 export const Thema = createContext(null)
 
@@ -27,7 +27,7 @@ export function Kop({ id, maat }) {
   )
 }
 
-const RAND = { rood: '#D3152C', groen: '#12804F', ivoor: '#C4AC74' }
+const RAND = { rood: '#D3152C', groen: '#12804F', ivoor: '#C4AC74', blauw: '#3C6FD1' }
 export function Mini({ id, rand }) {
   const { stijl } = useContext(Thema)
   if (!id) return <span className="mini leeg">?</span>
@@ -64,10 +64,19 @@ export function Antwoord({ vraag, v }) {
     case 'wie':
       return a.map((id, i) => <Mini key={i} id={id} rand={Array.isArray(vraag.slots[i]) ? vraag.slots[i][0] : vraag.slots[i]} />)
     case 'rang':
+      if (vraag.woorden || vraag.opties) {
+        return (
+          <ol className="rangwoorden">
+            {a.map((x, i) => (
+              <li key={i}>{(vraag.woorden || vraag.opties)[LETTERS.indexOf(x)] || '?'}</li>
+            ))}
+          </ol>
+        )
+      }
       return (
         <span className="rangrij">
           {a.map((id, i) => (
-            <span key={id}>
+            <span key={i}>
               <Mini id={id} />
               <b>{i + 1}</b>
             </span>
@@ -77,7 +86,7 @@ export function Antwoord({ vraag, v }) {
     case 'meer':
       return a.map((id) => <Mini key={id} id={id} />)
     case 'keuze':
-      return <b className="letter">{a}</b>
+      return <b className={`letter ${a.length > 1 ? 'meer' : ''}`}>{a.split(',').sort().join(' ')}</b>
     case 'wijs':
       return <Mini id={a} />
     case 'teken':
