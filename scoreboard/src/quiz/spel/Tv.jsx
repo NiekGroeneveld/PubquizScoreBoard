@@ -3,7 +3,7 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { rustig, useSchaal, useVuur } from '../podium'
 import { zoveelStemmen, letter, lees } from './loop'
-import { Antwoord, Kop, lichtVan, Naam, naamVan, teken, Tekening, Thema } from './Beeld'
+import { Antwoord, Kop, Mini, lichtVan, Naam, naamVan, teken, Tekening, Thema } from './Beeld'
 import Media, { VraagMedia } from './Media'
 import { useKlok } from './klok'
 import { qrSvg } from './qr'
@@ -580,6 +580,63 @@ function Antwoorden({ b }) {
   )
 }
 
+/* ---------- a list, one answer each ---------- */
+function Regel({ x, n, wie, toon, plek, vuur }) {
+  const open = Boolean(wie)
+  const eerder = useRef(open)
+  const vak = useRef(null)
+  useEffect(() => {
+    if (open && !eerder.current && !rustig) vuur.current?.knal(vak.current.offsetLeft + vak.current.offsetWidth / 2, vak.current.offsetTop + vak.current.offsetHeight / 2 + 250, lichtVan(wie), 80, 5)
+    eerder.current = open
+  }, [open, wie, vuur])
+  const ref = usePassend(plek.letter, 18, [x.naam, x.hint, open || toon])
+  return (
+    <div className={`t-regel2 ${open ? 'open' : toon ? 'gemist' : ''}`} style={{ gridArea: `${plek.rij} / ${plek.kolom}`, '--i': n }} ref={vak}>
+      <b className="nr">{n + 1}</b>
+      <div className="t-rtekst" ref={ref}>
+        {open || toon ? <b>{x.naam}</b> : <i className="t-streep" />}
+        {x.hint && <span>{x.hint}</span>}
+      </div>
+      {(open || toon) && x.getal && <em>{x.getal}</em>}
+      {open && <Mini id={wie} />}
+    </div>
+  )
+}
+
+function Lijst({ b, vuur }) {
+  const { lijst, vraag } = b
+  const { regels } = vraag
+  const hoog = Math.ceil(regels.length / 2)
+  const h2 = usePassend(60, 34, [vraag.key])
+  return (
+    <>
+      <Decor naam={b.ronde.decor} ver />
+      <Kopje b={b} />
+      <div className="t-lvraag" ref={h2}><h2>{vraag.vraag}</h2></div>
+      <div className="t-lijst2" style={{ '--r': hoog }}>
+        {regels.map((x, n) => (
+          <Regel key={n} x={x} n={n} wie={lijst.open[n]} toon={lijst.toon} vuur={vuur} plek={{ rij: (n % hoog) + 1, kolom: n < hoog ? 1 : 2, letter: hoog > 8 ? 30 : 34 }} />
+        ))}
+      </div>
+      <div className="t-rij" style={{ '--n': b.spelers.length }}>
+        {b.spelers.map((id) => {
+          const uit = lijst.uit.includes(id)
+          const n = lijst.klaar ? lijst.punten(id) : null
+          return (
+            <div key={id} className={`t-plek ${uit && !lijst.klaar ? 'af' : ''} ${id === lijst.beurt || (lijst.af && !lijst.klaar && !uit) ? 'beurt' : ''} ${n != null ? 'telt' : ''} ${n > 0 ? '' : 'nul'}`}>
+              <div className="t-wie">
+                <Kop id={id} maat={108} />
+                <Naam id={id} breed={190} hoog={66} />
+              </div>
+              <b className="t-plus">{n != null && teken(n)}</b>
+            </div>
+          )
+        })}
+      </div>
+    </>
+  )
+}
+
 /* ---------- between the questions ---------- */
 const Inzet = ({ b }) => (
   <>
@@ -671,7 +728,7 @@ function Stand({ b, vuur }) {
 }
 
 /* ---------- the show ---------- */
-const DIAS = { omslag: Omslag, join: Join, spelers: Spelers, ronde: Ronde, inzet: Inzet, orde: Stand, stand: Stand, eind: Stand, lees: Vraag, goed: Vraag, open: Wacht, dicht: Wacht, antw: Antwoorden, stem: Antwoorden }
+const DIAS = { omslag: Omslag, join: Join, spelers: Spelers, ronde: Ronde, inzet: Inzet, orde: Stand, stand: Stand, eind: Stand, lees: Vraag, goed: Vraag, open: Wacht, dicht: Wacht, antw: Antwoorden, stem: Antwoorden, lijst: Lijst }
 // Steps that share a slide change it instead of moving to a new one.
 const dia = (b) => {
   const { st, fase } = b

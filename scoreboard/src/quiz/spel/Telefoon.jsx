@@ -277,6 +277,15 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
         </>
       )
     }
+    if (nu.lijst) {
+      const { beurt, af } = nu.lijst
+      const erin = (nu.lijst.nog || '').split(',').includes(ik)
+      return (
+        <Midden boven={<Kop id={af || !beurt ? ik : beurt} maat={170} />} kop={af ? (erin ? 'Jij bent nog over!' : 'De lijst is klaar') : beurt === ik ? 'Jij bent aan de beurt' : `${naamVan(beurt)} is aan de beurt`}>
+          <p>{af ? 'Kijk naar de tv.' : beurt === ik ? 'Noem er één hardop.' : erin ? 'Jij doet nog mee. Denk vast na.' : 'Jij ligt eruit.'}</p>
+        </Midden>
+      )
+    }
     if (nu.van === ik && nu.eigen === 'opdracht' && nu.f === 'lees') {
       return <Beurt key={key} gameId={gameId} nu={nu} record={q.antw?.[nu.invoer]?.[ik]} brievenbus={q.brief?.publiek} stuur={stuur} los={los} />
     }
