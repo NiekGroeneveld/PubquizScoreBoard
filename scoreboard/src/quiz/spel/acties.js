@@ -37,6 +37,7 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
         geheim: Boolean(vraag.geheim),
         onthuld: b.onthuld,
         goed: b.onthuld ? goedTekst(b, naam) : null,
+        lijst: b.lijst && { beurt: b.lijst.beurt || null, nog: b.lijst.nog.join(','), af: b.lijst.af || b.lijst.toon },
       })
     }
     return p
@@ -164,6 +165,7 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
       const b = beeld(data)
       if (b.regie.kijk != null) return zet(data, {}, {})
       if (b.fase === 'dicht') return opTv(iedereen(b))
+      if (b.lijst && !b.lijst.klaar) return b.lijst.toon ? acties.lijstGeef() : b.lijst.af && acties.lijstToon()
       if (b.fase === 'lees' && heeftFilm(b.vraag) && !b.regie.film) return acties.film()
       if (b.fase === 'goed' && !b.onthuld) return zet(data, {}, { onth: b.regie.onth + 1 })
       if (b.fase === 'antw' && b.vraag.soort === 'teken' && b.winnaar) return naar(b.i + 2)
@@ -327,11 +329,49 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
       const { r } = beeld(data).st
       zet(data, { [`quiz/orde/${r}`]: null, ...Object.fromEntries(alle.map((id) => [`quiz/punten/o_${r}_${id}`, null])) }, {})
     },
+    // A list: a turn is a right answer (its line) or a wrong one ("x").
+    lijstBeurt(wat) {
+      const data = lees()
+      const { vraag, lijst } = beeld(data)
+      if (!lijst?.beurt || lijst.open[wat]) return
+      const beurten = [...lijst.gedaan.map((x) => x.join('=')), `${lijst.beurt}=${wat}`].join(',')
+      zet(data, { [`quiz/lijst/${vraag.key}`]: { beurten } }, {})
+    },
+    lijstAan(id) {
+      const data = lees()
+      zet(data, { [`quiz/lijst/${beeld(data).vraag.key}/beurt`]: id }, {})
+    },
+    // Takes back the last thing: the points, showing everything, or a turn.
+    lijstTerug() {
+      const data = lees()
+      const { vraag, lijst } = beeld(data)
+      const beurten = lijst.gedaan.map((x) => x.join('='))
+      const plek = `quiz/lijst/${vraag.key}`
+      if (lijst.klaar) {
+        zet(data, { [`${plek}/klaar`]: null, ...Object.fromEntries(alle.map((id) => [`quiz/punten/l_${vraag.key}_${id}`, null])) }, {})
+      } else if (lijst.toon) zet(data, { [`${plek}/toon`]: null }, {})
+      else zet(data, { [plek]: beurten.length > 1 ? { beurten: beurten.slice(0, -1).join(',') } : null }, {})
+    },
+    lijstToon() {
+      const data = lees()
+      zet(data, { [`quiz/lijst/${beeld(data).vraag.key}/toon`]: true }, {})
+    },
+    lijstGeef() {
+      const data = lees()
+      const { vraag, lijst, ronde, spelers } = beeld(data)
+      const wijziging = { [`quiz/lijst/${vraag.key}/klaar`]: true }
+      for (const id of spelers) {
+        const groep = `l_${vraag.key}_${id}`
+        const punten = lijst.punten(id)
+        if (punten) wijziging[`quiz/punten/${groep}`] = { speler: id, punten, reden: `${ronde.naam}, vraag ${vraag.nummer}`, groep, t: nu() }
+      }
+      zet(data, wijziging, {})
+    },
     // Back to the start with the same questions; phones stay joined.
     opnieuw() {
       const data = lees()
       const wijziging = {}
-      for (const k of ['antw', 'vast', 'gesloten', 'geweigerd', 'oordeel', 'winnaar', 'missie', 'orde', 'geheim', 'punten', 'oud', 'getoond']) {
+      for (const k of ['antw', 'vast', 'gesloten', 'geweigerd', 'oordeel', 'winnaar', 'missie', 'orde', 'lijst', 'geheim', 'punten', 'oud', 'getoond']) {
         wijziging[`quiz/${k}`] = null
       }
       zet(data, wijziging, { i: 0, onth: 0, groot: null, tv: null, aftelTot: null, namen: true })

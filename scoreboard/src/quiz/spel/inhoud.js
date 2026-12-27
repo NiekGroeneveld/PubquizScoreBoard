@@ -26,6 +26,7 @@ export function controleer(inhoud) {
     eis(SOORTEN.includes(ronde?.soort), waar, `onbekende soort "${ronde?.soort}"`)
     eis(isTekst(ronde.naam), waar, 'geen naam')
     eis(ronde.punten == null || Number.isFinite(ronde.punten), waar, 'punten is geen getal')
+    eis(ronde.bonus == null || Number.isFinite(ronde.bonus), waar, 'bonus is geen getal')
     eis(!ronde.inzet || ronde.soort === 'tekst' || ronde.soort === 'keuze', waar, 'inzetten kan alleen bij typen en meerkeuze')
     if (ronde.soort === 'orde') return
     if (ronde.soort === 'schets') {
@@ -78,6 +79,13 @@ export function controleer(inhoud) {
         const opties = v.opties || (v.bestanden && bestanden)
         eis(opties ? opties.some((_, n) => letter(n) === v.goed) : [v.goed].flat().every(isTekst), plek, 'geen goed antwoord')
         return
+      }
+      if (ronde.soort === 'lijst') {
+        eis(Array.isArray(v.lijst) && v.lijst.length > 1 && v.lijst.length <= 20, plek, 'geef een lijst van 2 tot 20 antwoorden')
+        for (const x of v.lijst) {
+          eis(isTekst(x) || isTekst(x?.naam), plek, 'een antwoord zonder naam')
+          eis(['hint', 'getal'].every((k) => x[k] == null || isTekst(x[k])), plek, 'hint en getal zijn tekst')
+        }
       }
       if (ronde.soort === 'rang') {
         eis(Array.isArray(v.volgorde) && v.volgorde.length > 2 && new Set(v.volgorde).size === v.volgorde.length, plek, 'geef een volgorde zonder dubbele namen')

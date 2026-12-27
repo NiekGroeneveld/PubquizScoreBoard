@@ -18,6 +18,9 @@
 //             geheim: { player: subject } on the round, no vragen
 //   teken     everyone draws the same, then votes    vraag
 //   wijs      vote for a person, the majority wins   vraag
+//   lijst     one list for everyone: name one in turn, wrong is out
+//             vraag, lijst: [{ naam, hint, getal }, ...], hint is on the TV
+//             from the start; on the round: bonus (2) for the last one in
 //   orde      a game in another app: the director taps the final order
 // Optional per round: punten (2), uitleg, prop and decor (pictures of the
 // theme), inzet: true (stake points first), nakijken: 'knop' or 'hand'.
@@ -99,6 +102,34 @@ export default {
           vraag: 'Wie heeft de meeste paren schoenen?',
           volgorde: ['elise', 'jente', 'ivan', 'bart', 'niek', 'levi', 'thijs', 'folker', 'mattias'],
           waarden: [31, 28, 17, 12, 9, 7, 6, 5, 4],
+        },
+      ],
+    },
+    {
+      soort: 'lijst',
+      naam: 'Maak de lijst af',
+      uitleg: 'Om de beurt noem je er één. Fout is eruit.',
+      prop: 'ronde-3',
+      decor: 'gordijn',
+      vragen: [
+        {
+          vraag: 'Welke kerstnummers zijn dit?',
+          lijst: [
+            { naam: 'All I Want for Christmas Is You', hint: 'Mariah Carey' },
+            { naam: 'Last Christmas', hint: 'Wham!' },
+            { naam: 'Driving Home for Christmas', hint: 'Chris Rea' },
+            { naam: 'Merry Xmas Everybody', hint: 'Slade' },
+            { naam: 'Feliz Navidad', hint: 'José Feliciano' },
+            { naam: 'Santa Tell Me', hint: 'Ariana Grande' },
+            { naam: 'Rockin’ Around the Christmas Tree', hint: 'Brenda Lee' },
+            { naam: 'Flappie', hint: 'Youp van ’t Hek' },
+            { naam: 'Jingle Bell Rock', hint: 'Bobby Helms' },
+            { naam: 'Wonderful Christmastime', hint: 'Paul McCartney' },
+          ],
+        },
+        {
+          vraag: 'Wat zijn de twaalf provincies van Nederland?',
+          lijst: ['Groningen', 'Friesland', 'Drenthe', 'Overijssel', 'Flevoland', 'Gelderland', 'Utrecht', 'Noord-Holland', 'Zuid-Holland', 'Zeeland', 'Noord-Brabant', 'Limburg'],
         },
       ],
     },

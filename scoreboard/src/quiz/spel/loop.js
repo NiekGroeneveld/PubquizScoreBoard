@@ -16,7 +16,7 @@ export const letter = (i) => LETTERS[i]
 
 // Kinds of rounds. A question in them has a kind of its own (vraag.soort),
 // which decides how people answer it: "opdracht" and "schets" are typed.
-export const SOORTEN = ['wie', 'meer', 'keuze', 'wijs', 'tekst', 'teken', 'rang', 'opdracht', 'schets', 'orde', 'video', 'foto']
+export const SOORTEN = ['wie', 'meer', 'keuze', 'wijs', 'tekst', 'teken', 'rang', 'opdracht', 'schets', 'orde', 'lijst', 'video', 'foto']
 
 // Videos and photos stay on the director's computer; a quiz has only names.
 export const FILM = /\.(mov|mp4|m4v|webm)$/i
@@ -37,12 +37,15 @@ const regels = {
   schets: (p) => `${p} punten als je het raadt. Je tekening zelf: ${p}, ${half(p)} of 0`,
   video: (p) => `${p} punten voor het goede antwoord`,
   foto: (p) => `${p} punten voor het goede antwoord`,
+  lijst: (p, { bonus }) => `Noem er één. Goed: ${p} ${p === 1 ? 'punt' : 'punten'} en je blijft. Fout: je ligt eruit. Laatste over: ${bonus} extra`,
   orde: () => 'De beste krijgt de meeste punten, elke plek lager 2 minder',
 }
 // The same small scale in every round: 2 is right, 1 almost, 0 wrong.
-const STANDAARD = { teken: 1 }
+const STANDAARD = { teken: 1, lijst: 1 }
 const PUNTEN = 2
 export const WINNAAR = 2
+// Extra in a "lijst" round, for whoever is the last one in.
+const LAATSTE = 2
 
 const lijst = (woorden) =>
   woorden.length < 2 ? woorden.join('') : `${woorden.slice(0, -1).join(', ')} en ${woorden.at(-1)}`
@@ -70,6 +73,7 @@ function maakVraag(ronde, vraag, r, v, naam) {
     q.vraag ||= 'Wie hadden dit nummer?'
   }
   if (q.soort === 'rang') q.goed = vraag.volgorde
+  if (q.soort === 'lijst') q.regels = vraag.lijst.map((x) => (typeof x === 'string' ? { naam: x } : x))
   // Questions about one player (van). That player does not guess.
   if (q.soort === 'opdracht') Object.assign(q, { soort: 'tekst', opdracht: true, van: q.speler, vraag: `Wat was de opdracht van ${naam(q.speler)}?` })
   if (q.soort === 'schets') {
@@ -87,12 +91,14 @@ export function maakQuiz(inhoud, naam = (id) => id) {
   // The separate missions round of the first version is now "opdracht".
   const rondes = inhoud.rondes.filter((ronde) => ronde.soort !== 'missies').map((ronde, r) => {
     const punten = ronde.punten ?? STANDAARD[ronde.soort] ?? PUNTEN
+    const bonus = ronde.bonus ?? LAATSTE
     const vragen = ronde.soort === 'schets' ? schetsVragen(ronde) : ronde.vragen || []
     return {
       ...ronde,
       punten,
+      bonus,
       nummer: ++nummer,
-      regel: ronde.inzet ? 'Goed: je inzet erbij. Fout: je inzet eraf' : regels[ronde.soort](punten),
+      regel: ronde.inzet ? 'Goed: je inzet erbij. Fout: je inzet eraf' : regels[ronde.soort](punten, { bonus }),
       vragen: vragen.map((v, i) => maakVraag(ronde, v, r, i, naam)),
     }
   })
@@ -107,7 +113,7 @@ export function maakQuiz(inhoud, naam = (id) => id) {
     }
     ronde.vragen.forEach((vraag, q) => {
       if (ronde.inzet) loop.push({ s: 'inzet', r, q })
-      const fasen = vraag.geheim ? ['lees', 'open'] : ['lees', 'open', 'dicht', 'antw', ...(vraag.soort === 'teken' ? ['stem'] : []), 'goed']
+      const fasen = vraag.soort === 'lijst' ? ['lijst'] : vraag.geheim ? ['lees', 'open'] : ['lees', 'open', 'dicht', 'antw', ...(vraag.soort === 'teken' ? ['stem'] : []), 'goed']
       for (const f of fasen) {
         loop.push({ s: 'vraag', r, q, f })
       }
@@ -188,6 +194,34 @@ export const kiesInzet = (score) => {
 }
 
 export const ordePunten = (aantal, i) => (aantal - i) * 2
+
+// Everyone names one answer in turn. Right shows it and keeps you in, wrong puts
+// you out, until one is left or the whole list is shown. All that is stored is
+// the list of turns, "ivan=3,thijs=x": who named which line, x is wrong. So
+// undo is taking the last turn off.
+export function lijstStand(vraag, ronde, spelers, { beurten = '', beurt, toon = false, klaar = false } = {}) {
+  const gedaan = beurten ? beurten.split(',').map((x) => x.split('=')) : []
+  const open = {}
+  const uit = []
+  for (const [id, wat] of gedaan) {
+    if (wat === 'x') uit.push(id)
+    else open[wat] = id
+  }
+  // The next question starts with the next player.
+  const van = (vraag.nummer - 1) % Math.max(1, spelers.length)
+  const rij = [...spelers.slice(van), ...spelers.slice(0, van)]
+  const nog = rij.filter((id) => !uit.includes(id))
+  const alles = vraag.regels.every((_, n) => open[n])
+  const af = nog.length < 2 || alles
+  const na = rij.indexOf(gedaan.at(-1)?.[0]) + 1
+  const volgende = [...rij.slice(na), ...rij.slice(0, na)].find((id) => nog.includes(id))
+  const goed = (id) => gedaan.filter(([wie, wat]) => wie === id && wat !== 'x').length
+  return {
+    gedaan, open, uit, nog, alles, af, toon, klaar, goed,
+    beurt: af || toon ? null : nog.includes(beurt) ? beurt : volgende,
+    punten: (id) => goed(id) * ronde.punten + (nog.includes(id) ? ronde.bonus : 0),
+  }
+}
 
 /* ---------- what is going on right now ---------- */
 export const REGIE = { v: 0, i: 0, onth: 0, namen: true }
@@ -293,7 +327,9 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
     quiz, data, regie, i, st, teller: teller(), bet, ruweBet, betKlaar: Boolean(bet) && bet !== 'typt', raders, bezoekbaar,
     tekening: vraag?.tekening ? record(vraag.tekening, vraag.van)?.v : null,
     isA: (id) => Boolean(vraag) && ruw(id) === 'A',
-    orde: q.orde?.[st.r] || {}, ronde, vraag, spelers, tv, winnaar,
+    orde: q.orde?.[st.r] || {},
+    lijst: vraag?.soort === 'lijst' ? lijstStand(vraag, ronde, spelers, q.lijst?.[vraag.key]) : null,
+    ronde, vraag, spelers, tv, winnaar,
     fase: st.f || st.s,
     antwoord, inzet, stem, stemmen, oordeel, heeft, meeste, maxPunten, voorstel,
     nagekeken: spelers.length > 0 && spelers.every((id) => oordeel(id) != null),

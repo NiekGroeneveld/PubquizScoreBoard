@@ -25,6 +25,7 @@ const FASE = {
   inzet: 'Ze zetten hun punten in',
   stand: 'De tussenstand staat op tv',
   orde: 'De stand blijft op tv',
+  lijst: 'De lijst staat op tv',
   eind: 'De einduitslag staat op tv',
 }
 
@@ -34,7 +35,7 @@ function volgendeNaam(b) {
   while (!b.bezoekbaar(j)) j++
   const straks = quiz.loop[j]
   const wie = straks?.f === 'lees' && quiz.rondes[straks.r].vragen[straks.q].van
-  const daarna = { ronde: 'Volgende ronde', stand: 'Toon de tussenstand', eind: 'Toon de einduitslag', lees: wie ? `Volgende: ${naamVan(wie)}` : 'Volgende vraag', inzet: 'Laat ze inzetten' }
+  const daarna = { ronde: 'Volgende ronde', stand: 'Toon de tussenstand', eind: 'Toon de einduitslag', lees: wie ? `Volgende: ${naamVan(wie)}` : 'Volgende vraag', inzet: 'Laat ze inzetten', lijst: 'Volgende lijst' }
   switch (fase) {
     case 'omslag':
       return 'Laat iedereen meedoen'
@@ -49,6 +50,9 @@ function volgendeNaam(b) {
       return vraag.geheim ? 'Stop met tekenen' : 'Stop antwoorden'
     case 'orde':
       return b.orde.klaar ? daarna[straks.s] : 'Geef de punten'
+    case 'lijst':
+      if (b.lijst.klaar) return daarna[straks.f || straks.s]
+      return b.lijst.toon ? 'Geef de punten' : b.lijst.af ? 'Toon de hele lijst' : `${naamVan(b.lijst.beurt)} is aan de beurt`
     case 'dicht':
       return 'Toon alle antwoorden'
     case 'stem':
@@ -62,6 +66,7 @@ function volgendeNaam(b) {
       return daarna[straks.f || straks.s]
     case 'ronde':
       if (straks.s === 'orde') return 'Begin'
+      if (straks.f === 'lijst') return 'Toon de lijst'
       return straks.s === 'inzet' ? 'Laat ze inzetten' : wie ? `Begin met ${naamVan(wie)}` : 'Toon de vraag'
     default:
       return daarna[straks?.f || straks?.s]
@@ -112,7 +117,7 @@ function Stuur({ b, acties }) {
   const invoer = ['open', 'dicht', 'stem', 'inzet'].includes(b.fase)
   const wie = b.vraag && b.st.s === 'vraag' ? b.raders : b.spelers
   const n = wie.filter(b.heeft).length
-  const wacht = (b.fase === 'lees' && b.vraag.opdracht && !b.betKlaar) || (b.fase === 'orde' && !b.orde.klaar && (b.orde.v || '').split(',').filter(Boolean).length < b.spelers.length)
+  const wacht = Boolean(b.lijst?.beurt) || (b.fase === 'lees' && b.vraag.opdracht && !b.betKlaar) || (b.fase === 'orde' && !b.orde.klaar && (b.orde.v || '').split(',').filter(Boolean).length < b.spelers.length)
   const over = useKlok(b.fase === 'open' || b.fase === 'stem' ? b.regie.aftelTot : null, b.data.verschil)
   const waar = b.ronde?.naam
     ? `${b.ronde.naam}${b.teller ? ` (${b.teller.n}/${b.teller.van})` : ''}`
@@ -392,6 +397,58 @@ function Orde({ b, acties }) {
   )
 }
 
+// A list to finish together. Tap the line that was named, or Fout.
+function Lijst({ b, acties }) {
+  const { lijst, vraag } = b
+  const { beurt } = lijst
+  return (
+    <>
+      <div className="r-vulkop">
+        {beurt ? (
+          <>
+            <Wie id={beurt} maat={54} />
+            <span>noemt er één. Staat hij erbij, tik hem aan.</span>
+          </>
+        ) : (
+          <span>{lijst.klaar ? 'De punten zijn gegeven. Aanpassen kan bij Punten.' : lijst.alles ? 'De hele lijst is genoemd.' : lijst.nog.length === 1 ? `${naamVan(lijst.nog[0])} is als laatste over.` : 'De lijst is gestopt.'}</span>
+        )}
+      </div>
+      {beurt && <button type="button" className="r-fout" onClick={() => acties.lijstBeurt('x')}>Fout, {naamVan(beurt)} ligt eruit</button>}
+      <div className="r-bar">
+        <button type="button" disabled={!lijst.gedaan.length && !lijst.toon} onClick={acties.lijstTerug}>{lijst.klaar ? 'Haal de punten weer weg' : 'Maak de laatste stap ongedaan'}</button>
+        {beurt && <Zeker vraag="Stoppen? Tik nog een keer" onZeker={acties.lijstToon}>Stop en toon de hele lijst</Zeker>}
+      </div>
+      <ol className="r-regels">
+        {vraag.regels.map((x, n) => (
+          <li key={n}>
+            <button type="button" className={lijst.open[n] ? 'aan' : ''} disabled={!beurt || Boolean(lijst.open[n])} onClick={() => acties.lijstBeurt(n)}>
+              <b>{n + 1}</b>
+              <span>
+                {x.naam}
+                {(x.hint || x.getal) && <small>{[x.hint, x.getal].filter(Boolean).join(', ')}</small>}
+              </span>
+              {lijst.open[n] && <Gezichtje id={lijst.open[n]} />}
+            </button>
+          </li>
+        ))}
+      </ol>
+      {beurt && <p className="r-goed">Iemand anders aan de beurt? Tik die aan.</p>}
+      <ul className="r-lijst r-beurt">
+        {b.spelers.map((id) => (
+          <li key={id}>
+            <Wie id={id} />
+            <span className={`r-st ${lijst.uit.includes(id) ? 'weg' : 'ja'}`}>{lijst.uit.includes(id) ? 'Ligt eruit' : id === beurt ? 'Aan de beurt' : 'Doet nog mee'}</span>
+            <span className="r-act">
+              {beurt && id !== beurt && lijst.nog.includes(id) && <button type="button" onClick={() => acties.lijstAan(id)}>Aan de beurt</button>}
+            </span>
+            <b className="r-p">{teken(beurt ? lijst.goed(id) * b.ronde.punten : lijst.punten(id))}</b>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
 function Antwoorden({ b, acties, links, onZelf }) {
   const [vul, setVul] = useState(null)
   const [pas, setPas] = useState(null)
@@ -402,6 +459,7 @@ function Antwoorden({ b, acties, links, onZelf }) {
   }, [plek])
 
   if (b.fase === 'orde') return <Orde b={b} acties={acties} />
+  if (b.lijst) return <Lijst b={b} acties={acties} />
   if (!b.vraag) {
     if (['omslag', 'join', 'spelers', 'ronde'].includes(b.fase)) return <Spelers b={b} acties={acties} links={links} />
     return <p className="r-leeg">Hier komen de antwoorden zodra er een vraag open is.</p>
@@ -592,7 +650,7 @@ function QuizTab({ b, acties, spel, links, tv, onBestand }) {
   }
   const plekken = b.quiz.loop
     .map((st, i) => ({ st, i }))
-    .filter(({ st }) => ['omslag', 'join', 'ronde', 'orde', 'stand', 'eind'].includes(st.s) || st.f === 'lees')
+    .filter(({ st }) => ['omslag', 'join', 'ronde', 'orde', 'stand', 'eind'].includes(st.s) || st.f === 'lees' || st.f === 'lijst')
   const heet = ({ s, r, q }) => {
     if (s === 'vraag') {
       const { van, geheim } = b.quiz.rondes[r].vragen[q]

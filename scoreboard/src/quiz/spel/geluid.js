@@ -136,6 +136,8 @@ export const moment = (b) => ({
   klaar: b.onthuld,
   optv: Object.values(b.tv).filter(Boolean).length,
   punten: b.data.regels.length,
+  genoemd: Object.keys(b.lijst?.open || {}).length,
+  uit: b.lijst?.uit.length || 0,
 })
 export function klankVoor(van, naar) {
   if (naar.i < van.i) return null
@@ -145,5 +147,7 @@ export function klankVoor(van, naar) {
   }
   if (naar.fase === 'goed' && naar.onth > van.onth) return naar.klaar ? 'goed' : 'open'
   if (naar.optv > van.optv) return 'toon'
+  if (naar.genoemd > van.genoemd) return 'goed'
+  if (naar.uit > van.uit) return 'dicht'
   return naar.punten > van.punten ? 'punten' : null
 }
