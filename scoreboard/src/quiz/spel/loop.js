@@ -22,12 +22,16 @@ export const SOORTEN = ['wie', 'meer', 'keuze', 'wijs', 'tekst', 'teken', 'rang'
 export const FILM = /\.(mov|mp4|m4v|webm)$/i
 export const heeftFilm = (vraag) => Boolean(vraag?.media?.some((naam) => FILM.test(naam)))
 
+// A song this high in someone's list is worth double, for finding that person.
+const DUBBEL = 3
+export const isDubbel = (vraag, id) => vraag.plek?.[id] <= DUBBEL
+
 const isSpeler = (id) => SPELERS.some((s) => s.id === id)
 export const half = (n) => Math.round(n / 2)
 
 const regels = {
   wie: (p) => `${p} punten per goede persoon`,
-  meer: (p) => `${p} punten per goed icoon`,
+  meer: (p) => `${p} punten per goed icoon. In iemands top ${DUBBEL}? Dan ${2 * p}`,
   keuze: (p) => `${p} punten voor het goede antwoord`,
   wijs: (p) => `${p} punten als je met de meesten meestemt`,
   tekst: (p) => `${p} punten voor het goede antwoord`,
@@ -285,8 +289,10 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
     return { m, wie: Object.keys(telling).filter((k) => telling[k] === m) }
   }
   const inzetVan = (id) => inzet(id) || 0
+  const perIcoon = (x) => (vraag.goed.includes(x) ? ronde.punten * (isDubbel(vraag, x) ? 2 : 1) : 0)
+  const samen = (rij) => rij.reduce((som, x) => som + perIcoon(x), 0)
   const maxPunten = (id) =>
-    vraag.soort === 'wie' || vraag.soort === 'meer' || vraag.soort === 'rang' ? vraag.goed.length * ronde.punten : ronde.inzet ? inzetVan(id) : ronde.punten
+    vraag.soort === 'meer' ? samen(vraag.goed) : vraag.soort === 'wie' || vraag.soort === 'rang' ? vraag.goed.length * ronde.punten : ronde.inzet ? inzetVan(id) : ronde.punten
   // What the rules would give. It only counts once the director gives it.
   const voorstel = (id) => {
     if (vraag.soort === 'teken') return stemmen(id) * ronde.punten + (winnaar === id ? WINNAAR : 0)
@@ -294,7 +300,7 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
     const a = lees(vraag.soort, antwoord(id))
     if (!a) return ronde.inzet ? -inzetVan(id) : 0
     if (vraag.soort === 'wie') return a.filter((x, n) => x === vraag.goed[n]).length * ronde.punten
-    if (vraag.soort === 'meer') return a.filter((x) => vraag.goed.includes(x)).length * ronde.punten
+    if (vraag.soort === 'meer') return samen(a)
     if (vraag.soort === 'rang') {
       return a.reduce((som, x, n) => {
         const naast = Math.abs(n - vraag.goed.indexOf(x))
@@ -359,7 +365,7 @@ export function goedTekst(b, naam) {
     case 'rang':
       return vraag.goed.map((id, i) => `${i + 1} ${naam(id)}`).join(', ')
     case 'meer':
-      return vraag.goed.map(naam).join(', ')
+      return vraag.goed.map((id) => naam(id) + (isDubbel(vraag, id) ? ' (dubbel)' : '')).join(', ')
     case 'keuze':
       return `${vraag.goed}, ${vraag.opties[LETTERS.indexOf(vraag.goed)]}`
     case 'wijs':

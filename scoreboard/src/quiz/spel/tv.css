@@ -164,3 +164,4 @@
 .t-plek.af .t-wie{filter:grayscale(1) brightness(.45);transform:translateY(22px) rotate(-7deg)}.t-plek .t-wie{transition:filter .4s,transform .5s}.t-plek.beurt .t-wie{transform:translateY(-14px) scale(1.12)}.t-plek.beurt::before{content:'';position:absolute;top:-34px;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,rgba(255,227,154,.75),transparent 68%);z-index:-1}
 /* The question may run over the dark edge around the name of the round. */
 .t-main:is(.v-rang,.v-meer){z-index:8}
+.t-dubbel{position:absolute;top:-6px;right:0;z-index:3;padding:4px 14px 6px;border-radius:20px;background:#a80e22;color:#fff;font-style:normal;font-weight:700;font-size:26px;box-shadow:0 0 0 4px var(--goud);transform:rotate(7deg)}.t-had>div{position:relative}
