@@ -2,11 +2,21 @@
 // from the director's window, because a browser only allows sound in a window
 // somebody clicked in.
 let ctx = null
+let gezien = null
 
 export function maakWakker() {
   try {
+    // Safari can leave a sound clock standing still, for example after another
+    // speaker or TV was connected. Then only a new one helps.
+    const nu = performance.now()
+    if (ctx?.state === 'running') {
+      if (gezien?.ctx === ctx && nu - gezien.nu > 1000 && ctx.currentTime === gezien.tijd) {
+        ctx.close()
+        ctx = null
+      } else if (gezien?.ctx !== ctx || ctx.currentTime !== gezien.tijd) gezien = { ctx, nu, tijd: ctx.currentTime }
+    }
     ctx ??= new (window.AudioContext || window.webkitAudioContext)()
-    ctx.resume()
+    ctx.resume().catch(() => {})
   } catch {
     // No sound on this device; the quiz works without.
   }
@@ -73,8 +83,28 @@ const KLANK = {
   },
 }
 
+// Gives false when this window may not make sound (yet).
 export function speel(naam) {
-  if (ctx?.state === 'running') KLANK[naam]()
+  if (ctx?.state !== 'running') return false
+  KLANK[naam]?.()
+  return true
+}
+export const magGeluid = () => ctx?.state === 'running'
+
+// Safari wants a real click or key before it lets a page play a video with
+// sound, and it counts only when something plays right then: a moment of silence.
+const STILTE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA='
+let stilte = null
+export function wekMetKlik() {
+  const wek = () => {
+    maakWakker()
+    if (stilte) return
+    stilte = new Audio(STILTE)
+    stilte.play().catch(() => {})
+  }
+  const soorten = ['pointerdown', 'click', 'keydown']
+  soorten.forEach((s) => window.addEventListener(s, wek, true))
+  return () => soorten.forEach((s) => window.removeEventListener(s, wek, true))
 }
 
 // "Jingle Bells", over and over until the returned function is called. The

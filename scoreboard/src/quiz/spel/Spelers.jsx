@@ -97,8 +97,14 @@ function Uitnodiging({ b, id, link, onKlaar }) {
   )
 }
 
-export default function Spelers({ b, acties, links }) {
+export default function Spelers({ b, acties, links, spel }) {
   const [wie, setWie] = useState(null)
+  const zetMee = (ids, mee) => {
+    ids.forEach((id) => spel.current.zetMee(id, mee))
+    acties.ververs()
+  }
+  const wachtOp = b.spelers.filter((id) => !b.binnen(id))
+  const thuis = Object.keys(b.data.nietMee).filter((id) => b.data.nietMee[id])
   if (wie) return <Uitnodiging b={b} id={wie} link={links.persoonlijk(wie)} onKlaar={() => setWie(null)} />
   return (
     <>
@@ -124,6 +130,15 @@ export default function Spelers({ b, acties, links }) {
           )
         })}
       </ul>
+      {wachtOp.length > 0 && wachtOp.length < b.spelers.length && (
+        <>
+          <p>Met minder mensen spelen of testen? Dan wacht de quiz niet op {wachtOp.map(naamVan).join(', ')}.</p>
+          <button type="button" className="r-klein" onClick={() => zetMee(wachtOp, false)}>Speel met alleen wie nu meedoet</button>
+        </>
+      )}
+      {thuis.length > 0 && (
+        <button type="button" className="r-klein" onClick={() => zetMee(thuis, true)}>Laat {thuis.length === 1 ? naamVan(thuis[0]) : 'iedereen'} weer meedoen</button>
+      )}
       <button type="button" className="r-licht" onClick={b.controleer}>Controleer nu opnieuw</button>
     </>
   )

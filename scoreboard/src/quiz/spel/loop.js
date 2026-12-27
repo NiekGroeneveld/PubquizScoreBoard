@@ -363,12 +363,21 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
     return n && rij.length > 1 ? { soort: vraag.tekening ? 'Tekening' : 'Vraag', n, van: rij.length } : null
   }
 
+  const betKlaar = Boolean(bet) && bet !== 'typt'
+  const lijst = st.f === 'lijst' ? lijstStand(vraag, ronde, spelers, q.lijst?.[vraag.key]) : null
+  const orde = q.orde?.[st.r] || {}
+  // The next step has to wait: for a turn, a bet or the order of the players.
+  const wacht = Boolean(lijst?.beurt)
+    || (st.f === 'lees' && Boolean(vraag.opdracht) && !betKlaar)
+    || (st.s === 'orde' && !orde.klaar && (orde.v || '').split(',').filter(Boolean).length < spelers.length)
+
   return {
-    quiz, data, regie, i, st, teller: teller(), bet, ruweBet, betKlaar: Boolean(bet) && bet !== 'typt', raders, bezoekbaar,
+    quiz, data, regie, i, st, teller: teller(), bet, ruweBet, betKlaar, raders, bezoekbaar,
     tekening: vraag?.tekening ? record(vraag.tekening, vraag.van)?.v : null,
     isA: (id) => Boolean(vraag) && ruw(id) === 'A',
-    orde: q.orde?.[st.r] || {},
-    lijst: st.f === 'lijst' ? lijstStand(vraag, ronde, spelers, q.lijst?.[vraag.key]) : null,
+    orde,
+    lijst,
+    wacht,
     ronde, vraag, spelers, tv, winnaar,
     fase: st.f || st.s,
     antwoord, inzet, stem, stemmen, oordeel, heeft, meeste, maxPunten, voorstel,

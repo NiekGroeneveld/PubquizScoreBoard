@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from 'react'
 import { bewaarLokaal, leesLokaal } from '../opslag'
 import { useKlok } from './klok'
 import { heeftFilm } from './loop'
-import { klankVoor, maakWakker, moment, speel } from './geluid'
+import { klankVoor, maakWakker, moment, speel, wekMetKlik } from './geluid'
+import { luister, roep } from './media'
 
 // Spotify's "Christmas Hits". A quiz file can name another one with "muziek".
 const KERST = 'https://open.spotify.com/playlist/37i9dQZF1DX0Yxoavh5qJV'
@@ -88,6 +89,37 @@ function Speler({ adres, aan, onStand, online }) {
   )
 }
 
+// Plays on this screen, or on the TV when this window may not make sound.
+const klink = (klank) => speel(klank) || roep({ soort: 'klank', klank })
+
+// Lets the director hear both windows, one after the other.
+function Proef() {
+  const [uitslag, setUitslag] = useState(null)
+  useEffect(() => luister((m) => m.soort === 'proefklaar' && setUitslag((u) => u && { ...u, tv: m.gelukt })), [])
+  const test = () => {
+    maakWakker()
+    setUitslag({ hier: null, tv: null })
+    setTimeout(() => {
+      const hier = speel('goed')
+      setUitslag((u) => ({ ...u, hier }))
+    }, 200)
+    setTimeout(() => roep({ soort: 'proef' }), 1700)
+    setTimeout(() => setUitslag((u) => u && { ...u, tv: u.tv ?? 'weg' }), 2800)
+  }
+  return (
+    <>
+      <button type="button" onClick={test}>Test het geluid</button>
+      {uitslag && (
+        <p className="m-let" role="status">
+          Dit scherm: {uitslag.hier == null ? 'even wachten' : uitslag.hier ? 'speelt' : 'geblokkeerd door de browser'}.{' '}
+          Tv: {uitslag.tv == null ? 'even wachten' : uitslag.tv === 'weg' ? 'niet open' : uitslag.tv ? 'speelt' : 'geblokkeerd. Klik één keer op het venster van de tv'}.{' '}
+          {uitslag.hier && uitslag.tv === true && 'Hoor je niets? Kijk bij Geluid op je Mac welke uitvoer is gekozen.'}
+        </p>
+      )}
+    </>
+  )
+}
+
 export default function Muziek({ b, stil }) {
   const [keuze, setKeuze] = useState(() => ({ effecten: true, kerst: false, ...leesLokaal(VOORKEUR) }))
   const zet = (nieuw) => {
@@ -114,14 +146,7 @@ export default function Muziek({ b, stil }) {
     if (!isPaused && duration) setFragment(duration <= 31000)
   }).current
 
-  useEffect(() => {
-    window.addEventListener('pointerdown', maakWakker, true)
-    window.addEventListener('keydown', maakWakker, true)
-    return () => {
-      window.removeEventListener('pointerdown', maakWakker, true)
-      window.removeEventListener('keydown', maakWakker, true)
-    }
-  }, [])
+  useEffect(wekMetKlik, [])
 
   const vorig = useRef(null)
   const nu = moment(b)
@@ -129,11 +154,11 @@ export default function Muziek({ b, stil }) {
     const van = vorig.current
     vorig.current = nu
     const klank = van && !stil && keuze.effecten && klankVoor(van, nu)
-    if (klank) speel(klank)
+    if (klank) klink(klank)
   })
   const over = useKlok(b.fase === 'open' || b.fase === 'stem' ? b.regie.aftelTot : null, b.data.verschil)
   useEffect(() => {
-    if (over && keuze.effecten) speel('tik')
+    if (over && keuze.effecten) klink('tik')
   }, [over, keuze.effecten])
 
   const { verbonden } = b.data
@@ -149,6 +174,7 @@ export default function Muziek({ b, stil }) {
         <button type="button" onClick={() => zet({ kerst: !keuze.kerst })}>Kerstmuziek {keuze.kerst ? 'uit' : 'aan'}</button>
       )}
       <button type="button" onClick={() => zet({ effecten: !keuze.effecten })}>Effecten {keuze.effecten ? 'uit' : 'aan'}</button>
+      <Proef />
       {eerste && (
         <div className="m-vak">
           <Speler adres={laatste.current || eerste} aan={liedAan} onStand={stand} online={verbonden} />

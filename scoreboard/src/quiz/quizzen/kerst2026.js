@@ -1,4 +1,5 @@
-// The Christmas quiz of 2026, with sample questions.
+// The Christmas quiz of 2026, with made-up sample questions. They name nobody
+// from the group.
 //
 // This is also the example for a next quiz: copy it, change the rounds and
 // questions, and add it in quizzen/index.js. Everything here is public. Real
@@ -48,76 +49,29 @@ export default {
   voorbeeld: true,
   rondes: [
     {
-      soort: 'opdracht',
-      naam: 'De opdrachten',
-      uitleg: 'Wie deed wat tijdens het diner?',
-      prop: 'cadeau-rood-dicht',
-      decor: 'gordijn',
-      vragen: [
-        { speler: 'mattias', opdrachten: ['Laat iemand twee keer het zout doorgeven', 'Zeg vijf keer het woord ijsbeer'] },
-        { speler: 'thijs', opdrachten: ['Proost op iets dat nog moet gebeuren', 'Vraag drie mensen naar hun lievelingskaas'] },
-      ],
-    },
-    {
-      soort: 'wie',
-      naam: 'Wie is het gesprek?',
-      uitleg: 'Wie stuurde dit in de groepsapp?',
-      prop: 'ronde-1',
-      decor: 'dorp',
-      vragen: [
-        {
-          berichten: [
-            ['niek', 'Ik ben er over vijf minuten'],
-            ['ivan', 'Dat zei je een uur geleden ook'],
-            ['elise', 'Ik sta hier al met bier'],
-            ['niek', 'Ja, maar nu heb ik mijn schoenen aan'],
-          ],
-        },
-        { berichten: [['levi', 'Wie heeft mijn oplader? Ik ga niet boos worden.']] },
-        {
-          berichten: [
-            ['jente', 'Wie neemt het toetje mee?'],
-            ['bart', 'Ik neem de rekening mee'],
-          ],
-        },
-      ],
-    },
-    {
-      soort: 'meer',
-      naam: 'Boys Wrapped',
-      uitleg: 'Eén nummer. Wie had het in de top 100?',
-      prop: 'ronde-2',
-      decor: 'kanaal',
-      vragen: [{ lied: 'Man I Need', artiest: 'Olivia Dean', goed: { jente: 3, thijs: 21, elise: 44 } }],
-    },
-    {
       soort: 'keuze',
-      naam: 'Hoe basic ben jij?',
-      uitleg: 'Een top 5 naast die van Nederland en de wereld.',
+      naam: 'Kersttrivia',
+      uitleg: 'Kies het goede antwoord.',
       prop: 'ronde-3',
       decor: 'takken',
       vragen: [
-        {
-          vraag: 'Hoe basic is Bart?',
-          wie: 'bart',
-          top: [['Drake', 15], ['Bruno Mars', 11], ['Taylor Swift', 11], ['Olivia Dean', 5], ['Frank Ocean', 0]],
-          opties: ['18', '27', '42', '51'],
-          goed: 'C',
-        },
         { vraag: 'Welk dier staat niet in de kerststal?', opties: ['Os', 'Ezel', 'Giraffe', 'Schaap'], goed: 'C' },
+        { vraag: 'Welke drie horen bij de rendieren van de Kerstman?', opties: ['Dasher', 'Bello', 'Comet', 'Minoes', 'Vixen'], goed: ['A', 'C', 'E'] },
+        { soort: 'tekst', vraag: 'Welke kleur heeft de neus van Rudolf?', goed: 'Rood', ook: ['Rode'] },
       ],
     },
     {
       soort: 'rang',
-      naam: 'Hoe goed kennen we elkaar?',
-      uitleg: 'Zet de groep op volgorde, van meest naar minst.',
+      naam: 'Meer of minder',
+      uitleg: 'Zet ze op volgorde, van meest naar minst.',
       prop: 'boom',
       decor: 'kanaal',
       vragen: [
         {
-          vraag: 'Wie heeft de meeste paren schoenen?',
-          volgorde: ['elise', 'jente', 'ivan', 'bart', 'niek', 'levi', 'thijs', 'folker', 'mattias'],
-          waarden: [31, 28, 17, 12, 9, 7, 6, 5, 4],
+          vraag: 'Wat ging er bij dit verzonnen diner het hardst doorheen?',
+          volgorde: ['Aardappels', 'Stoofpeertjes', 'Rollade', 'Spruitjes'],
+          waarden: [48, 31, 22, 3],
+          balken: true,
         },
       ],
     },
@@ -150,15 +104,12 @@ export default {
       ],
     },
     {
-      soort: 'schets',
+      soort: 'teken',
       naam: 'Teken het',
-      uitleg: 'Iedereen tekent iets anders. De rest raadt wat het is.',
+      uitleg: 'Iedereen tekent hetzelfde. De mooiste krijgt de punten.',
       prop: 'ronde-4',
       decor: 'dorp',
-      geheim: {
-        ivan: 'Een berg', thijs: 'Een voetbal', jente: 'Een ijsje', levi: 'Een politieauto',
-        bart: 'Een spaarvarken', mattias: 'Een skilift', folker: 'Een kampvuur', elise: 'Een schoolbord',
-      },
+      vragen: [{ vraag: 'Teken een sneeuwpop die te laat is' }],
     },
     {
       soort: 'orde',

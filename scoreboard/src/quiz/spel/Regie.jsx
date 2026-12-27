@@ -9,7 +9,7 @@ import Invullen, { Gezicht, Inzetten, OPDRACHTEN, Stemmen } from './Invullen'
 import { useKlok } from './klok'
 import { Bestanden, MediaMelding } from './Media'
 import Muziek from './Muziek'
-import { TvKnoppen, useTv } from './Schermen'
+import { TvKnoppen, useToetsen, useTv } from './Schermen'
 import Spelers, { Telefoons, useControle } from './Spelers'
 import Tv from './Tv'
 
@@ -119,7 +119,6 @@ function Stuur({ b, acties }) {
   const invoer = ['open', 'dicht', 'stem', 'inzet'].includes(b.fase)
   const wie = b.vraag && b.st.s === 'vraag' ? b.raders : b.spelers
   const n = wie.filter(b.heeft).length
-  const wacht = Boolean(b.lijst?.beurt) || (b.fase === 'lees' && b.vraag.opdracht && !b.betKlaar) || (b.fase === 'orde' && !b.orde.klaar && (b.orde.v || '').split(',').filter(Boolean).length < b.spelers.length)
   const over = useKlok(b.fase === 'open' || b.fase === 'stem' ? b.regie.aftelTot : null, b.data.verschil)
   const waar = b.ronde?.naam
     ? `${b.ronde.naam}${b.teller ? ` (${b.teller.n}/${b.teller.van})` : ''}`
@@ -148,7 +147,7 @@ function Stuur({ b, acties }) {
         {b.fase === 'eind' ? (
           <Zeker className="r-hoofd" vraag="Ja, wis alle punten" onZeker={acties.opnieuw}>Opnieuw beginnen</Zeker>
         ) : (
-          <button type="button" className="r-hoofd" disabled={wacht} onClick={b.fase === 'orde' && !b.orde.klaar ? acties.ordeGeef : acties.verder}>{volgendeNaam(b)}</button>
+          <button type="button" className="r-hoofd" disabled={b.wacht} onClick={acties.verder}>{volgendeNaam(b)}</button>
         )}
       </div>
       {(b.fase === 'open' || b.fase === 'stem') && (
@@ -680,6 +679,7 @@ function QuizTab({ b, acties, spel, links, tv, onBestand }) {
           <li>Kabel: sluit de laptop aan met HDMI. AirPlay: kies de tv bij Schermsynchronisatie in het bedieningspaneel.</li>
           <li>Kies bij Systeeminstellingen, Beeldschermen voor de tv: gebruik als uitgebreid beeldscherm. Anders ziet iedereen dit scherm.</li>
           <li>Tik in Chrome op Open de tv, sta Vensterbeheer toe en kies de tv. Tik daarna op Zet de tv op volledig scherm. In een andere browser sleep je het venster zelf naar de tv en druk je op F.</li>
+          <li>Blader met de pijltjestoetsen, net als in PowerPoint: rechts is de volgende stap, links is terug. Dat werkt op de tv en op dit scherm.</li>
           <li>Wordt dit scherm zwart als de tv volledig scherm is? Zet bij Systeeminstellingen, Bureaublad en Dock aan: Beeldschermen hebben aparte Spaces.</li>
           <li>Sluit de oplader aan. Vallen de randen weg, zet de tv dan op volledig beeld of Just Scan.</li>
         </ol>
@@ -692,7 +692,7 @@ function QuizTab({ b, acties, spel, links, tv, onBestand }) {
       <p>{b.quiz.voorbeeld ? 'Dit zijn voorbeeldvragen. Laad het bestand met de echte vragen.' : b.quiz.naam}</p>
       <div className="r-bar">
         <button type="button" onClick={() => kies.current.click()}>Laad een quizbestand</button>
-        <input ref={kies} type="file" accept=".json,.boysquiz,application/json" hidden onChange={laad} />
+        <input ref={kies} type="file" className="kies-quiz" hidden onChange={laad} />
       </div>
 
       <Bestanden quiz={b.quiz} />
@@ -794,6 +794,8 @@ export default function Regie({ b: spelBeeld, acties, spel, offline, links, onBe
   }, [fase, b.vraag?.key])
 
   const tv = useTv(links.tv, `tv-${spelId(links.tv)}`)
+  // Only left and right: up, down, space and Enter belong to this screen itself.
+  useToetsen(acties, { verder: ['ArrowRight', 'PageDown'], terug: ['ArrowLeft', 'PageUp'], aan: !terug })
   const Lijf = LIJF[tab]
   const extra = (
     <>
