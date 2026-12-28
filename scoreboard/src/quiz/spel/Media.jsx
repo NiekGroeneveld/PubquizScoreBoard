@@ -1,9 +1,10 @@
 // The video or photo of a question on the TV, and choosing the files.
 import { useEffect, useRef, useState } from 'react'
-import { letter } from './loop'
+import { alleVragen, letter, youtubeId } from './loop'
 import { Kop, Naam } from './Beeld'
 import { kerstdeun, magGeluid } from './geluid'
 import { geefDeun, geefSpoor } from './spoor'
+import YouTube, { useYouTube } from './YouTube'
 import { bestandenVan, bewaarBestanden, isKlank, luister, mediaVan, muziekVan, pasAan, roep, useBestand, useStatus } from './media'
 
 export const plekBal = (vraag, bestand) => (vraag.bal ? (bestand?.bal ?? (vraag.bal === true ? null : vraag.bal)) : null)
@@ -203,7 +204,7 @@ function Media({ b, stil, rust }) {
   const namen = b.fase === 'goed' && antwoordfoto ? [antwoordfoto] : media
   return (
     <div className={`t-media ${media.length > 1 ? 'veel' : ''}`}>
-      {namen.map((naam, i) => (
+      {namen.map((naam, i) => youtubeId(naam) ? <YouTube key={naam} b={b} id={youtubeId(naam)} stil={stil || Boolean(rust)} /> : (
         <Stuk key={`${naam}-${i}`} b={b} naam={naam} i={i} stil={stil} rust={rust} />
       ))}
     </div>
@@ -312,7 +313,7 @@ export function Bestanden({ quiz }) {
   const [los, setLos] = useState([])
   const [open, setOpen] = useState(null)
   if (!namen.length) return null
-  const vragen = quiz.rondes.flatMap((r) => r.vragen)
+  const vragen = alleVragen(quiz)
   const vraagVan = (naam) => vragen.find((v) => bestandenVan(v).includes(naam))
   const laad = async (e) => {
     const lijst = [...e.target.files]
@@ -381,8 +382,10 @@ export function MediaMelding({ b }) {
     }
   }), [])
   const mis = namen.filter((n) => stand[n] && stand[n] !== 'ja')
+  const youtube = useYouTube(b.vraag?.media?.map(youtubeId).find(Boolean))
   return (
     <>
+      {youtube}
       {mis.length > 0 && <div className="r-meld"><b>Kan niet op tv:</b> {mis.join(', ')}. Kies de bestanden bij Quiz.</div>}
       {plek && <div className="r-meld"><b>Dit staat nog niet op tv.</b> Wijs eerst {plek} aan, bij Quiz.</div>}
       {(stil || blok) && <div className="r-meld"><b>De tv mag nog geen geluid maken.</b> {hier ? 'Het geluid van filmpjes komt daarom uit dit venster. Liever uit de tv? Klik één keer op het venster van de tv.' : 'Klik één keer op dit scherm, of op het venster van de tv.'}</div>}

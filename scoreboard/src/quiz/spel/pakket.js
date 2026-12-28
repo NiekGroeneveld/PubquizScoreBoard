@@ -8,7 +8,7 @@
 // The maker (bouw/) and scripts/maak-pakket.mjs make one.
 import { bewaarLokaal, leesLokaal } from '../opslag'
 import { leesBestand } from './inhoud'
-import { maakQuiz } from './loop'
+import { alleVragen, maakQuiz } from './loop'
 import { bewaarBestanden, haal, haalHoezen, mediaVan } from './media'
 
 const MERK = 'BOYSQUIZ1\n'
@@ -18,7 +18,7 @@ const PLEK = 'boysquiz:sjablonen'
 export const sjablonen = () => leesLokaal(PLEK) || []
 export const bewaarSjabloon = (inhoud) => bewaarLokaal(PLEK, [inhoud, ...sjablonen().filter((s) => s.naam !== inhoud.naam)])
 
-const hoezenVan = (inhoud) => maakQuiz(inhoud).rondes.flatMap((r) => r.vragen.map((v) => v.hoes)).filter(Boolean)
+const hoezenVan = (inhoud) => alleVragen(maakQuiz(inhoud)).map((v) => v.hoes).filter(Boolean)
 
 // Reads a package, or a file with only questions. Gives the questions.
 export async function openPakket(bestand, onStap = () => {}) {

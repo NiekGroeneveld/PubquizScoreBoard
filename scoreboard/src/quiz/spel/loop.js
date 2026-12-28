@@ -22,7 +22,9 @@ export const PAPIER = [
 ]
 // Videos and photos stay on the director's computer; a quiz has only names.
 export const FILM = /\.(mov|mp4|m4v|webm)$/i
-export const heeftFilm = (vraag) => Boolean(vraag?.media?.some((naam) => FILM.test(naam)))
+// A video can also be a link to YouTube. Then it needs the internet.
+export const youtubeId = (naam) => /^https:\/\/(?:www\.youtube\.com\/watch\?(?:.*&)?v=|youtu\.be\/)([\w-]{11})(?![\w-])/.exec(naam || '')?.[1] || null
+export const heeftFilm = (vraag) => Boolean(vraag?.media?.some((naam) => FILM.test(naam) || youtubeId(naam)))
 
 // Extra points for an exercise that nobody guessed. With everyone there, less
 // the director and the player, that makes 10.
@@ -317,7 +319,7 @@ export const invoerKey = (st, vraag) =>
   !vraag ? null : st.s === 'inzet' ? `${vraag.key}-inzet` : st.f === 'stem' ? `${vraag.key}-stem` : st.f === 'lees' && vraag.opdracht ? `${vraag.key}-bet` : vraag.key
 
 // A ranking can leave people out.
-export const kandidaten = (vraag) => (vraag.woorden ? vraag.woorden.map((_, i) => letter(i)) : SPELERS.map((s) => s.id).filter((id) => vraag.goed.includes(id)))
+export const kandidaten = (vraag) => (vraag.woorden ? vraag.woorden.map((_, i) => letter(i)) : vraag.namen || SPELERS.map((s) => s.id).filter((id) => vraag.goed.includes(id)))
 
 // How many times "next" it takes to show the whole right answer.
 export const stappen = (vraag) => (vraag.soort === 'wie' || vraag.soort === 'rang' ? vraag.goed.length : 1)
@@ -350,6 +352,7 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
   const vb = st.x != null
   let basis = vraagVan(quiz, st)
   // An example names nobody: everyone is right, or whoever most people chose.
+  if (basis?.namen) basis = { ...basis, gasten: (quiz.gasten || []).filter((g) => basis.namen.includes(g.id)) }
   if (basis?.iedereen) basis = { ...basis, goed: spelers }
   if (basis?.meeste) basis = metMeeste(basis, spelers, q.gesloten?.[basis.key] ? q.vast?.[basis.key] : null)
   // What the director set for tonight, and what that means for this question.

@@ -194,7 +194,7 @@
 .t-main.v-media{z-index:8}
 [data-f=lees] .t-media:has(.staand){left:0;right:auto;width:1250px;justify-content:flex-end}[data-f=lees] .t-media:has(.staand):has(~.t-mopties){width:1250px}
 /* Pictures in a chat. */
-.t-chat .bel img{display:block;height:118px;max-width:560px;border-radius:16px;margin:.1em 0 .25em}[data-f=lees] .t-chat:has(img){top:0;height:880px}[data-f=lees] .t-chat .bel img{height:230px}.t-chat .bel img.weg{display:none}
+.t-chat .bel img{object-fit:contain;object-position:0 50%;display:block;height:118px;max-width:560px;border-radius:16px;margin:.1em 0 .25em}[data-f=lees] .t-chat:has(img){top:0;height:880px}[data-f=lees] .t-chat .bel img{height:230px}.t-chat .bel img.weg{display:none}
 .t-kort{align-items:center}.t-bel img{height:1.5em;vertical-align:middle;margin-right:.5em;border-radius:.2em}.t-bel img.weg{visibility:hidden}[data-f=goed] .t-chat .bel img{display:inline-block;height:84px;vertical-align:middle;margin:0 .5em 0 0}[data-f=goed] .t-chat .bel:has(img){padding-block:.25em}
 .t-chatfoto{position:absolute;right:46px;top:-110px;height:980px;max-width:700px;object-fit:contain;border-radius:30px;box-shadow:0 0 0 10px var(--rand),0 0 0 15px var(--goud),0 26px 60px rgba(0,0,0,.6);z-index:6;animation:bel .7s cubic-bezier(.2,1.5,.4,1) both;animation-delay:calc(.5s + var(--i)*650ms)}.t-chatfoto.weg{display:none}.rand-rood{--rand:var(--lintrood)}.rand-groen{--rand:var(--dennengroen)}.rand-ivoor{--rand:var(--sneeuw)}.rand-blauw{--rand:#234c9a}
 .t-main:has(.t-chatfoto:not(.weg)) .ver{display:none}.t-main:has(.t-chatfoto){z-index:8}
@@ -203,7 +203,7 @@
 .wazig{filter:blur(.28em);margin:0 .1em}.helder .wazig{filter:none;margin:0;transition:filter .5s 1.8s}
 [data-f=lees] .t-chat.lang{top:10px;width:1752px;height:860px;display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--rijen),auto);grid-auto-columns:1fr;column-gap:90px;align-content:center;justify-items:start}[data-f=lees] .t-chat.lang .b{justify-self:end}
 [data-f=goed] .t-chat.lang{gap:.42em}[data-f=goed] .t-chat.lang .bel{padding:.28em .8em;box-shadow:inset 0 0 0 4px var(--goud)}[data-f=goed] .t-chat.lang .bel::after{display:none}
-.t-noot.bij-lied{top:470px;right:400px;animation-delay:2.6s}.t-noot{position:absolute;right:90px;top:40px;padding:8px 26px 10px;border-radius:20px;background:rgb(var(--diep7,8 2 8)/.72);font-size:40px;font-weight:700;animation:opk .6s 1.8s both}
+.t-noot{position:absolute;right:90px;top:40px;padding:8px 26px 10px;border-radius:20px;background:rgb(var(--diep7,8 2 8)/.72);font-size:40px;font-weight:700;animation:opk .6s 1.8s both}
 .t-inh:has(.mini:nth-child(4):last-child) .mini{width:90px;height:90px;border-width:7px}
 .t-main.v-wie{z-index:8}[data-f=lees] .t-chat.lang .bel{max-width:810px;animation-delay:calc(.5s + var(--i)*400ms)}
 .t-chat .bel img.strook{display:block;width:690px;max-width:100%;height:auto;margin:.2em 0}[data-f=goed] .t-chat .bel img.strook{width:440px}
@@ -270,3 +270,7 @@
 .t-prent::after{content:'';position:absolute;left:50%;top:40px;width:38px;height:22px;margin-left:-19px;border-radius:6px 6px 2px 2px;background:linear-gradient(90deg,#9b6f1d,#ffe39a 45%,#b98324)}
 .t-prent img{position:relative;display:block;width:204px;height:204px;padding:34px;border-radius:50%;background:radial-gradient(circle at 34% 26%,#fff,transparent 34%),radial-gradient(circle at 45% 38%,#fff6e0,#e9cf9b 70%,#b98d45);box-shadow:inset 0 0 0 5px var(--goud),0 14px 28px rgba(0,0,0,.5)}
 @keyframes t-prent{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg)}}.rustig .t-prent,.stilstaand .t-prent{animation:none}@media (prefers-reduced-motion:reduce){.t-prent{animation:none}}
+.m-ytvak{position:absolute;inset:0;pointer-events:none}.m-ytvak iframe{width:100%;height:100%;border:0}.m-ytdoek{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(circle,rgb(var(--diep4,40 10 20)),#000)}.m-ytdoek i{width:0;height:0;margin-left:24px;border:70px solid transparent;border-left:110px solid var(--goud);border-right:0;opacity:.85}
+/* Several pictures in one chat shrink along with the text, so it all fits. */
+[data-f=lees] .t-chat.fotos:has(img){top:12px;height:850px;justify-content:flex-start}[data-f=lees] .t-chat.fotos .bel:first-child{margin-top:auto}[data-f=lees] .t-chat.fotos .bel:last-child{margin-bottom:auto}[data-f=lees] .t-chat.fotos .bel img{height:4em}
+.t-lvraag+.t-noot{font-size:28px;padding:4px 18px 6px}

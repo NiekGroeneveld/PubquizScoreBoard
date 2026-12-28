@@ -1,5 +1,6 @@
 // The phone of a player.
 import { Laden } from '../Maker'
+import { metGasten } from '../stijlen'
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { bewaarLokaal, leesLokaal } from '../opslag'
 import { useWakker } from '../podium'
@@ -229,6 +230,7 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
   const [toast, setToast] = useState('')
   const q = data.quiz
   const nu = q.nu
+  useMemo(() => nu?.gasten && metGasten(stijl, nu.gasten), [nu?.gasten, stijl])
   const eigenaar = ik && q.wie?.[ik]
   const elders = Boolean(eigenaar) && eigenaar !== toestel
   const geheim = useGeheim({ gameId, q, spel, ik, meedoen: eigenaar === toestel })

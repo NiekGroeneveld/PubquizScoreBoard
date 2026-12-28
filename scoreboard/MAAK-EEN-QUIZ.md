@@ -117,7 +117,7 @@ Zeg wat de spelleider nog doet:
 - Mag erbij: `punten` (gewoon 2), `alles` (extra als iemand alles goed heeft, bij `wie`, `meer` en `rang`), `naast` (bij `rang`, voor één plek ernaast), `beurt` (bij `lijst`, per goed antwoord als je om de beurt speelt) en `kleur`, een eigen kleur voor de ronde: `{ "accent": "#4FA8FF", "op": "#04162B", "titel": "#D5EAFF" }`. `op` is de tekst op het accent, `titel` is licht.
 
 - Mag op elke vraag: `plaatje`, een klein plaatje in een kerstbal bij de vraag, als `data:image/...`.
-- Mag erbij: `voorbeeld`, een lijst met een of meer oefenvragen aan het begin van de ronde. Ze geven geen punten en de spelleider kan ze overslaan. Een voorbeeld ziet eruit als een gewone vraag en mag een eigen `soort` hebben (`wie`, `meer`, `keuze`, `wijs`, `tekst`, `rang` of `lijst`). Zonder namen kan ook: `"iedereen": true` bij `meer` (iedereen is goed) en `"meeste": true` bij `wie`, met `"1"` en `"2"` als afzenders (goed is wie de meesten kiezen). Bij `lijst` zegt `"vorm"` hoe je het voorbeeld speelt: `"beurt"` of `"typ"`. Staan ze er allebei in, dan stemmen de spelers daarna hoe ze de ronde spelen.
+- Mag erbij: `voorbeeld`, een lijst met een of meer oefenvragen aan het begin van de ronde. Ze geven geen punten en de spelleider kan ze overslaan. Een voorbeeld ziet eruit als een gewone vraag en mag een eigen `soort` hebben (`wie`, `meer`, `keuze`, `wijs`, `tekst`, `rang` of `lijst`). Zonder namen kan ook: `"iedereen": true` bij `meer` (iedereen is goed) en `"meeste": true` bij `wie`, met `"1"` en `"2"` als afzenders (goed is wie de meesten kiezen). Bij `wie` kan `"namen": ["niek", "piet"]` bepalen uit wie je kiest. Iemand die niet meespeelt, zet je dan bovenaan in het bestand: `"gasten": [{ "id": "piet", "naam": "Piet" }]`. Bij `lijst` zegt `"vorm"` hoe je het voorbeeld speelt: `"beurt"` of `"typ"`. Staan ze er allebei in, dan stemmen de spelers daarna hoe ze de ronde spelen.
 
 ### De soorten rondes
 
@@ -194,6 +194,8 @@ Met `"inzet": true` op de ronde zet iedereen eerst punten in, en ziet daarna pas
 ```json
 { "speler": "kim", "opdrachten": ["Begin drie keer over het weer", "Proost twee keer met iedereen", "Zeg niet één keer ja"] }
 ```
+
+Een `bestand` mag ook een link van YouTube zijn: `https://www.youtube.com/watch?v=...`. Dat werkt alleen met internet, en niet bij elk filmpje. Met `begin` en `stop` kies je het stuk bij de vraag, met `antwoordbegin` en `antwoordstop` het stuk bij het antwoord, in seconden.
 
 **`foto`: een vraag bij een foto.** `bestand` is de naam van een eigen foto of een plaatje van het programma. Met `zoom` zie je eerst een klein stukje (`x` en `y` van 0 tot 1, `maal` is hoe dichtbij). Antwoord met `goed` en `ook`, of met `opties`.
 

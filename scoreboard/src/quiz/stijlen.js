@@ -1,6 +1,6 @@
 import { figuurVan } from './figuren'
 import { op } from './plaatjes'
-import { eigenLijst, SPELERS } from './spelers'
+import { eigenLijst, SPELERS, zetGasten } from './spelers'
 import { maakStijl } from './stijl'
 
 const kerst = op(import.meta.glob('./beeld/kerst/*.webp', { eager: true, import: 'default' }))
@@ -40,6 +40,11 @@ export const STIJLEN = {
     // It never snows here.
     sneeuw: vuurwerk.goud,
   },
+}
+
+// Gives people who do not play a face as well.
+export function metGasten(stijl, lijst) {
+  for (const s of zetGasten(lijst)) stijl.beeld[s.id] ??= figuurVan(s)
 }
 
 // The style with the players of the game that is open.

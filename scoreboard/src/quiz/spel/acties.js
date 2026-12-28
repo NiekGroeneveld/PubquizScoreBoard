@@ -52,7 +52,8 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
         balken: vraag.balken || null,
         slots: vraag.slots ? vraag.slots.map((s) => s[0]) : null,
         // Who can be tapped in a ranking, in the fixed order.
-        kandidaten: vraag.soort === 'rang' ? kandidaten(vraag) : null,
+        gasten: vraag.gasten?.length ? vraag.gasten : null,
+        kandidaten: vraag.soort === 'rang' || vraag.namen ? kandidaten(vraag) : null,
         aantal: Array.isArray(vraag.goed) ? vraag.goed.length : null,
         inzet: Boolean(ronde.inzet),
         van: vraag.van || null,

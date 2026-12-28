@@ -75,4 +75,12 @@ export let SPELERS = VRIENDEN
 export function zetSpelers(lijst) {
   SPELERS = lijst?.length ? vulAan(lijst) : VRIENDEN
 }
+// People who do not play, but can be the answer (`gasten` in the quiz file).
+let GASTEN = []
+export function zetGasten(lijst) {
+  GASTEN = lijst?.length ? vulAan(lijst) : []
+  return GASTEN
+}
+export const wieIs = (id) => SPELERS.find((s) => s.id === id) || GASTEN.find((s) => s.id === id)
+
 export const eigenLijst = () => SPELERS !== VRIENDEN

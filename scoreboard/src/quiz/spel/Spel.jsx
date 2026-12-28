@@ -1,6 +1,7 @@
 // A quiz evening: connects the stored game to the director, TV or phone.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { SPELERS, zetSpelers } from '../spelers'
+import { metGasten } from '../stijlen'
 import { useWakker } from '../podium'
 import { QUIZZEN } from '../quizzen'
 import { maakActies } from './acties'
@@ -125,7 +126,11 @@ function TvVenster({ b, acties, joinUrl, stijl }) {
 
 function Leiding({ gameId, data, stijl, spel, offline, mode }) {
   const { inhoud, setInhoud, geheim, setGeheim, fout } = useInhoud(gameId, data)
-  const quiz = useMemo(() => inhoud && maakQuiz(inhoud, naamVan), [inhoud])
+  const quiz = useMemo(() => {
+    if (!inhoud) return inhoud
+    metGasten(stijl, inhoud.gasten)
+    return maakQuiz(inhoud, naamVan)
+  }, [inhoud, stijl])
   const eigenaar = !data.quiz.inhoud || geheim
 
   // Puts new questions in this game, readable only with the director's link.
