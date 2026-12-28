@@ -32,21 +32,24 @@ export const isDubbel = (vraag, id) => vraag.plek?.[id] <= DUBBEL
 
 const METBEELD = ['meer', 'keuze', 'wijs', 'tekst', 'rang', 'lijst']
 
-export const half = (n) => Math.round(n / 2)
+// Almost right.
+export const half = (n) => (n > 1 ? Math.floor(n / 2) : n)
+const pt = (p) => `${p} ${p === 1 ? 'punt' : 'punten'}`
+const alles = (n) => (n ? `. Alles goed: ${n} extra` : '')
 
 const regels = {
-  wie: (p) => `${p} punten per goede persoon`,
-  meer: (p, { kaal }) => `${p} punten per ${kaal ? 'goede naam' : 'goed icoon'}. In iemands top ${DUBBEL}? Dan ${2 * p}`,
-  keuze: (p) => `${p} punten voor het goede antwoord`,
-  wijs: (p) => `${p} punten als je met de meesten meestemt`,
-  tekst: (p) => `${p} punten voor het goede antwoord`,
-  hints: (p) => `${p} punten als je weet waar de drie plaatjes naartoe wijzen`,
+  wie: (p, o) => `${pt(p)} per goede persoon${alles(o.alles)}`,
+  meer: (p, o) => `${pt(p)} per ${o.kaal ? 'goede naam' : 'goed icoon'}. In iemands top ${DUBBEL}? Dan ${2 * p}${alles(o.alles)}`,
+  keuze: (p) => `${pt(p)} voor het goede antwoord`,
+  wijs: (p) => `${pt(p)} als je met de meesten meestemt`,
+  tekst: (p) => `${pt(p)} voor het goede antwoord`,
+  hints: (p) => `${pt(p)} als je weet waar de drie plaatjes naartoe wijzen`,
   teken: (p) => `${p} ${p === 1 ? 'punt' : 'punten'} per stem op jouw tekening`,
-  rang: (p) => `Goede plek: ${p} punten. Eén plek ernaast: ${half(p)}`,
-  opdracht: (p, { raders }) => `Goed geraden: ${p} punten. Raadt niemand jou: ${raders + ONGERADEN}`,
+  rang: (p, o) => `Goede plek: ${pt(p)}${o.naast ? `. Eén plek ernaast: ${o.naast}` : ''}${alles(o.alles)}`,
+  opdracht: (p, { raders }) => `Goed geraden: ${pt(p)}. Raadt niemand jou: ${raders + ONGERADEN}`,
   schets: (p) => `${p} punten als je het raadt. Je tekening zelf: ${p}, ${half(p)} of 0`,
-  video: (p) => `${p} punten voor het goede antwoord`,
-  foto: (p) => `${p} punten voor het goede antwoord`,
+  video: (p) => `${pt(p)} voor het goede antwoord`,
+  foto: (p) => `${pt(p)} voor het goede antwoord`,
   lijst: (p, { bonus }) => `Noem er één. Goed: ${p} ${p === 1 ? 'punt' : 'punten'} en je blijft. Fout: je ligt eruit. Laatste over: ${bonus} extra`,
   orde: () => 'De beste krijgt de meeste punten, elke plek lager 2 minder',
 }
@@ -121,13 +124,18 @@ export function maakQuiz(inhoud, naam = (id) => id) {
   const rondes = inhoud.rondes.filter((ronde) => ronde.soort !== 'missies').map((ronde, r) => {
     const punten = ronde.punten ?? STANDAARD[ronde.soort] ?? PUNTEN
     const bonus = ronde.bonus ?? LAATSTE
+    const naast = ronde.naast ?? (ronde.soort === 'rang' ? half(punten) : 0)
+    const beurt = ronde.beurt ?? punten
     const vragen = ronde.soort === 'schets' ? schetsVragen(ronde) : ronde.vragen || []
     return {
       ...ronde,
       punten,
       bonus,
+      naast,
+      beurt,
+      alles: ronde.alles ?? 0,
       nummer: ++nummer,
-      regel: ronde.inzet ? 'Goed: je inzet erbij. Fout: je inzet eraf' : regels[ronde.soort](punten, { bonus, raders, kaal: inhoud.iconen === false }),
+      regelMet: (w) => (ronde.inzet ? 'Goed: je inzet erbij. Fout: je inzet eraf' : regels[ronde.soort](ronde.soort === 'lijst' ? w.beurt : w.punten, { ...w, raders, kaal: inhoud.iconen === false })),
       vragen: vragen.map((v, i) => maakVraag(ronde, v, r, i, naam, isSpeler)),
     }
   })
@@ -316,10 +324,16 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
   const basis = st.q == null ? null : ruweRonde.vragen[st.q]
   // What the director set for tonight, and what that means for this question.
   const inst = { ...INST, ...regie.inst }
-  const telt = teltVan(q, inst, st, basis)
-  let ronde = ruweRonde && telt.maal > 1 ? { ...ruweRonde, punten: ruweRonde.punten * telt.maal, bonus: ruweRonde.bonus * telt.maal } : ruweRonde
-  const typt = ronde?.soort === 'lijst' && lijstTypt(inst, basis?.key)
-  if (typt) ronde = { ...ronde, uitleg: 'Iedereen typt op de eigen telefoon. Zo veel als je weet!', regel: `Elk goed antwoord: ${ronde.punten} ${ronde.punten === 1 ? 'punt' : 'punten'}` }
+  const telt = teltVan(q, inst, st, basis, ruweRonde)
+  const typt = ruweRonde?.soort === 'lijst' && lijstTypt(inst, basis?.key)
+  let ronde = ruweRonde
+  if (ronde) {
+    const waard = Object.fromEntries(['punten', 'alles', 'naast', 'beurt', 'bonus'].map((k) => [k, telt[k] * telt.maal]))
+    // A double round says so by itself: the rule on the slide keeps the single amounts.
+    ronde = { ...ronde, ...waard, regel: ronde.regelMet(telt) }
+    if (ronde.soort === 'lijst' && !typt) ronde.punten = waard.beurt
+  }
+  if (typt) ronde = { ...ronde, uitleg: 'Iedereen typt op de eigen telefoon. Zo veel als je weet!', regel: `Elk goed antwoord: ${pt(telt.punten)}` }
   const ruweBet = betVan(basis)
   const zelf = isBrief(ruweBet) ? leesBrief(ruweBet) : ''
   // "typt": their own one is chosen, but there is no text yet.
@@ -363,25 +377,60 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
   const perIcoon = (x) => (vraag.goed.includes(x) ? ronde.punten * (isDubbel(vraag, x) ? 2 : 1) : 0)
   const samen = (rij) => rij.reduce((som, x) => som + perIcoon(x), 0)
   const maxPunten = (id) =>
-    vraag.soort === 'meer' ? samen(vraag.goed) : vraag.soort === 'wie' || vraag.soort === 'rang' ? vraag.goed.length * ronde.punten : ronde.inzet ? inzetVan(id) : ronde.punten
+    vraag.soort === 'meer' ? samen(vraag.goed) + ronde.alles : vraag.soort === 'wie' || vraag.soort === 'rang' ? vraag.goed.length * ronde.punten + ronde.alles : ronde.inzet ? inzetVan(id) : ronde.punten
   // What the rules would give. It only counts once the director gives it.
   const voorstel = (id) => {
     const n = volgensRegels(id)
     return n === 0 && !ronde.inzet && lees(vraag.soort, antwoord(id)) ? fout(id) : n
+  }
+  // Several parts, and every one of them right.
+  const foutloos = (a) => a.length === vraag.goed.length && (vraag.soort === 'meer' ? vraag.goed.every((x) => a.includes(x)) : vraag.goed.every((x, n) => a[n] === x))
+  // Where the points come from, in words: [[3, '3 goed'], [2, 'alles goed']].
+  const opbouw = (id) => {
+    if (!vraag || st.s !== 'vraag') return []
+    const rij = []
+    const deel = (n, tekst) => n && rij.push([n, tekst])
+    if (lijst) {
+      if (!lijst.typ || lijst.klaar || lijst.toon) deel(lijst.goed(id) * ronde.punten, `${lijst.goed(id)} goed`)
+      if (lijst.klaar && !lijst.typ && lijst.nog.includes(id)) deel(ronde.bonus, 'laatste over')
+      return rij
+    }
+    const o = ruw(id) ?? (st.f === 'goed' && regie.onth >= stappen(vraag) ? voorstel(id) : null)
+    const n = o === 'A' ? eigenPunten(true) : o
+    if (n == null) return rij
+    const a = lees(vraag.soort, antwoord(id))
+    if (o === 'A') deel(n, n > raders.length * telt.maal ? 'niemand raadde de missie' : 'missie gelukt')
+    else if (n !== voorstel(id)) deel(n, 'door jou gegeven')
+    else if (['wie', 'meer', 'rang'].includes(vraag.soort) && a && n > 0) {
+      const extra = foutloos(a) ? ronde.alles : 0
+      if (vraag.soort === 'meer') {
+        const top = a.filter((x) => vraag.goed.includes(x) && isDubbel(vraag, x)).length
+        const gewoon = a.filter((x) => vraag.goed.includes(x)).length - top
+        deel(gewoon * ronde.punten, `${gewoon} goed`)
+        deel(top * 2 * ronde.punten, `${top} in de top ${DUBBEL}`)
+      } else {
+        const raak = a.filter((x, k) => x === vraag.goed[k]).length
+        deel(raak * ronde.punten, `${raak} goed`)
+        deel(n - extra - raak * ronde.punten, 'één plek ernaast')
+      }
+      deel(extra, 'alles goed')
+    } else deel(n, n < 0 ? 'fout' : n >= maxPunten(id) ? 'goed' : 'bijna goed')
+    deel(q.punten?.[`s_${vraag.key}_${id}`]?.punten, 'snelste')
+    return rij
   }
   function volgensRegels(id) {
     if (vraag.soort === 'teken') return stemmen(id) * ronde.punten + (winnaar === id ? WINNAAR * telt.maal : 0)
     if (id === vraag.van) return vraag.opdracht ? 'A' : ronde.punten
     const a = lees(vraag.soort, antwoord(id))
     if (!a) return ronde.inzet ? -inzetVan(id) : 0
-    if (vraag.soort === 'wie') return a.filter((x, n) => x === vraag.goed[n]).length * ronde.punten
-    if (vraag.soort === 'meer') return samen(a)
+    if (vraag.soort === 'wie') return a.filter((x, n) => x === vraag.goed[n]).length * ronde.punten + (foutloos(a) ? ronde.alles : 0)
+    if (vraag.soort === 'meer') return samen(a) + (foutloos(a) ? ronde.alles : 0)
     if (vraag.soort === 'rang') {
       return a.reduce((som, x, n) => {
         if (!x) return som
         const naast = Math.abs(n - vraag.goed.indexOf(x))
-        return som + (naast > 1 ? 0 : naast ? half(ronde.punten) : ronde.punten)
-      }, 0)
+        return som + (naast > 1 ? 0 : naast ? ronde.naast : ronde.punten)
+      }, foutloos(a) ? ronde.alles : 0)
     }
     if (vraag.soort === 'keuze') {
       const goed = goedeLetters(vraag)
@@ -431,9 +480,9 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
   const lijst = st.f !== 'lijst' ? null
     : typt ? typStand(vraag, ronde, spelers, q.lijst?.[vraag.key], (id) => record(vraag.key, id), Boolean(q.gesloten?.[vraag.key]), inst.lijstClaim)
     : lijstStand(vraag, ronde, spelers, q.lijst?.[vraag.key])
-  // Whether the TV tells who gave an answer. What people typed stays between
+  // Whether the TV tells who gave an answer. While people type it stays between
   // them and the director.
-  if (lijst) lijst.toonWie = inst.lijstWie ?? !typt
+  if (lijst) lijst.toonWie = inst.lijstWie ?? (!typt || lijst.toon)
   const orde = q.orde?.[st.r] || {}
   // The next step has to wait: for a turn, a bet or the order of the players.
   const wacht = Boolean(lijst?.beurt)
@@ -455,7 +504,7 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
     wacht,
     ronde, vraag, spelers, tv, winnaar,
     fase: st.f || st.s,
-    antwoord, inzet, stem, stemmen, oordeel, eigenPunten, heeft, meeste, maxPunten, voorstel, fout, snelste,
+    antwoord, inzet, stem, stemmen, oordeel, eigenPunten, heeft, meeste, maxPunten, voorstel, fout, snelste, opbouw,
     inst, rekent: telt, regels: regelsVan({ ronde, inst, telt, st, vraag }),
     bonus: (id) => (vraag && q.punten?.[`s_${vraag.key}_${id}`]?.punten) || 0,
     nagekeken: spelers.length > 0 && spelers.every((id) => oordeel(id) != null),
@@ -474,6 +523,21 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
 
 // The right answer is there, but not everyone has their points.
 export const moetPunten = (b) => b.inst.poort && b.fase === 'goed' && b.onthuld && !b.nagekeken
+
+// What the director judges, and nobody has a point or is about to get one: the
+// quiz stays here until the director says that nobody was right.
+export const niemandPunten = (b) =>
+  b.inst.poort && b.fase === 'goed' && b.onthuld && !b.kanNakijken && !b.data.quiz.niemand?.[b.vraag.key] &&
+  !b.spelers.some((id) => {
+    const n = b.oordeel(id) ?? b.voorstel(id)
+    return (n === 'A' ? b.eigenPunten(true) : n) > 0
+  })
+
+// How long the slide takes to show the whole right answer, in milliseconds. The
+// points come after that, so nobody knows it before the slide does.
+export const SPANNING = (vraag) => ({ keuze: 2700, meer: 900 + 900 * (vraag.goed?.length || 0), wie: 1800, rang: 1000, wijs: 1300, lijst: 1800 }[vraag.soort] || 1000)
+// Can the points come by themselves, without the director?
+export const vanzelf = (b) => b.inst.geven === 'vanzelf' && Boolean(b.vraag) && (b.lijst ? b.lijst.toon && !b.lijst.klaar : b.onthuld && !b.nagekeken && b.kanNakijken && b.vraag.soort !== 'teken')
 
 export const zoveelStemmen = (n) => (n === 1 ? '1 stem' : `${n} stemmen`)
 

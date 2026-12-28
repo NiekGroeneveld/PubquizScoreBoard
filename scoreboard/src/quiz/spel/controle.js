@@ -62,7 +62,8 @@ export function controleer(inhoud, { platen = [], figuren = [] } = {}) {
     eis(ronde.punten == null || Number.isFinite(ronde.punten), waar, 'punten is geen getal')
     eis(ronde.beeld == null || isTekst(ronde.beeld), waar, 'beeld is geen bestandsnaam')
     eis(ronde.kleur == null || ['accent', 'op', 'titel'].every((k) => /^#[0-9a-f]{6}$/i.test(ronde.kleur[k])), waar, 'geef bij kleur accent, op en titel als #rrggbb')
-    eis(ronde.bonus == null || Number.isFinite(ronde.bonus), waar, 'bonus is geen getal')
+    for (const v of ronde.vragen || []) eis(v?.maal == null || (Number.isInteger(v.maal) && v.maal > 0), waar, 'maal is geen heel getal')
+    for (const k of ['bonus', 'alles', 'naast', 'beurt']) eis(ronde[k] == null || Number.isFinite(ronde[k]), waar, `${k} is geen getal`)
     eis(!ronde.inzet || ronde.soort === 'tekst' || ronde.soort === 'keuze', waar, 'inzetten kan alleen bij typen en meerkeuze')
     if (ronde.soort === 'orde') return
     if (ronde.soort === 'schets') {

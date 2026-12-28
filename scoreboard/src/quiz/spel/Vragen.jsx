@@ -1,5 +1,6 @@
 // All questions that are loaded, with their answers. From here the director
 // goes to any of them, skips one, or looks back at one that was played.
+import { puntenVan } from './afspraken'
 import { useState } from 'react'
 import { naamVan } from './Beeld'
 import { bestandenVan } from './media'
@@ -50,7 +51,7 @@ export default function Vragen({ b, acties, onKijk, onHeen }) {
             </summary>
             <ul className="r-ga">
               <li className="kop">
-                <span className="v-tekst">{ronde.regel}</span>
+                <span className="v-tekst">{ronde.regelMet(puntenVan(b.inst, ronde, r))}</span>
                 <button type="button" className="heen" onClick={() => naar((st) => st.s === 'ronde' && st.r === r)}>Begin {ronde.naam}</button>
               </li>
               {rij.map((v) => {

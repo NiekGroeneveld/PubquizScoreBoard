@@ -2,14 +2,16 @@
 // to the slide and the big buttons, so the quiz can go on while you change
 // something. Every choice holds at once.
 import { useContext, useEffect, useRef } from 'react'
-import { isRondeDubbel, regelsVan } from './afspraken'
+import { isRondeDubbel, puntenVan, puntVelden, regelsVan } from './afspraken'
 import { Thema } from './Beeld'
 
 // What is on now, in a few words for the button that opens this page.
 export function samenvatting(b) {
   const { inst } = b
+  const per = Object.values(inst.per || {}).filter(Boolean).length
   const n = Object.values(inst.dubbel || {}).filter(Boolean).length
   return [
+    per && 'punten per ronde aangepast',
     n && (n === 1 ? '1 ronde dubbel' : `${n} rondes dubbel`),
     inst.snel && `snelste +${inst.snel}`,
     inst.min && `fout −${inst.min}`,
@@ -19,6 +21,7 @@ export function samenvatting(b) {
     inst.vast && 'antwoord definitief',
     inst.standDicht && 'stand geheim',
     inst.lijst === 'typ' && (inst.lijstClaim ? 'lijst typen en claimen' : 'lijst typen'),
+    inst.geven === 'zelf' && 'punten geef je zelf',
     !inst.poort && 'doorgaan zonder punten mag',
   ].filter(Boolean).join(', ')
 }
@@ -65,9 +68,34 @@ export default function Instellingen({ b, acties, geluid, onKlaar }) {
       </p>
       <p className="i-uit">Alles geldt meteen, ook midden in een ronde. Punten die je al gaf, veranderen niet.{vast ? ' De punten van deze vraag zijn al gegeven, dus nieuwe puntenregels gelden vanaf de volgende.' : ''}</p>
 
-      <h3>Punten</h3>
+      <h3>Punten per ronde</h3>
       <div className="i-vak">
-        <Aan titel="Eerst punten geven, dan door" uitleg="Volgende geeft eerst iedereen de voorgestelde punten. Iedereen ziet ze even en de quiz gaat vanzelf verder." v={inst.poort} zet={zet('poort')} />
+        {b.quiz.rondes.map((ronde, r) => {
+          const waard = puntenVan(inst, ronde, r)
+          return (
+            <div className="i-ronde" key={r} aria-current={b.st.r === r ? 'step' : undefined}>
+              <p>
+                <b>{ronde.nummer}. {ronde.naam}</b>
+                {b.st.r === r && <small>nu bezig</small>}
+                {inst.per?.[`r${r}`] && <button type="button" onClick={() => acties.waarde(r)}>Zoals het was</button>}
+              </p>
+              {ronde.inzet ? <span>Iedereen zet zelf punten in.</span> : puntVelden(ronde).map(([k, tekst]) => (
+                <div key={k} role="group" aria-label={`${ronde.naam}, ${tekst}`}>
+                  <span>{tekst}</span>
+                  <button type="button" aria-label="Minder" disabled={waard[k] < 1} onClick={() => acties.waarde(r, k, waard[k] - 1)}>−</button>
+                  <b>{waard[k]}</b>
+                  <button type="button" aria-label="Meer" onClick={() => acties.waarde(r, k, waard[k] + 1)}>+</button>
+                </div>
+              ))}
+            </div>
+          )
+        })}
+      </div>
+
+      <h3>Punten geven</h3>
+      <div className="i-vak">
+        <Keuze titel="Punten geven" uitleg="Vanzelf kan bij meerkeuze, cadeaus, liedjes, volgordes en lijsten. Getypte antwoorden, missies en tekeningen geef jij." v={inst.geven} zet={zet('geven')} opties={[['vanzelf', 'Vanzelf bij het goede antwoord'], ['zelf', 'Ik geef ze']]} />
+        <Aan titel="Eerst punten geven, dan door" uitleg="Heeft nog niet iedereen punten? Dan geeft Volgende ze eerst. Iedereen ziet ze even en de quiz gaat vanzelf verder. Zonder punten kom je niet verder: had niemand het goed, dan zeg je dat met een aparte knop." v={inst.poort} zet={zet('poort')} />
         <Keuze titel="Bonus voor de snelste" uitleg="Voor wie als eerste het helemaal goede antwoord gaf." v={inst.snel} zet={zet('snel')} opties={[[0, 'Uit'], [1, '+1'], [2, '+2'], [3, '+3']]} />
         <Keuze titel="Minpunten" uitleg="Voor een fout antwoord. Niets invullen kost niets." v={inst.min} zet={zet('min')} opties={[[0, 'Uit'], [1, '−1'], [2, '−2']]} />
         <div className="i-keuze i-rondes" role="group" aria-label="Dubbele punten">
@@ -93,7 +121,7 @@ export default function Instellingen({ b, acties, geluid, onKlaar }) {
             <Keuze titel="Zo speel je een lijst" uitleg="Per lijst kun je bij Antwoorden iets anders kiezen, voordat die begint." v={eigen ? null : inst.lijst} zet={(v) => acties.stel({ lijst: v, lijstPer: null })} opties={[['beurt', 'Om de beurt, hardop'], ['typ', 'Iedereen typt op de telefoon']]} />
             <Keuze titel="Punten bij typen" uitleg="Bij claimen krijgt alleen wie het eerst is het punt. Het antwoord staat dan meteen op tv." v={inst.lijstClaim} zet={zet('lijstClaim')} opties={[[false, 'Elk goed antwoord telt'], [true, 'Wie eerst is, claimt']]} />
             {!inst.lijstClaim && <Keuze titel="Op tv terwijl ze typen" uitleg="Met het antwoord erbij kunnen anderen het overnemen." v={inst.lijstLive} zet={zet('lijstLive')} opties={[['vink', 'Alleen dat het geraden is'], ['naam', 'Ook het antwoord']]} />}
-            <Keuze titel="Op tv wie het goed had" uitleg="Jij ziet het altijd." v={inst.lijstWie} zet={zet('lijstWie')} opties={[[null, 'Alleen bij om de beurt'], [false, 'Nooit'], [true, 'Altijd']]} />
+            <Keuze titel="Op tv wie het goed had" uitleg="Jij ziet het altijd." v={inst.lijstWie} zet={zet('lijstWie')} opties={[[null, 'Zodra de lijst open is'], [false, 'Nooit'], [true, 'Altijd']]} />
             <Keuze titel="Tijd om te typen" uitleg="Daarna sluit de lijst vanzelf." v={inst.lijstTijd} zet={zet('lijstTijd')} opties={[[0, 'Ik sluit zelf'], [60, '1 minuut'], [90, '1,5 minuut'], [120, '2 minuten'], [180, '3 minuten']]} />
           </div>
         </>
