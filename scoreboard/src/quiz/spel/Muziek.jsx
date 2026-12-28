@@ -135,7 +135,9 @@ export function useGeluid() {
   return { keuze, zet }
 }
 
-export default function Muziek({ b, stil, geluid: { keuze, zet } }) {
+// `open`: the window with the players and the test. They stay there when it is
+// closed, only out of sight, so the music goes on.
+export default function Muziek({ b, stil, geluid: { keuze, zet }, open, onOpen }) {
   const lied = b.st.s === 'vraag' && b.vraag?.spotify ? b.vraag : null
   const [stop, setStop] = useState(null)
   const liedAan = Boolean(lied) && stop !== lied.key
@@ -192,20 +194,20 @@ export default function Muziek({ b, stil, geluid: { keuze, zet } }) {
   const achtergrond = eigenMuziek ? 'Achtergrondmuziek' : 'Kerstmuziek'
   return (
     <section className="r-muziek" aria-label="Geluid">
+      {lied ? (
+        <button type="button" className={liedAan ? 'aan' : ''} onClick={liedKnop}><Toets>K</Toets>{liedAan ? 'Stop het nummer' : 'Speel het nummer'}</button>
+      ) : (
+        (!eigenMuziek || b.quiz.muziek) && <button type="button" className={keuze.kerst ? 'aan' : ''} onClick={kerstKnop}><Toets>K</Toets>{achtergrond} {keuze.kerst ? 'uit' : 'aan'}</button>
+      )}
+      <button type="button" onClick={effectKnop}><Toets>E</Toets>Effecten {keuze.effecten ? 'uit' : 'aan'}</button>
+      <button type="button" aria-expanded={open} onClick={onOpen}>Geluid{fragment && (liedAan || keuze.kerst) && <i className="r-let" title="Spotify speelt maar 30 seconden" />}</button>
+      <div className={`r-lade ${open ? '' : 'weg'}`} {...(open ? {} : { inert: '' })}>
       <p>
         <span>{liedAan ? 'Speelt nu' : 'Muziek'}</span>
         <b>{liedAan ? [lied.lied || 'Nummer bij de vraag', lied.artiest].filter(Boolean).join(', ') : keuze.kerst ? achtergrond : 'Uit'}</b>
       </p>
-      {lied ? (
-        <>
-          <button type="button" onClick={liedKnop}><Toets>K</Toets>{liedAan ? 'Stop het nummer' : 'Speel het nummer'}</button>
-          {liedAan && <button type="button" onClick={() => setOpnieuw((n) => n + 1)}>Begin opnieuw</button>}
-          <a className="m-app" href={app} onClick={() => setStop(lied.key)}>Open in Spotify</a>
-        </>
-      ) : (
-        (!eigenMuziek || b.quiz.muziek) && <button type="button" onClick={kerstKnop}><Toets>K</Toets>{achtergrond} {keuze.kerst ? 'uit' : 'aan'}</button>
-      )}
-      <button type="button" onClick={effectKnop}><Toets>E</Toets>Effecten {keuze.effecten ? 'uit' : 'aan'}</button>
+      {liedAan && <button type="button" onClick={() => setOpnieuw((n) => n + 1)}>Begin opnieuw</button>}
+      {lied && <a className="m-app" href={app} onClick={() => setStop(lied.key)}>Open in Spotify</a>}
       <Proef />
       {eerste && (
         <div className="m-vak">
@@ -223,6 +225,7 @@ export default function Muziek({ b, stil, geluid: { keuze, zet } }) {
           <a href="https://open.spotify.com" target="_blank" rel="noreferrer">open.spotify.com</a> in deze browser en druk op play in de speler hierboven.
         </p>
       )}
+      </div>
     </section>
   )
 }
