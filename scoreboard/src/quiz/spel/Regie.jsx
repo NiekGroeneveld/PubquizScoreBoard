@@ -539,7 +539,7 @@ const HEEFT_GOED = (vraag) => !['lijst', 'teken', 'wijs'].includes(vraag.soort)
 
 // While looking back there are no big buttons, so those are here then. `kort`:
 // the right answer is already in view, next to the slide.
-function Antwoorden({ b, acties, links, onZelf, terugkijken, kort }) {
+function Antwoorden({ b, acties, spel, links, onZelf, terugkijken, kort }) {
   const [vul, setVul] = useState(null)
   const [pas, setPas] = useState(null)
   const plek = `${b.i}`
@@ -559,7 +559,7 @@ function Antwoorden({ b, acties, links, onZelf, terugkijken, kort }) {
     )
   }
   if (!b.vraag) {
-    if (['omslag', 'join', 'spelers'].includes(b.fase)) return <Spelers b={b} acties={acties} links={links} />
+    if (['omslag', 'join', 'spelers'].includes(b.fase)) return <Spelers b={b} acties={acties} links={links} spel={spel} />
     return <Scores b={b} acties={acties} />
   }
   if (vul) return <VulIn b={b} id={vul} acties={acties} onKlaar={() => setVul(null)} onVolgende={setVul} />
