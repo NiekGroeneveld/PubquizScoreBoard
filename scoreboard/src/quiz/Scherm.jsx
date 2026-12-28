@@ -132,7 +132,7 @@ export default function Scherm({ gameId, data, stijl, naam, offline }) {
                 ) : (
                   <>
                     <i className="spoor" />
-                    <img className="raket" src={stijl.beeld.vuurpijl} alt="" />
+                    <img className="raket" src={stijl.raket} alt="" />
                   </>
                 )}
                 <Html html={stijl.kop(s.id, kerst ? 178 : 166)} />

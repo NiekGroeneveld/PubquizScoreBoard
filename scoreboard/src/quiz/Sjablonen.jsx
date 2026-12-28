@@ -1,8 +1,6 @@
 // The quizzes that are ready on this computer, on the start page.
 import { useMemo, useRef, useState } from 'react'
-import { maakQuiz as maakSpel } from './opslag'
-import { STIJLEN } from './stijlen'
-import { bewaarInhoud } from './spel/inhoud'
+import { begin } from './spel/begin'
 import { maakQuiz } from './spel/loop'
 import { mediaVan, useStatus } from './spel/media'
 import { openPakket, sjablonen } from './spel/pakket'
@@ -13,19 +11,16 @@ function Sjabloon({ inhoud }) {
   const stand = useStatus(namen)
   const mis = namen.filter((n) => stand[n] !== 'ja').length
   const vragen = quiz.rondes.reduce((n, r) => n + r.vragen.length, 0)
-  const begin = () => {
-    const style = STIJLEN[inhoud.thema]?.quiz ? inhoud.thema : 'kerstnacht'
-    const id = maakSpel({ style })
-    bewaarInhoud(id, inhoud)
-    window.location.assign(`?game=${id}&mode=regie`)
-  }
   return (
-    <button type="button" className="knop sjabloon" onClick={begin}>
+    <div className="sjabloon-rij">
+          <button type="button" className="knop sjabloon" onClick={() => begin(inhoud)}>
       {inhoud.naam || 'Quiz'}
       <small>
         {vragen} vragen. {!namen.length ? 'Klaar om te spelen' : mis ? `${mis} van ${namen.length} filmpjes en foto's ontbreken` : "Alle filmpjes en foto's staan klaar"}
       </small>
     </button>
+    <a href={`?maak=quiz:${encodeURIComponent(inhoud.naam || '')}`}>Bewerk</a>
+    </div>
   )
 }
 

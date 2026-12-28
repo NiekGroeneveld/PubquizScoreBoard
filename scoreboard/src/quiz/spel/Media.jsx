@@ -142,7 +142,7 @@ const begin = (punt, maal) => Math.min(0, Math.max(1 - maal, 0.5 - punt * maal))
 // A face, or whatever else should stay hidden, is never on the TV before the
 // director has pointed it out.
 export const mistPlek = (vraag, bestand) =>
-  vraag.bal && !plekBal(vraag, bestand) ? 'de kerstbal' : vraag.zoom && !kaderVan(vraag, bestand) ? 'het stuk dat in beeld mag' : null
+  vraag.bal && !plekBal(vraag, bestand) ? 'de bal' : vraag.zoom && !kaderVan(vraag, bestand) ? 'het stuk dat in beeld mag' : null
 
 function Stuk({ b, naam, i, stil, rust }) {
   const bestand = useBestand(naam)
@@ -240,7 +240,7 @@ function Aanpassen({ naam, vraag, onKlaar }) {
   return (
     <div className="r-bal">
       <p className="r-goed">
-        {wat === 'bal' ? 'Tik op wat verborgen moet blijven. Maak de kerstbal daarna passend.' : wat ? 'Tik op het midden van wat in beeld mag. Alleen het stuk binnen de gele rand komt op tv.' : naam}
+        {wat === 'bal' ? 'Tik op wat verborgen moet blijven. Maak de bal daarna passend.' : wat ? 'Tik op het midden van wat in beeld mag. Alleen het stuk binnen de gele rand komt op tv.' : naam}
       </p>
       <div
         className="m-stuk"

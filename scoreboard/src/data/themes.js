@@ -17,14 +17,14 @@ export const BOARD_STYLES = [
   {
     id: 'vuurwerknacht',
     label: 'Vuurwerknacht',
-    description: 'New Year rocket race, with a points screen for your phone',
+    description: 'A complete New Year quiz: slides for the TV, players on their phones, you direct',
   },
 ]
 
 // These styles have their own page (quiz/), players and way of scoring.
 const QUIZ_PAGE_STYLES = ['kerstnacht', 'vuurwerknacht']
 // Of those, the ones with a full quiz: a new game opens on the director screen.
-export const HAS_DIRECTOR = ['kerstnacht']
+export const HAS_DIRECTOR = ['kerstnacht', 'vuurwerknacht']
 
 export function hasQuizPage(style) {
   return QUIZ_PAGE_STYLES.includes(style)

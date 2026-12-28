@@ -5,18 +5,18 @@
 //
 // The file: the mark, the size of the head in twelve digits, the head as JSON
 // ({ inhoud, bestanden: [{ naam, type, maat }] }), then the files in that order.
-// scripts/maak-pakket.mjs makes one.
+// The maker (bouw/) and scripts/maak-pakket.mjs make one.
 import { bewaarLokaal, leesLokaal } from '../opslag'
 import { leesBestand } from './inhoud'
 import { maakQuiz } from './loop'
-import { bewaarBestanden, haalHoezen } from './media'
+import { bewaarBestanden, haal, haalHoezen, mediaVan } from './media'
 
 const MERK = 'BOYSQUIZ1\n'
 const KOP = MERK.length + 12
 const PLEK = 'boysquiz:sjablonen'
 
 export const sjablonen = () => leesLokaal(PLEK) || []
-const bewaarSjabloon = (inhoud) => bewaarLokaal(PLEK, [inhoud, ...sjablonen().filter((s) => s.naam !== inhoud.naam)])
+export const bewaarSjabloon = (inhoud) => bewaarLokaal(PLEK, [inhoud, ...sjablonen().filter((s) => s.naam !== inhoud.naam)])
 
 const hoezenVan = (inhoud) => maakQuiz(inhoud).rondes.flatMap((r) => r.vragen.map((v) => v.hoes)).filter(Boolean)
 
@@ -42,4 +42,16 @@ export async function openPakket(bestand, onStap = () => {}) {
   haalHoezen(hoezenVan(inhoud))
   bewaarSjabloon(inhoud)
   return inhoud
+}
+
+// The other way around: this quiz with its files from this browser, as one file.
+export async function maakPakket(inhoud) {
+  const bestanden = []
+  for (const naam of mediaVan(maakQuiz(inhoud))) {
+    const r = await haal(naam)
+    if (!r) throw new Error(`${naam} staat niet op deze computer. Kies dat bestand opnieuw.`)
+    bestanden.push({ naam, blob: r.blob })
+  }
+  const kop = new TextEncoder().encode(JSON.stringify({ inhoud, bestanden: bestanden.map(({ naam, blob }) => ({ naam, type: blob.type, maat: blob.size })) }))
+  return new Blob([MERK, String(kop.length).padStart(12, '0'), kop, ...bestanden.map((b) => b.blob)])
 }

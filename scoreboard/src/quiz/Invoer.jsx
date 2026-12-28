@@ -4,7 +4,7 @@ import { SPELERS } from './spelers'
 // The full quiz counts in small points: 2 for a right answer.
 const BEDRAGEN = { klein: [1, 2, 3, 5, 8, 10], groot: [10, 20, 50, 100, 200, 300] }
 const MISSIE = { klein: 8, groot: 200 }
-const naamVan = Object.fromEntries(SPELERS.map((s) => [s.id, s.naam]))
+const naamVan = (id) => SPELERS.find((s) => s.id === id)?.naam || id
 const teken = (n) => (n < 0 ? `−${-n}` : `+${n}`)
 const tijd = (t) => new Date(t).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })
 
@@ -41,7 +41,7 @@ export default function Invoer({ gameId, data, stijl, quiz, offline }) {
     for (const r of data.regels) {
       if (!groepen.has(r.groep)) groepen.set(r.groep, { ...r, ids: [], spelers: [] })
       groepen.get(r.groep).ids.push(r.id)
-      groepen.get(r.groep).spelers.push(naamVan[r.speler])
+      groepen.get(r.groep).spelers.push(naamVan(r.speler))
     }
     return [...groepen.values()]
   }, [data.regels])
@@ -50,7 +50,7 @@ export default function Invoer({ gameId, data, stijl, quiz, offline }) {
     if (!actief.length || !punten) return
     const n = min ? -punten : punten
     quiz.current.geef(actief, n, reden)
-    setMelding(`${reden ? `${reden}: ` : ''}${actief.map((id) => naamVan[id]).join(', ')} ${teken(n)}`)
+    setMelding(`${reden ? `${reden}: ` : ''}${actief.map((id) => naamVan(id)).join(', ')} ${teken(n)}`)
     setGekozen([])
     setMin(false)
     setEigen('')
@@ -74,7 +74,7 @@ export default function Invoer({ gameId, data, stijl, quiz, offline }) {
         : 'Live'
 
   return (
-    <main className="invoer">
+    <main className={`invoer ${stijl.klasse || ''}`}>
       <header>
         <h1>{data.naam}</h1>
         <p className={offline || data.fout ? 'status fout' : 'status'} role="status">{status}</p>
@@ -103,7 +103,7 @@ export default function Invoer({ gameId, data, stijl, quiz, offline }) {
 
       <section className="geven" aria-label="Punten geven">
         <div className="rij">
-          <p>{actief.length ? actief.map((id) => naamVan[id]).join(', ') : melding || 'Kies wie punten krijgt'}</p>
+          <p>{actief.length ? actief.map((id) => naamVan(id)).join(', ') : melding || 'Kies wie punten krijgt'}</p>
           {!actief.length && melding && beurten[0] ? (
             <button className="tekst" onClick={() => { quiz.current.verwijder(beurten[0].ids); setMelding('') }}>
               Ongedaan maken

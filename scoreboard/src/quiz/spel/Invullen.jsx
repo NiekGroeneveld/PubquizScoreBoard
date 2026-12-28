@@ -5,7 +5,6 @@ import { SPELERS } from '../spelers'
 import { kiesInzet, lees, letter, LETTERS, schrijf } from './loop'
 import { Mini, naamVan, Naam, pad, PAPIERWIT, Tekening, Thema } from './Beeld'
 
-const IEDEREEN = SPELERS.map((s) => s.id)
 const KLEUREN = [
   ['#4A0510', 'Donkerrood'],
   ['#A80E22', 'Rood'],
@@ -15,20 +14,20 @@ const KLEUREN = [
   ['#2F7BFF', 'Blauw'],
   [PAPIERWIT, 'Gum'],
 ]
-const KLEURNAAM = { rood: 'Rood', groen: 'Groen', ivoor: 'Wit', blauw: 'Blauw' }
+export const KLEURNAAM = { rood: 'Rood', groen: 'Groen', ivoor: 'Wit', blauw: 'Blauw' }
 
 export function Gezicht({ id, gekozen, bezet, plek, disabled, onClick, children }) {
   const { stijl } = useContext(Thema)
   return (
     <button type="button" className={`gez ${gekozen ? 'kies' : ''} ${bezet ? 'bezet' : ''}`} aria-pressed={gekozen} aria-label={plek ? `${naamVan(id)}, plek ${plek}` : naamVan(id)} disabled={disabled} onClick={onClick}>
-      <img alt="" src={stijl.beeld[id]} />
-      <Naam id={id} breed={88} hoog={34} />
+      {!stijl.kaal && <img alt="" src={stijl.beeld[id]} />}
+      <Naam id={id} breed={88} hoog={stijl.kaal ? 50 : 34} />
       {plek > 0 && <i className="plek">{plek}</i>}
       {children}
     </button>
   )
 }
-const Raster = ({ wie = IEDEREEN, gekozen, plek, onKies }) => (
+const Raster = ({ wie = SPELERS.map((s) => s.id), gekozen, plek, onKies }) => (
   <div className="raster">
     {wie.map((id) => (
       <Gezicht key={id} id={id} gekozen={gekozen(id)} plek={plek?.(id)} onClick={() => onKies(id)} />
@@ -178,7 +177,7 @@ function Balken({ vraag, v, zet }) {
         vraag.opties[LETTERS.indexOf(x)]
       ) : (
         <>
-          <Mini id={x} />
+          <Mini id={x} bij />
           {naamVan(x)}
         </>
       )}

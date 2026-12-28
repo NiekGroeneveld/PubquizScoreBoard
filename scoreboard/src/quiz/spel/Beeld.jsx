@@ -1,6 +1,8 @@
 // Small pictures every screen uses: names, faces, drawings and answers.
 import { createContext, useContext, useMemo } from 'react'
 import { SPELERS } from '../spelers'
+import { useBestand } from './media'
+import { isEmoji } from '../emoji'
 import { LETTERS, lees } from './loop'
 
 export const Thema = createContext(null)
@@ -15,8 +17,10 @@ export function Naam({ id, breed, hoog }) {
   return <span className="naamvak" dangerouslySetInnerHTML={{ __html: html }} />
 }
 
+// Without icons a name stands next to where the face would be, so nothing is lost.
 export function Kop({ id, maat }) {
   const { stijl } = useContext(Thema)
+  if (stijl.kaal) return null
   return (
     <div className="kop" style={{ '--s': `${maat}px`, '--pk': lichtVan(id) }}>
       <i className="dop" />
@@ -27,10 +31,18 @@ export function Kop({ id, maat }) {
   )
 }
 
+// A player's picture, large and loose.
+export function Figuur({ id, maat, ...rest }) {
+  const { stijl } = useContext(Thema)
+  return stijl.kaal ? null : <img className="speler" src={stijl.beeld[id]} alt={naamVan(id)} width={maat} height={maat} {...rest} />
+}
+
 const RAND = { rood: '#D3152C', groen: '#12804F', ivoor: '#C4AC74', blauw: '#3C6FD1' }
-export function Mini({ id, rand }) {
+// `bij`: the name already stands next to it.
+export function Mini({ id, rand, bij }) {
   const { stijl } = useContext(Thema)
   if (!id) return <span className="mini leeg">?</span>
+  if (stijl.kaal) return bij ? null : <span className="mini-naam" style={{ '--pk': lichtVan(id) }}>{naamVan(id)}</span>
   return (
     <span className="mini" style={{ '--pk': lichtVan(id), ...(rand && { '--rand': RAND[rand] || rand }) }}>
       <img alt={naamVan(id)} src={stijl.beeld[id]} />
@@ -54,6 +66,14 @@ export function Tekening({ lijnen, className = '', ...rest }) {
       ))}
     </svg>
   )
+}
+
+// A hint: emoji, a picture of the program or a file on this computer.
+export function Hint({ naam }) {
+  const plaat = useBestand(isEmoji(naam) ? null : naam)
+  if (isEmoji(naam)) return <span className="h-emoji">{naam}</span>
+  if (plaat === null) return null
+  return plaat?.goed && !plaat.film ? <img src={plaat.url} alt="" /> : <span className="h-mist">{naam} ontbreekt</span>
 }
 
 // One answer, in the same shape on the TV, the phone and the director screen.

@@ -155,7 +155,7 @@ export default function Muziek({ b, stil }) {
   const liedKnop = () => setStop(liedAan ? lied.key : null)
   // The app has the whole song. "spotify:track:..." opens it right there.
   const app = lied && `spotify:${new URL(lied.spotify).pathname.split('/').filter((x) => x && !x.startsWith('intl-')).join(':')}`
-  const kerstKnop = () => zet({ kerst: !keuze.kerst })
+  const kerstKnop = () => (b.data.stijl !== 'vuurwerknacht' || b.quiz.muziek) && zet({ kerst: !keuze.kerst })
   const effectKnop = () => zet({ effecten: !keuze.effecten })
   useEffect(() => {
     const toets = (e) => {
@@ -181,11 +181,14 @@ export default function Muziek({ b, stil }) {
   }, [over, keuze.effecten])
 
   const { verbonden } = b.data
+  // Only the Christmas edition has music of its own.
+  const eigenMuziek = b.data.stijl === 'vuurwerknacht'
+  const achtergrond = eigenMuziek ? 'Achtergrondmuziek' : 'Kerstmuziek'
   return (
     <section className="r-muziek" aria-label="Geluid">
       <p>
         <span>{liedAan ? 'Speelt nu' : 'Muziek'}</span>
-        <b>{liedAan ? [lied.lied || 'Nummer bij de vraag', lied.artiest].filter(Boolean).join(', ') : keuze.kerst ? 'Kerstmuziek' : 'Uit'}</b>
+        <b>{liedAan ? [lied.lied || 'Nummer bij de vraag', lied.artiest].filter(Boolean).join(', ') : keuze.kerst ? achtergrond : 'Uit'}</b>
       </p>
       {lied ? (
         <>
@@ -194,7 +197,7 @@ export default function Muziek({ b, stil }) {
           <a className="m-app" href={app} onClick={() => setStop(lied.key)}>Open in Spotify</a>
         </>
       ) : (
-        <button type="button" onClick={kerstKnop}><Toets>K</Toets>Kerstmuziek {keuze.kerst ? 'uit' : 'aan'}</button>
+        (!eigenMuziek || b.quiz.muziek) && <button type="button" onClick={kerstKnop}><Toets>K</Toets>{achtergrond} {keuze.kerst ? 'uit' : 'aan'}</button>
       )}
       <button type="button" onClick={effectKnop}><Toets>E</Toets>Effecten {keuze.effecten ? 'uit' : 'aan'}</button>
       <Proef />

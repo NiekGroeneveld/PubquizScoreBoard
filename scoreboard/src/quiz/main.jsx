@@ -1,17 +1,20 @@
-import { Component, useEffect, useRef, useState } from 'react'
+import { Component, useEffect, useMemo, useRef, useState } from 'react'
 import ReactDOM from 'react-dom/client'
 import { openQuiz, maakQuiz, laatsteQuiz } from './opslag'
-import { STIJLEN } from './stijlen'
+import { STIJLEN, stijlVoor } from './stijlen'
+import { zetSpelers } from './spelers'
 import { laadLetters } from './stijl'
 import Scherm from './Scherm'
 import Invoer from './Invoer'
 import Sjablonen from './Sjablonen'
+import Bouwer from './bouw/Bouwer'
 import Spel from './spel/Spel'
 import Maker, { Laden } from './Maker'
 import { leesGeheim } from './spel/inhoud'
 import './letters.css'
 import './quiz.css'
 
+// ?maak                   make a quiz of your own (see bouw/)
 // ?game=<id>              enter points (phone)
 // ?game=<id>&mode=speel   a player joins the quiz on a phone
 // ?game=<id>&mode=regie   the director runs the quiz
@@ -26,8 +29,9 @@ const SPEL = ['speel', 'regie', 'tv']
 function Start() {
   const laatste = laatsteQuiz()
   return (
-    <main className="start">
-      <h1>The Boys Quiz - 2026</h1>
+    <main className="start begin">
+      <h1>Pubquiz</h1>
+      <a className="knop hoofd" href="?maak">Maak je eigen quiz</a>
       {laatste && (
         <a className="knop" href={`?game=${laatste}${leesGeheim(laatste) ? '&mode=regie' : ''}`}>
           Verder met de laatste quiz
@@ -100,6 +104,18 @@ function Quiz() {
     return () => window.removeEventListener('keydown', toets)
   }, [])
 
+  // The players of this game, before anything of it is drawn.
+  const lijst = JSON.stringify(data?.quiz?.spelers || null)
+  const kaal = data?.quiz?.iconen === false
+  const stijl = useMemo(() => {
+    zetSpelers(JSON.parse(lijst))
+    return stijlVoor(data?.stijl, kaal)
+  }, [lijst, data?.stijl, kaal])
+  const naam = data?.naam
+  useEffect(() => {
+    if (naam) document.title = naam
+  }, [naam])
+
   const maker = mode === 'speel' && <Maker key="maker" haast={haast(data?.quiz?.nu)} />
 
   if (data?.weg) {
@@ -124,7 +140,6 @@ function Quiz() {
     )
   }
 
-  const stijl = STIJLEN[data.stijl] || STIJLEN.kerstnacht
   const offline = traag && !data.verbonden
   if (SPEL.includes(mode) && stijl.quiz) {
     return (
@@ -156,5 +171,5 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 }
 
 laadLetters().then(() => {
-  ReactDOM.createRoot(document.getElementById('root')).render(<Vangnet>{gameId ? <Quiz /> : <Start />}</Vangnet>)
+  ReactDOM.createRoot(document.getElementById('root')).render(<Vangnet>{gameId ? <Quiz /> : params.has('maak') ? <Bouwer /> : <Start />}</Vangnet>)
 })

@@ -1,7 +1,9 @@
 // Videos and photos of a quiz stay on the director's computer: they are kept in
 // this browser and nowhere else. The TV is a window of the same browser, so it
 // can read them too, also after a reload and without internet.
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { isEmoji } from '../emoji'
+import { PLATEN } from '../plaatjes'
 import { FILM } from './loop'
 
 const sleutel = (naam) => naam.trim().toLowerCase().normalize('NFC')
@@ -38,7 +40,7 @@ async function doe(soort, werk) {
     t.onerror = t.onabort = () => mis(t.error)
   })
 }
-const haal = (naam) => doe('readonly', (s) => s.get(sleutel(naam)))
+export const haal = (naam) => doe('readonly', (s) => s.get(sleutel(naam)))
 const zet = (naam, record) => doe('readwrite', (s) => s.put(record, sleutel(naam)))
 
 export const isKlank = (naam) => /\.(mp3|m4a|aac|wav)$/i.test(naam)
@@ -86,7 +88,9 @@ export async function pasAan(naam, wijziging) {
 }
 
 // {url, film, goed, bal, kader, draai}, null while it is read, or false if it is not here.
+// A picture that comes with the program is always here.
 export function useBestand(naam) {
+  const vast = PLATEN[naam]
   const [stand, setStand] = useState(null)
   useEffect(() => {
     let weg = false
@@ -105,6 +109,7 @@ export function useBestand(naam) {
       setStand({ url, film: r.film, goed: r.goed, bal: r.bal, kader: r.kader, draai: r.draai || 0 })
     }
     setStand(null)
+    if (vast) return
     laad()
     const stop = luister((m) => m.soort === 'bestand' && naam && m.naam === sleutel(naam) && laad())
     return () => {
@@ -112,13 +117,13 @@ export function useBestand(naam) {
       stop()
       if (url) URL.revokeObjectURL(url)
     }
-  }, [naam])
-  return stand
+  }, [naam, vast])
+  return useMemo(() => (vast ? { url: vast, film: false, goed: true, bal: null, kader: null, draai: 0 } : stand), [vast, stand])
 }
 
 // Music under a video: a file, next to the built-in "kerst".
 export const muziekVan = (vraag) => (typeof vraag.stil === 'string' && vraag.stil !== 'kerst' ? vraag.stil : null)
-export const bestandenVan = (vraag) => [...(vraag.media || []), ...(vraag.antwoordfoto ? [vraag.antwoordfoto] : []), ...(muziekVan(vraag) ? [vraag.stil] : []), ...[vraag.beeld, vraag.beeldantwoord, ...(vraag.berichten || []).map((bericht) => bericht[3])].filter(Boolean)]
+export const bestandenVan = (vraag) => [...(vraag.media || []), ...(vraag.antwoordfoto ? [vraag.antwoordfoto] : []), ...(muziekVan(vraag) ? [vraag.stil] : []), ...[vraag.beeld, vraag.beeldantwoord, ...(vraag.berichten || []).map((bericht) => bericht[3])].filter(Boolean), ...(vraag.hints || [])].filter((naam) => !PLATEN[naam] && !isEmoji(naam))
 export const mediaVan = (quiz) => [...new Set(quiz.rondes.flatMap((r) => r.vragen.flatMap(bestandenVan)))]
 
 // What the files of these names are like: {naam: 'ja' | 'nee' | 'weg'}.
