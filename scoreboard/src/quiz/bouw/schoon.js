@@ -3,9 +3,11 @@
 const leeg = (x) => x == null || (typeof x === 'string' && !x.trim()) || (Array.isArray(x) && !x.length)
 const net = (x) => (typeof x === 'string' ? x.trim() : x)
 const vol = (rij) => (rij || []).map(net).filter((x) => !leeg(x))
+const gevuld = (ding) => Object.fromEntries(Object.entries(ding).map(([k, x]) => [k, net(x)]).filter(([, x]) => !leeg(x)))
 
 function schoonVraag(vraag) {
-  const v = Object.fromEntries(Object.entries(vraag).map(([k, x]) => [k, net(x)]).filter(([, x]) => !leeg(x)))
+  const v = gevuld(vraag)
+  if (v.bestanden) v.bestanden = vol(v.bestanden)
   for (const k of ['ook', 'opdrachten', 'hints']) if (v[k]) v[k] = vol(v[k])
   if (v.hintnamen && vol(v.hintnamen).length !== v.hints?.length) delete v.hintnamen
   if (v.opties) {
@@ -21,7 +23,7 @@ function schoonVraag(vraag) {
     else v.waarden = rijen.map(([, n]) => (Number.isFinite(Number(n)) ? Number(n) : net(n)))
     if (!v.waarden) delete v.balken
   }
-  if (v.lijst) v.lijst = v.lijst.map((x) => (typeof x === 'string' ? x.trim() : leeg(x.hint) && leeg(x.getal) ? net(x.naam) : { naam: net(x.naam), ...(!leeg(x.hint) && { hint: net(x.hint) }), ...(!leeg(x.getal) && { getal: net(x.getal) }) })).filter((x) => !leeg(typeof x === 'string' ? x : x.naam))
+  if (v.lijst) v.lijst = v.lijst.map((x) => (typeof x === 'string' ? x.trim() : gevuld({ ...x, ook: vol(x.ook) }))).filter((x) => !leeg(typeof x === 'string' ? x : x.naam))
   if (v.berichten) {
     v.berichten = v.berichten.filter((b) => !leeg(b[1]) || !leeg(b[3])).map((b) => {
       const rij = [b[0], net(b[1]) || '', leeg(b[2]) ? null : net(b[2]), b[3] || null]
@@ -35,10 +37,10 @@ function schoonVraag(vraag) {
 
 export function schoon(q) {
   const uit = Object.fromEntries(Object.entries(q).filter(([, x]) => !leeg(x)))
-  if (q.spelers) uit.spelers = q.spelers.filter((s) => !leeg(s.naam)).map((s) => ({ id: s.id, naam: s.naam.trim(), kleur: s.kleur, ...(s.letter && { letter: s.letter }), ...(s.figuur && { figuur: s.figuur }) }))
+  if (q.spelers) uit.spelers = q.spelers.filter((s) => !leeg(s.naam)).map((s) => gevuld(s))
   uit.rondes = (q.rondes || []).map((ronde) => {
     const r = Object.fromEntries(Object.entries(ronde).map(([k, x]) => [k, net(x)]).filter(([, x]) => !leeg(x) && x !== false))
-    if (r.vragen) r.vragen = r.vragen.map(schoonVraag)
+    for (const k of ['vragen', 'voorbeeld']) if (r[k]) r[k] = r[k].map(schoonVraag)
     if (r.geheim) r.geheim = Object.fromEntries(Object.entries(r.geheim).filter(([, x]) => !leeg(x)).map(([id, x]) => [id, x.trim()]))
     return r
   })

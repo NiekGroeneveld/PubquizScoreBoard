@@ -1,226 +1,84 @@
 // The rounds with their questions: a list to order, one round open at a time.
 import { useEffect, useRef, useState } from 'react'
 import { STIJLEN } from '../stijlen'
-import { spelersVan } from '../spelers'
-import { letter } from '../spel/soorten'
-import { SOORT } from './soorten'
-import { Kies, Ook, Plaatje, schuif, Tekst, Vink, wissel, zonder } from './velden'
+import { maakId, spelersVan } from '../spelers'
+import { half } from '../spel/loop'
+import { getal, puntVelden } from '../spel/afspraken'
+import { PerRonde } from './Instellingen'
+import { SOORT, VOORBEELD } from './soorten'
+import { Kies, Meer, schuif, Tekst, Vink, Weg, wissel, zonder } from './velden'
+import Vraag from './Vraag'
 
-const Weg = ({ onKlik, wat, tekst = 'Weg' }) => <button type="button" className="bw-weg" aria-label={`Haal ${wat} weg`} onClick={onKlik}>{tekst}</button>
-
-function Opties({ v, zet }) {
-  const goed = [v.goed].flat()
-  const opties = v.opties || []
-  const tik = (x) => {
-    const nieuw = goed.includes(x) ? goed.filter((y) => y !== x) : [...goed, x].sort()
-    zet({ goed: nieuw.length === 1 ? nieuw[0] : nieuw })
-  }
+const KLEUREN = ['#F2C14E', '#FF5FA8', '#4FA8FF', '#1ED760', '#B06CFF', '#F08A24', '#2FC4B2', '#D3152C']
+// The rest of a round's colour follows from the one that is picked: a text
+// that reads on it, and a light one for the titles.
+function kleurVan(accent) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(accent.slice(i, i + 2), 16))
+  const meng = (naar, deel) => `#${[r, g, b].map((x) => Math.round(x + (naar - x) * deel).toString(16).padStart(2, '0')).join('')}`
+  return { accent, op: 0.3 * r + 0.59 * g + 0.11 * b > 110 ? meng(0, 0.85) : '#ffffff', titel: meng(255, 0.65) }
+}
+function Kleur({ v, zet }) {
+  const nu = v?.accent.toUpperCase()
   return (
-    <div className="bw-lijst">
-      <span>Antwoorden. Vink aan wat goed is.</span>
-      {opties.map((o, i) => (
-        <div key={i} className="bw-optie">
-          <input type="checkbox" aria-label={`Antwoord ${letter(i)} is goed`} checked={goed.includes(letter(i))} onChange={() => tik(letter(i))} />
-          <b>{letter(i)}</b>
-          <input aria-label={`Antwoord ${letter(i)}`} value={o} onChange={(e) => zet({ opties: wissel(opties, i, e.target.value) })} />
-        </div>
-      ))}
-      <div className="bw-rij">
-        {opties.length < 6 && <button type="button" onClick={() => zet({ opties: [...opties, ''] })}>Antwoord erbij</button>}
-        {opties.length > 2 && <button type="button" onClick={() => zet({ opties: opties.slice(0, -1), goed: goed.filter((x) => x !== letter(opties.length - 1)) })}>Laatste weg</button>}
+    <div className="bw-lijst" role="group" aria-label="Kleur van de ronde">
+      <span>Kleur van de ronde</span>
+      <div className="bw-rij bw-kleuren">
+        <button type="button" aria-pressed={!v} onClick={() => zet(undefined)}>Gewoon</button>
+        {KLEUREN.map((k) => <button key={k} type="button" aria-label={`Kleur ${k}`} aria-pressed={nu === k} style={{ background: k }} onClick={() => nu !== k && zet(kleurVan(k))} />)}
+        <label>Eigen kleur<input type="color" value={v?.accent || '#F2C14E'} onChange={(e) => zet(kleurVan(e.target.value.toUpperCase()))} /></label>
       </div>
     </div>
   )
 }
 
-function Volgorde({ v, zet, spelers }) {
-  const mensen = v.volgorde.some((x) => spelers.some((s) => s.id === x))
-  const waarden = v.waarden || v.volgorde.map(() => '')
-  const wordt = (aan) => zet(aan ? { volgorde: spelers.slice(0, 4).map((s) => s.id), waarden: ['', '', '', ''].slice(0, spelers.length), balken: false } : { volgorde: ['', '', '', ''], waarden: ['', '', '', ''], balken: true })
-  return (
-    <div className="bw-lijst">
-      <Vink label="Zet spelers op volgorde in plaats van woorden" v={mensen} zet={wordt} />
-      <span>Van boven naar beneden: de meeste of hoogste eerst. Een getal erachter mag.</span>
-      {v.volgorde.map((x, i) => (
-        <div key={i} className="bw-optie">
-          <b>{i + 1}</b>
-          {mensen ? (
-            <select aria-label={`Plek ${i + 1}`} value={x} onChange={(e) => zet({ volgorde: wissel(v.volgorde, i, e.target.value) })}>{spelers.map((s) => <option key={s.id} value={s.id}>{s.naam}</option>)}</select>
-          ) : (
-            <input aria-label={`Plek ${i + 1}`} value={x} onChange={(e) => zet({ volgorde: wissel(v.volgorde, i, e.target.value) })} />
-          )}
-          <input className="kort" aria-label={`Getal bij plek ${i + 1}`} placeholder="Getal" value={waarden[i] ?? ''} onChange={(e) => zet({ waarden: wissel(v.volgorde.map((_, n) => waarden[n] ?? ''), i, e.target.value) })} />
+// What a round gives without a choice (maakQuiz in loop.js).
+function gewoon(r) {
+  const punten = r.punten ?? (['teken', 'lijst'].includes(r.soort) ? 1 : 2)
+  return { punten, naast: half(punten), beurt: punten, bonus: 2, alles: 0 }
+}
+
+// The questions of a round, or its examples (`voorbeeld`).
+function Vragen({ r, pas, veld, spelers, gasten }) {
+  const voorbeeld = veld === 'voorbeeld'
+  const vragen = r[veld] || []
+  const mix = r.soort === 'tekst' || r.soort === 'keuze'
+  const wat = voorbeeld ? 'Voorbeeld' : 'Vraag'
+  return vragen.map((v, n) => {
+    const eigen = v.soort && (voorbeeld || mix) ? v.soort : r.soort
+    // With what there is by then: choosing a file takes a moment.
+    const zet = (w) => pas((oud) => ({ [veld]: oud[veld].map((x, i) => (i === n ? { ...x, ...(typeof w === 'function' ? w(x) : w) } : x)) }))
+    return (
+      <article key={`${vragen.length}-${n}`} className={voorbeeld ? 'oefen' : ''}>
+        <div className="bw-kop">
+          <b>{wat} {n + 1}</b>
+          {!voorbeeld && mix && <button type="button" onClick={() => zet(eigen === 'keuze' ? { soort: 'tekst', opties: undefined, goed: '' } : { soort: 'keuze', opties: ['', '', '', ''], goed: 'A', ook: undefined })}>{eigen === 'keuze' ? 'Maak hier typen van' : 'Maak hier meerkeuze van'}</button>}
+          <button type="button" disabled={!n} aria-label="Eerder" onClick={() => pas({ [veld]: schuif(vragen, n, n - 1) })}>↑</button>
+          <button type="button" disabled={n === vragen.length - 1} aria-label="Later" onClick={() => pas({ [veld]: schuif(vragen, n, n + 1) })}>↓</button>
+          <Weg wat={`${wat.toLowerCase()} ${n + 1}`} onKlik={() => pas({ [veld]: zonder(vragen, n) })} />
         </div>
-      ))}
-      <div className="bw-rij">
-        {v.volgorde.length < (mensen ? spelers.length : 6) && <button type="button" onClick={() => zet({ volgorde: [...v.volgorde, mensen ? spelers.find((s) => !v.volgorde.includes(s.id)).id : ''], waarden: [...waarden, ''] })}>Plek erbij</button>}
-        {v.volgorde.length > 3 && <button type="button" onClick={() => zet({ volgorde: v.volgorde.slice(0, -1), waarden: waarden.slice(0, -1) })}>Laatste weg</button>}
-      </div>
-      <Vink label="Laat de getallen zien als balken om op te slepen" v={v.balken} zet={(balken) => zet({ balken })} />
-    </div>
-  )
+        {voorbeeld && <Kies label="Soort vraag" v={eigen} zet={(soort) => pas({ [veld]: wissel(vragen, n, nieuwVoorbeeld(r, soort, spelers)) })} opties={VOORBEELD.map((s) => [s, SOORT[s].naam])} />}
+        <Vraag key={eigen} soort={eigen} v={v} zet={zet} spelers={spelers} gasten={gasten} voorbeeld={voorbeeld} />
+      </article>
+    )
+  })
 }
+const nieuwVoorbeeld = (r, soort, spelers) => ({ ...(soort !== r.soort && { soort }), ...SOORT[soort].nieuw(spelers) })
 
-function Berichten({ v, zet, spelers }) {
-  const pas = (i, plek, w) => zet({ berichten: wissel(v.berichten, i, wissel([...v.berichten[i], '', '', ''].slice(0, 4), plek, w)) })
-  return (
-    <div className="bw-lijst">
-      <span>Berichten, van hoogstens vier mensen</span>
-      {v.berichten.map((b, i) => (
-        <div key={i} className="bw-optie">
-          <select aria-label={`Afzender van bericht ${i + 1}`} value={b[0]} onChange={(e) => pas(i, 0, e.target.value)}>{spelers.map((s) => <option key={s.id} value={s.id}>{s.naam}</option>)}</select>
-          <input aria-label={`Bericht ${i + 1}`} placeholder="Wat stond er?" value={b[1] || ''} onChange={(e) => pas(i, 1, e.target.value)} />
-          <input className="kort" aria-label={`Tijd van bericht ${i + 1}`} placeholder="19:02" value={b[2] || ''} onChange={(e) => pas(i, 2, e.target.value)} />
-          {v.berichten.length > 1 && <Weg wat={`bericht ${i + 1}`} onKlik={() => zet({ berichten: zonder(v.berichten, i) })} />}
-        </div>
-      ))}
-      <div className="bw-rij"><button type="button" onClick={() => zet({ berichten: [...v.berichten, [spelers[0].id, '', '']] })}>Bericht erbij</button></div>
-      <small>Zet ||streepjes|| om woorden die een naam verraden. Die zijn wazig tot het antwoord.</small>
-    </div>
-  )
-}
-
-const Antwoord = ({ v, zet }) => (
-  <>
-    <Tekst label="Goed antwoord" v={typeof v.goed === 'string' ? v.goed : ''} zet={(goed) => zet({ goed })} />
-    <Ook v={v.ook} zet={(ook) => zet({ ook })} />
-  </>
-)
-
-// A photo or video is answered by typing or by choosing.
-function MetKeuze({ v, zet }) {
-  return (
-    <>
-      <Vink label="Meerkeuze in plaats van typen" v={v.opties} zet={(aan) => zet(aan ? { opties: ['', '', ''], goed: 'A', ook: undefined } : { opties: undefined, goed: '' })} />
-      {v.opties ? <Opties v={v} zet={zet} /> : <Antwoord v={v} zet={zet} />}
-    </>
-  )
-}
-
-function Vraag({ soort, v, zet, spelers }) {
-  const vraag = <Tekst label="Vraag" lang v={v.vraag} zet={(x) => zet({ vraag: x })} />
-  switch (soort) {
-    case 'hints':
-      return (
-        <>
-          {vraag}
-          <div className="bw-hints">
-            {v.hints.map((h, i) => (
-              <div key={i}>
-                <Plaatje label={`Hint ${i + 1}`} emoji v={h} zet={(x) => zet({ hints: wissel(v.hints, i, x) })} />
-                <input aria-label={`Naam bij hint ${i + 1}`} placeholder="Wat is het? (mag leeg)" value={v.hintnamen?.[i] || ''} onChange={(e) => zet({ hintnamen: wissel(v.hints.map((_, n) => v.hintnamen?.[n] || ''), i, e.target.value) })} />
-              </div>
-            ))}
-          </div>
-          <Antwoord v={v} zet={zet} />
-        </>
-      )
-    case 'keuze':
-      return <>{vraag}<Opties v={v} zet={zet} /><Plaatje klein label="Foto erbij (mag leeg)" v={v.beeld} zet={(beeld) => zet({ beeld })} /></>
-    case 'tekst':
-      return <>{vraag}<Antwoord v={v} zet={zet} /><Plaatje klein label="Foto erbij (mag leeg)" v={v.beeld} zet={(beeld) => zet({ beeld })} /></>
-    case 'foto':
-      return (
-        <>
-          <Plaatje klein label="De foto" v={v.bestand} zet={(bestand) => zet({ bestand })} />
-          <Vink label="Laat eerst maar een klein stukje zien" v={v.zoom} zet={(aan) => zet({ zoom: aan ? { x: 0.5, y: 0.5, maal: 4 } : undefined })} />
-          {v.zoom && (
-            <div className="bw-rij">
-              <Tekst label="Van links (%)" soort="number" min="0" max="100" v={Math.round(v.zoom.x * 100)} zet={(n = 0) => zet({ zoom: { ...v.zoom, x: Math.min(1, Math.max(0, n / 100)) } })} />
-              <Tekst label="Van boven (%)" soort="number" min="0" max="100" v={Math.round(v.zoom.y * 100)} zet={(n = 0) => zet({ zoom: { ...v.zoom, y: Math.min(1, Math.max(0, n / 100)) } })} />
-              <Tekst label="Hoe dichtbij (x)" soort="number" min="2" max="12" v={v.zoom.maal} zet={(n) => zet({ zoom: { ...v.zoom, maal: Math.max(1.5, n || 4) } })} />
-            </div>
-          )}
-          {vraag}
-          <MetKeuze v={v} zet={zet} />
-        </>
-      )
-    case 'video':
-      return (
-        <>
-          <Plaatje klein film label="Het filmpje" v={v.bestand} zet={(bestand) => zet({ bestand })} />
-          <Tekst label="Stopt na (seconden)" hulp="Leeg: het filmpje speelt helemaal af." soort="number" min="0" step="0.1" v={v.stop} zet={(stop) => zet({ stop })} />
-          {vraag}
-          <MetKeuze v={v} zet={zet} />
-        </>
-      )
-    case 'wie':
-      return (
-        <>
-          <Tekst label="Naam van de groepsapp" v={v.chat} zet={(chat) => zet({ chat })} />
-          <Berichten v={v} zet={zet} spelers={spelers} />
-          <Tekst label="Opmerking bij het antwoord (mag leeg)" v={v.noot} zet={(noot) => zet({ noot })} />
-        </>
-      )
-    case 'meer':
-      return (
-        <>
-          <Tekst label="Nummer" v={v.lied} zet={(lied) => zet({ lied })} />
-          <Tekst label="Artiest" v={v.artiest} zet={(artiest) => zet({ artiest })} />
-          <div className="bw-lijst">
-            <span>Wie had dit nummer, en op welke plek? Plek 1 tot en met 3 telt dubbel.</span>
-            {spelers.map((s) => (
-              <div key={s.id} className="bw-optie">
-                <b className="breed">{s.naam}</b>
-                <input className="kort" type="number" min="1" aria-label={`Plek bij ${s.naam}`} placeholder="Plek" value={v.goed?.[s.id] ?? ''} onChange={(e) => {
-                  const goed = { ...v.goed, [s.id]: Number(e.target.value) }
-                  if (!e.target.value) delete goed[s.id]
-                  zet({ goed })
-                }} />
-              </div>
-            ))}
-          </div>
-          <Tekst label="Link van het nummer (mag leeg)" plek="https://open.spotify.com/track/..." v={v.spotify} zet={(spotify) => zet({ spotify })} />
-        </>
-      )
-    case 'rang':
-      return <>{vraag}<Volgorde v={v} zet={zet} spelers={spelers} /></>
-    case 'lijst':
-      return (
-        <>
-          {vraag}
-          <div className="bw-lijst">
-            <span>De antwoorden. Een hint staat vanaf het begin op tv.</span>
-            {v.lijst.map((x, i) => {
-              const regel = typeof x === 'string' ? { naam: x } : x
-              return (
-                <div key={i} className="bw-optie">
-                  <b>{i + 1}</b>
-                  <input aria-label={`Antwoord ${i + 1}`} value={regel.naam} onChange={(e) => zet({ lijst: wissel(v.lijst, i, { ...regel, naam: e.target.value }) })} />
-                  <input aria-label={`Hint ${i + 1}`} placeholder="Hint (mag leeg)" value={regel.hint || ''} onChange={(e) => zet({ lijst: wissel(v.lijst, i, { ...regel, hint: e.target.value }) })} />
-                  <Weg wat={`antwoord ${i + 1}`} onKlik={() => zet({ lijst: zonder(v.lijst, i) })} />
-                </div>
-              )
-            })}
-            {v.lijst.length < 20 && <div className="bw-rij"><button type="button" onClick={() => zet({ lijst: [...v.lijst, { naam: '', hint: '' }] })}>Antwoord erbij</button></div>}
-          </div>
-        </>
-      )
-    case 'opdracht':
-      return (
-        <>
-          <Kies label="Speler" v={v.speler} zet={(speler) => zet({ speler })} opties={spelers.map((s) => [s.id, s.naam])} />
-          {['A', 'B', 'C'].map((l, i) => <Tekst key={l} label={`Opdracht ${l}`} v={v.opdrachten[i]} zet={(x) => zet({ opdrachten: wissel([...v.opdrachten, '', '', ''].slice(0, 3), i, x) })} />)}
-        </>
-      )
-    default:
-      return vraag
-  }
-}
-
-function Ronde({ r, i, aantal, zet, weg, verplaats, open, onOpen, spelers, thema, fout }) {
+function Ronde({ r, i, aantal, zet, weg, verplaats, open, onOpen, spelers, gasten, thema, fout }) {
   const soort = SOORT[r.soort] || { naam: r.soort, wat: '' }
   // The round above closes when this one opens, which would push it out of sight.
   const kaart = useRef(null)
   useEffect(() => {
     if (open && kaart.current.getBoundingClientRect().top < 60) kaart.current.scrollIntoView()
   }, [open])
-  const pas = (w) => zet({ ...r, ...w })
+  const pas = (w) => zet((oud) => ({ ...oud, ...(typeof w === 'function' ? w(oud) : w) }))
   const vragen = r.vragen || []
   const mix = r.soort === 'tekst' || r.soort === 'keuze'
   const beelden = Object.keys(STIJLEN[thema]?.quiz || {})
   const decors = thema === 'vuurwerknacht' ? [['dak', 'Dak met vuurwerk'], ['club', 'Zaal met gordijn'], ['kamer', 'Huiskamer'], ['gracht', 'Gracht'], ['skyline', 'Huisjes']] : [['gordijn', 'Gordijn'], ['takken', 'Takken'], ['dorp', 'Dorp'], ['haard', 'Haard'], ['kanaal', 'Kanaal'], ['diner', 'Diner'], ['bergtop', 'Bergtop'], ['ijs', 'IJs'], ['comedy', 'Podium']]
-  const props = beelden.filter((n) => !decors.some(([d]) => d === n) && !n.startsWith('cadeau'))
+  const props = beelden.filter((n) => n === r.prop || (!decors.some(([d]) => d === n) && !n.startsWith('cadeau')))
+  const punten = gewoon(r)
+  const anders = ['punten', 'naast', 'alles', 'beurt', 'bonus', 'inzet', 'kleur'].filter((k) => r[k] != null && r[k] !== false).length + Object.keys(r.instellingen || {}).length
   return (
     <li ref={kaart} className={fout ? 'mist' : ''}>
       <div className="bw-kop">
@@ -235,34 +93,32 @@ function Ronde({ r, i, aantal, zet, weg, verplaats, open, onOpen, spelers, thema
           <Tekst label="Naam van de ronde" v={r.naam} zet={(naam) => pas({ naam })} />
           <Tekst label="Uitleg op tv" v={r.uitleg} zet={(uitleg) => pas({ uitleg })} />
           <details>
-            <summary>Plaatje, achtergrond en punten</summary>
+            <summary>Plaatje, achtergrond en kleur</summary>
             <div className="bw-props">{props.map((n) => <button key={n} type="button" aria-label={`Plaatje ${n}`} aria-pressed={r.prop === n} onClick={() => pas({ prop: n })}><img src={STIJLEN[thema].quiz[n]} alt="" loading="lazy" /></button>)}</div>
             <Kies label="Achtergrond" v={r.decor} zet={(decor) => pas({ decor })} opties={[['', 'Gewoon'], ...decors]} />
-            {r.soort !== 'orde' && <Tekst label="Punten per goed antwoord" soort="number" min="1" max="50" plek={r.soort === 'teken' || r.soort === 'lijst' ? '1' : '2'} v={r.punten} zet={(punten) => pas({ punten })} />}
-            {mix && <Vink label="Laat iedereen eerst punten inzetten" v={r.inzet} zet={(inzet) => pas({ inzet })} />}
+            <Kleur v={r.kleur} zet={(kleur) => pas({ kleur })} />
           </details>
+          {(r.soort !== 'orde' || r.instellingen) && (
+            <Meer titel="Punten en spelregels" n={anders}>
+              {mix && <Vink label="Laat iedereen eerst punten inzetten" v={r.inzet} zet={(inzet) => pas({ inzet })} />}
+              {!r.inzet && <div className="bw-regels">{puntVelden(r).map(([k, label]) => <Tekst key={k} label={label} soort="number" min="0" max="50" step="0.5" plek={getal(punten[k])} v={r[k]} zet={(x) => pas({ [k]: x })} />)}</div>}
+              <PerRonde r={r} zet={pas} />
+            </Meer>
+          )}
           {r.soort === 'schets' && (
             <div className="bw-lijst">
               <span>Wat tekent iedereen? Alleen die speler ziet het.</span>
               {spelers.map((s) => <div key={s.id} className="bw-optie"><b className="breed">{s.naam}</b><input aria-label={`Wat tekent ${s.naam}?`} value={r.geheim?.[s.id] || ''} onChange={(e) => pas({ geheim: { ...r.geheim, [s.id]: e.target.value } })} /></div>)}
             </div>
           )}
-          {soort.nieuw && vragen.map((v, n) => {
-            const eigen = mix && v.soort ? v.soort : r.soort
-            const zetVraag = (w) => pas({ vragen: wissel(vragen, n, { ...v, ...w }) })
-            return (
-              <article key={n}>
-                <div className="bw-kop">
-                  <b>Vraag {n + 1}</b>
-                  {mix && <button type="button" onClick={() => zetVraag(eigen === 'keuze' ? { soort: 'tekst', opties: undefined, goed: '' } : { soort: 'keuze', opties: ['', '', '', ''], goed: 'A', ook: undefined })}>{eigen === 'keuze' ? 'Maak hier typen van' : 'Maak hier meerkeuze van'}</button>}
-                  <button type="button" disabled={!n} aria-label="Eerder" onClick={() => pas({ vragen: schuif(vragen, n, n - 1) })}>↑</button>
-                  <button type="button" disabled={n === vragen.length - 1} aria-label="Later" onClick={() => pas({ vragen: schuif(vragen, n, n + 1) })}>↓</button>
-                  <Weg wat={`vraag ${n + 1}`} onKlik={() => pas({ vragen: zonder(vragen, n) })} />
-                </div>
-                <Vraag soort={eigen} v={v} zet={zetVraag} spelers={spelers} />
-              </article>
-            )
-          })}
+          {r.soort !== 'orde' && (
+            <Meer titel="Voorbeeldvraag" n={r.voorbeeld?.length} telt="gemaakt">
+              <p className="bw-hulp">Een oefenvraag aan het begin van de ronde. Die geeft geen punten, en de spelleider kan hem overslaan.{r.soort === 'lijst' && ' Zet er twee in, één per manier van spelen. Dan stemmen de spelers daarna hoe ze de ronde spelen.'}</p>
+              <Vragen r={r} pas={pas} veld="voorbeeld" spelers={spelers} gasten={gasten} />
+              <button type="button" onClick={() => pas({ voorbeeld: [...(r.voorbeeld || []), nieuwVoorbeeld(r, VOORBEELD.includes(r.soort) ? r.soort : 'keuze', spelers)] })}>Voorbeeld erbij</button>
+            </Meer>
+          )}
+          {soort.nieuw && <Vragen r={r} pas={pas} veld="vragen" spelers={spelers} gasten={gasten} />}
           <div className="bw-rij">
             {soort.nieuw && <button type="button" className="hoofd" onClick={() => pas({ vragen: [...vragen, soort.nieuw(spelers)] })}>Vraag erbij</button>}
             <Weg wat="deze ronde" tekst="Ronde weg" onKlik={weg} />
@@ -277,6 +133,19 @@ export default function Rondes({ q, zet, open, setOpen, fout }) {
   const [kiest, setKiest] = useState(!q.rondes.length)
   const spelers = spelersVan(q).map((s, i) => ({ ...s, naam: s.naam || `Speler ${i + 1}` }))
   const { rondes } = q
+  // People in a chat who do not play.
+  const alles = JSON.stringify(rondes)
+  const gasten = {
+    lijst: q.gasten || [],
+    vrij: (id) => q.gasten?.some((g) => g.id === id) && !alles.includes(`"${id}"`),
+    weg: (id) => zet((oud) => ({ gasten: oud.gasten.filter((g) => g.id !== id) })),
+    erbij: (naam) => {
+      const oud = gasten.lijst.find((g) => g.naam.toLowerCase() === naam.toLowerCase())
+      const id = oud?.id || maakId(naam, [...spelers, ...gasten.lijst].map((s) => s.id))
+      if (!oud) zet((nu) => ({ gasten: [...(nu.gasten || []), { id, naam }] }))
+      return id
+    },
+  }
   const [, mist, wat] = /^Ronde (\d+)(?:, )?:? ?(.*)$/.exec(fout?.message || '') || []
   const kies = (soort) => {
     const s = SOORT[soort]
@@ -290,9 +159,9 @@ export default function Rondes({ q, zet, open, setOpen, fout }) {
       <ol className="bw-rondes">
         {rondes.map((r, i) => (
           <Ronde
-            key={i} r={r} i={i} aantal={rondes.length} spelers={spelers} thema={q.thema} open={open === i} onOpen={() => setOpen(open === i ? -1 : i)}
+            key={i} r={r} i={i} aantal={rondes.length} spelers={spelers} gasten={gasten} thema={q.thema} open={open === i} onOpen={() => setOpen(open === i ? -1 : i)}
             fout={Number(mist) === i + 1 ? wat : ''}
-            zet={(n) => zet((oud) => ({ rondes: wissel(oud.rondes, i, n) }))}
+            zet={(n) => zet((oud) => ({ rondes: oud.rondes.map((x, k) => (k === i ? n(x) : x)) }))}
             weg={() => { zet({ rondes: zonder(rondes, i) }); setOpen(-1) }}
             verplaats={(n) => { zet({ rondes: schuif(rondes, i, i + n) }); setOpen(open === i ? i + n : -1) }}
           />

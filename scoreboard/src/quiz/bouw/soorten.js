@@ -15,3 +15,5 @@ export const SOORT = {
   opdracht: { naam: 'Geheime opdracht', wat: 'Spelers doen de hele avond stiekem een opdracht. De rest raadt welke.', prop: 'knaller', nieuw: (s) => ({ speler: s[0].id, opdrachten: ['', '', ''] }) },
   orde: { naam: 'Spel aan tafel', wat: 'Een spel zonder telefoon. Jij tikt daarna de volgorde aan.', prop: 'beker' },
 }
+// What an example can be, whatever the round is.
+export const VOORBEELD = ['keuze', 'tekst', 'wie', 'meer', 'rang', 'lijst', 'wijs', 'foto', 'video']
