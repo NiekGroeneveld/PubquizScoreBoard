@@ -3,7 +3,7 @@
 import Gesprek from './Gesprek'
 import { leesRij, schrijfRij } from './lijst'
 import { kaal } from './tekst'
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { SPELERS } from '../spelers'
 import { kiesInzet, lees, letter, LETTERS, schrijf } from './loop'
 import { Mini, naamVan, Naam, pad, PAPIERWIT, Tekening, Thema } from './Beeld'
@@ -269,8 +269,39 @@ function useOpHetLaatst(laatste, doe) {
   }, [laatste])
 }
 
+// Room for a sentence or two, on the phone and on the director's screen.
+export const LANG = 200
+
+// A field that grows with its text. The enter key sends, so it holds no new lines.
+export function Groei({ tekst, zet, ...rest }) {
+  const veld = useRef(null)
+  useLayoutEffect(() => {
+    const el = veld.current
+    const pas = () => {
+      el.style.height = 'auto'
+      el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`
+    }
+    pas()
+    // The font can arrive later, and the phone can turn.
+    document.fonts?.ready.then(pas)
+    window.addEventListener('resize', pas)
+    return () => window.removeEventListener('resize', pas)
+  }, [tekst])
+  return (
+    <textarea
+      ref={veld} className="groei" rows={1} maxLength={LANG} autoComplete="off" enterKeyHint="send" {...rest} value={tekst}
+      onChange={(e) => zet(e.target.value.replace(/\s*\n\s*/g, ' '))}
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+        e.preventDefault()
+        e.target.form?.requestSubmit()
+      }}
+    />
+  )
+}
+
 // `vast`: confirmed, so locked. `meld` hears the text that was not sent yet.
-export function Typen({ v, begin, zet, laatste, telefoon, vast, meld, lengte = 60, label = 'Jouw antwoord', plek = 'Typ hier', knop = 'Verander je antwoord' }) {
+export function Typen({ v, begin, zet, laatste, telefoon, vast, meld, label = 'Jouw antwoord', plek = 'Typ hier', knop = 'Verander je antwoord' }) {
   const [tekst, setTekst] = useState(v || begin || '')
   const verstuurd = Boolean(v) && tekst.trim() === v
   useOpHetLaatst(laatste, () => tekst.trim() && !verstuurd && zet(tekst.trim()))
@@ -281,12 +312,13 @@ export function Typen({ v, begin, zet, laatste, telefoon, vast, meld, lengte = 6
   }, [meld, open])
   const stuur = (e) => {
     e.preventDefault()
-    e.target.querySelector('input').blur()
-    if (tekst.trim()) zet(tekst.trim())
+    document.activeElement?.blur?.()
+    if (tekst.trim() && !verstuurd) zet(tekst.trim())
   }
   return (
     <form className={`typ ${telefoon && verstuurd ? 'verstuurd' : ''}`} onSubmit={stuur}>
-      <input aria-label={label} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="send" maxLength={lengte} placeholder={plek} value={tekst} onChange={(e) => setTekst(e.target.value)} />
+      <Groei aria-label={label} autoCorrect="off" spellCheck={false} placeholder={plek} tekst={tekst} zet={setTekst} />
+      {LANG - tekst.length <= 40 && <p className="uitleg">{tekst.length < LANG ? `Nog ${LANG - tekst.length} ${LANG - tekst.length === 1 ? 'teken' : 'tekens'}` : 'Langer kan niet.'}</p>}
       {!vast && <button className="hoofd" disabled={telefoon && (verstuurd || !tekst.trim())}>{telefoon && verstuurd ? 'Verstuurd ✓' : v ? knop : 'Verstuur'}</button>}
       {v && !(telefoon && verstuurd) && <p className="bewaard">Verstuurd: {v}</p>}
       {telefoon && !vast && <p className="uitleg">{verstuurd ? 'Je mag het nog veranderen.' : v ? 'Dit is nog niet verstuurd.' : 'Spelfouten zijn niet erg.'}</p>}

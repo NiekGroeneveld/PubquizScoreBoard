@@ -5,7 +5,7 @@
 // keeps the key after the first time. Even the name of the folder says nothing;
 // it comes from the key. scripts/zet-online.mjs makes the folder.
 //
-//   klaar/<folder>/kop            what it is: { naam, versie, maat, delen }
+//   klaar/<folder>/kop            what it is: { naam, versie, gemaakt, maat, delen }
 //   klaar/<folder>/<versie>-<n>   the package (see pakket.js) in pieces
 import { bewaarLokaal, leesLokaal } from '../opslag'
 import { naar64, van64 } from './inhoud'
@@ -62,13 +62,22 @@ export async function onlineQuizzen() {
       const heeft = naam && (await compleet(naam))
       try {
         const kop = JSON.parse(new TextDecoder().decode(await lees(sleutel, 'kop')))
-        return { ...kop, sleutel, stand: !heeft ? 'mist' : versie === kop.versie ? 'klaar' : 'nieuw' }
+        // The same quiz can also have come from a file, so the dates decide.
+        const hier = Date.parse(sjablonen().find((s) => s.naam === kop.naam)?.versie) || 0
+        const zelfde = kop.gemaakt ? Date.parse(kop.gemaakt) <= hier : versie === kop.versie
+        return { ...kop, sleutel, stand: !heeft ? 'mist' : zelfde ? 'klaar' : 'nieuw' }
       } catch (err) {
         // Without internet the quiz that is here still works.
         return { sleutel, naam, stand: heeft ? 'klaar' : 'weg', fout: err.message }
       }
     })
   )
+}
+
+// What stands online of this quiz, for a browser that has its key. Null without internet.
+export async function nieuwsteOnline(naam) {
+  const koppen = await Promise.all(lijst().map(({ sleutel }) => lees(sleutel, 'kop').then((k) => ({ ...JSON.parse(new TextDecoder().decode(k)), sleutel }), () => null)))
+  return koppen.filter((k) => k?.naam === naam && k.gemaakt).sort((a, b) => Date.parse(b.gemaakt) - Date.parse(a.gemaakt))[0] || null
 }
 
 export async function haalOnline({ sleutel, naam, versie, delen }, onStap = () => {}) {

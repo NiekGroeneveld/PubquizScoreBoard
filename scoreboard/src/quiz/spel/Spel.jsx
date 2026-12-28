@@ -245,6 +245,10 @@ function Leiding({ gameId, data, stijl, spel, offline, mode }) {
       offline={offline}
       links={links}
       onZelf={brief && ((tekst) => schrijfBrief(tekst, brief.publiek))}
+      onVersie={async (nieuw) => {
+        await plaats(leesBestand(JSON.stringify(nieuw)))
+        maakActies({ quiz: maakQuiz(nieuw, naamVan), spelers: alle(), naam: naamVan, lees: () => spel.current.nu(), wijzig: (d) => spel.current.wijzig(d) }).vervang(quiz)
+      }}
       onBestand={async (tekst) => {
         const nieuw = leesBestand(tekst)
         await plaats(nieuw)

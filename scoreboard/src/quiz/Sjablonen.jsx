@@ -5,8 +5,10 @@ import { maakQuiz } from './spel/loop'
 import { mediaVan, useStatus } from './spel/media'
 import { haalOnline, onlineQuizzen, sleutelUitLink } from './spel/online'
 import { openPakket, sjablonen } from './spel/pakket'
+import { versieTekst } from './spel/versie'
 
-function Sjabloon({ inhoud }) {
+// `nieuw`: a newer version of it stands online.
+function Sjabloon({ inhoud, nieuw, onHaal }) {
   const quiz = useMemo(() => maakQuiz(inhoud), [inhoud])
   const namen = useMemo(() => mediaVan(quiz), [quiz])
   const stand = useStatus(namen)
@@ -14,8 +16,16 @@ function Sjabloon({ inhoud }) {
   const vragen = quiz.rondes.reduce((n, r) => n + r.vragen.length, 0)
   return (
     <div className="sjabloon-rij">
-          <button type="button" className="knop sjabloon" onClick={() => begin(inhoud)}>
-      {inhoud.naam || 'Quiz'}
+      {nieuw && (
+        <div className="sjabloon-nieuw">
+          <b>Er is een nieuwere versie</b>
+          <p>Van {versieTekst({ versie: nieuw.gemaakt })}. Op deze computer staat die van {versieTekst(inhoud)}.</p>
+          <button type="button" className="knop" onClick={() => onHaal(nieuw)}>Werk bij ({Math.round(nieuw.maat / 1e6)} MB)</button>
+        </div>
+      )}
+    <button type="button" className={`knop sjabloon ${nieuw ? 'licht' : ''}`} onClick={() => begin(inhoud)}>
+      {nieuw ? `Speel toch de oude ${inhoud.naam || 'quiz'}` : inhoud.naam || 'Quiz'}
+      <small>Versie van {versieTekst(inhoud)}</small>
       <small>
         {vragen} vragen. {!namen.length ? 'Klaar om te spelen' : mis ? `${mis} van ${namen.length} filmpjes en foto's ontbreken` : "Alle filmpjes en foto's staan klaar"}
       </small>
@@ -71,20 +81,26 @@ export default function Sjablonen() {
       const sleutel = sleutelUitLink()
       if (sleutel) kijk(sleutel)
     }
+    // A page that stayed open since yesterday looks again.
+    const terug = () => document.visibilityState === 'visible' && onlineQuizzen().then(setOnline, () => {})
     window.addEventListener('hashchange', anders)
-    return () => window.removeEventListener('hashchange', anders)
+    document.addEventListener('visibilitychange', terug)
+    return () => {
+      window.removeEventListener('hashchange', anders)
+      document.removeEventListener('visibilitychange', terug)
+    }
     // Once, when the page opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   return (
     <>
-      {!bezig && lijst.map((inhoud) => <Sjabloon key={inhoud.naam} inhoud={inhoud} />)}
+      {!bezig && lijst.map((inhoud) => <Sjabloon key={inhoud.naam} inhoud={inhoud} nieuw={online.find((q) => q.stand === 'nieuw' && q.naam === inhoud.naam)} onHaal={haalOp} />)}
       {!bezig &&
         online
-          .filter((q) => q.stand === 'mist' || q.stand === 'nieuw')
+          .filter((q) => q.stand === 'mist')
           .map((q) => (
             <button key={q.sleutel} type="button" className="knop" onClick={() => haalOp(q)}>
-              {q.stand === 'nieuw' ? `Haal de nieuwe versie van ${q.naam}` : `Haal ${q.naam} op`} ({Math.round(q.maat / 1e6)} MB)
+              Haal {q.naam} op ({Math.round(q.maat / 1e6)} MB)
             </button>
           ))}
       <button type="button" className="knop licht" disabled={bezig} onClick={() => kies.current.click()}>

@@ -11,7 +11,7 @@ import Instellingen, { samenvatting } from './Instellingen'
 import { useWakker } from '../podium'
 import { EmojiKnop } from './Emoji'
 import { Antwoord, getal, Kop, Naam, naamVan, teken, Tekening, Thema } from './Beeld'
-import Invullen, { Gezicht, Inzetten, opdrachtKeuzes, Stemmen } from './Invullen'
+import Invullen, { Gezicht, Groei, Inzetten, opdrachtKeuzes, Stemmen } from './Invullen'
 import { useKlok } from './klok'
 import { knoppen } from './knoppen'
 import { LAPTOP, Toets } from './Toets'
@@ -21,6 +21,7 @@ import Muziek, { useGeluid } from './Muziek'
 import { TvKnoppen, useToetsen, useTv } from './Schermen'
 import Spelers, { Telefoons, useControle, verbinding } from './Spelers'
 import Tv from './Tv'
+import { versieTekst, zoekNieuwer } from './versie'
 import Vragen from './Vragen'
 import Groepen, { Gezichtje, Opbouw, Oordelen, TypLijst } from './Groepen'
 import { Zeker } from './Zeker'
@@ -76,7 +77,8 @@ function volgendeNaam(b) {
       if (hintsOpen(b) < (vraag.hints?.length || 0)) return `Toon hint ${hintsOpen(b) + 1}`
       if (vraag.opdracht && !b.betKlaar) return `${naamVan(vraag.van)} ${b.bet ? 'typt' : 'kiest'} nog`
       if (vraag.soort === 'lijst') return 'Toon de lijst'
-      return b.bet === 'geen' ? `Sla ${naamVan(vraag.van)} over` : 'Start antwoorden'
+      if (b.bet === 'geen') return `Sla ${naamVan(vraag.van)} over`
+      return !b.vroeg ? 'Start antwoorden' : b.allesBinnen ? 'Stop antwoorden' : 'Toon wie er klaar is'
     case 'open':
       if (!b.allesBinnen) return `Nog ${b.inst.tel} tellen`
       return vraag.geheim ? 'Stop met tekenen' : 'Stop antwoorden'
@@ -138,14 +140,14 @@ function status(b, id) {
   if (!b.online(id)) return ['weg', 'Telefoon weg']
   if (b.stil(id)) return ['weg', 'Telefoon reageert niet']
   if (b.antwoord(id) && b.st.s === 'vraag' && b.fase !== 'stem') return ['nee', 'Nog niet compleet']
-  return ['nee', b.invoer || b.st.s === 'inzet' ? 'Denkt na' : 'Geen antwoord']
+  return ['nee', b.invoer || b.vroeg || b.st.s === 'inzet' ? 'Denkt na' : 'Geen antwoord']
 }
 
 /* ---------- top: what the TV shows, and what comes next ---------- */
 // Where the evening is, and what only the director may know.
 const watVraag = (vraag) => (vraag.geheim ? 'Iedereen tekent' : vraag.lied ? `${vraag.lied}, ${vraag.artiest}` : vraag.vraag)
 function Waar({ b, antwoord, live, terug, children }) {
-  const invoer = !b.poll && (b.invoer || ['dicht', 'inzet'].includes(b.fase) || Boolean(b.lijst?.typ))
+  const invoer = !b.poll && (b.invoer || b.vroeg || ['dicht', 'inzet'].includes(b.fase) || Boolean(b.lijst?.typ))
   const wie = b.vraag && b.st.s === 'vraag' ? b.raders : b.spelers
   const n = wie.filter(b.heeft).length
   return (
@@ -175,7 +177,7 @@ function Waar({ b, antwoord, live, terug, children }) {
 /* ---------- the one row of buttons that runs the quiz ---------- */
 function Stuur({ b, acties }) {
   const over = useKlok(b.telt ? b.regie.aftelTot : null, b.data.verschil)
-  const verder = b.telt ? `Sluit nu${over ? `. Nog ${over}` : ''}` : volgendeNaam(b)
+  const verder = b.telt && b.invoer ? `Sluit nu${over ? `. Nog ${over}` : ''}` : volgendeNaam(b)
   return (
     <div className="r-stuur">
       <div className="r-knop">
@@ -188,7 +190,7 @@ function Stuur({ b, acties }) {
       </div>
       <div className="r-extra" hidden={Boolean(b.poll && !b.poll.vormen)}>
         {!b.poll && niemandPunten(b) && <Zeker vraag="Zeker? Tik nog een keer" onZeker={acties.niemandGoed}>Niemand had het goed, ga door</Zeker>}
-        {knoppen(b, acties).map(({ toets, tekst, doe }) => (
+        {knoppen(b, acties).filter((k) => !k.menu).map(({ toets, tekst, doe }) => (
           <button key={toets} type="button" className={{ P: 'r-auto', X: 'r-fout' }[toets]} onClick={doe}><Toets>{toets}</Toets>{tekst}</button>
         ))}
       </div>
@@ -197,6 +199,21 @@ function Stuur({ b, acties }) {
 }
 
 // Small extras for the director: tap one, and then who it is for.
+// What you do now and then with the question that is on.
+function Zelden({ b, acties, onKlaar }) {
+  const rij = b.poll ? [] : knoppen(b, acties).filter((k) => k.menu)
+  return rij.length > 0 && (
+    <section className="r-zelden" aria-label="Nu">
+      <h3>Nu</h3>
+      <div>
+        {rij.map(({ toets, tekst, doe }) => (
+          <button key={toets} type="button" onClick={() => { doe(); onKlaar() }}><Toets>{toets}</Toets>{tekst}</button>
+        ))}
+      </div>
+    </section>
+  )
+}
+
 function Grappen({ b, acties }) {
   const [kies, setKies] = useState(null)
   const doe = (soort) => {
@@ -233,9 +250,49 @@ function Grappen({ b, acties }) {
   )
 }
 
-function Meldingen({ b, acties, laat, offline }) {
+// An older version of the quiz is in play than the newest one that is ready. It
+// looks when this screen opens, and again when you come back to it.
+function Versie({ quiz, onVersie }) {
+  const [nieuwer, setNieuwer] = useState(null)
+  const [bezig, setBezig] = useState('')
+  useEffect(() => {
+    if (quiz.voorbeeld) return
+    let weg = false
+    const kijk = () => document.visibilityState === 'visible' && zoekNieuwer(quiz).then((n) => !weg && setNieuwer(n), () => {})
+    kijk()
+    const t = setInterval(kijk, 300000)
+    document.addEventListener('visibilitychange', kijk)
+    return () => {
+      weg = true
+      clearInterval(t)
+      document.removeEventListener('visibilitychange', kijk)
+    }
+  }, [quiz])
+  if (!nieuwer) return null
+  const werkBij = async () => {
+    setBezig('Even wachten')
+    try {
+      await onVersie(await nieuwer.haal(setBezig))
+      setNieuwer(null)
+      setBezig('')
+    } catch (err) {
+      setBezig(`Bijwerken lukte niet. ${err.message}`)
+    }
+  }
+  return (
+    <div className="r-meld r-versie">
+      <b>Je speelt een oude versie van de quiz.</b> Deze is van {versieTekst(quiz)}, de nieuwste van {versieTekst(nieuwer)}. De spelers en de punten blijven staan.{' '}
+      <button type="button" disabled={Boolean(bezig) && !/lukte niet/.test(bezig)} onClick={werkBij}>Werk bij</button>
+      {bezig && <span role="status">{bezig}</span>}
+    </div>
+  )
+}
+
+function Meldingen({ b, acties, laat, offline, onVersie }) {
   return (
     <>
+      <Versie quiz={b.quiz} onVersie={onVersie} />
+      {['omslag', 'join'].includes(b.fase) && !b.quiz.voorbeeld && <p className="r-goed">{b.quiz.naam}, versie van <b>{versieTekst(b.quiz)}</b></p>}
       <MediaMelding b={b} />
       {offline && (
         <div className="r-meld">
@@ -470,7 +527,7 @@ function Wedden({ b, acties, onZelf }) {
             setTekst('')
           }}
         >
-          <input aria-label={`Opdracht ${eigen} van ${naamVan(van)}`} placeholder={`Of typ opdracht ${eigen} voor ${naamVan(van)}`} autoComplete="off" maxLength={90} value={tekst} onChange={(e) => setTekst(e.target.value)} />
+          <Groei aria-label={`Opdracht ${eigen} van ${naamVan(van)}`} placeholder={`Of typ opdracht ${eigen} voor ${naamVan(van)}`} tekst={tekst} zet={setTekst} />
           <button>Gebruik als {eigen}</button>
         </form>
       )}
@@ -629,7 +686,7 @@ function taak(b) {
     case 'eind': return ['De einduitslag', b.finale.volgende ? 'Elke klik toont één plek. Alleen jij ziet hier de stand al.' : 'Dit was de quiz.']
     case 'stand': return ['Klopt de stand?', 'Geef hier punten, of haal ze weg.']
     case 'orde': return ['Wie won?', 'Tik iedereen aan, van beste naar slechtste.']
-    case 'lees': return vraag.opdracht ? [`Welke missie deed ${naamVan(vraag.van)}?`, 'Alleen jij ziet deze teksten.'] : ['Lees de vraag voor', pijl]
+    case 'lees': return vraag.opdracht ? [`Welke missie deed ${naamVan(vraag.van)}?`, 'Alleen jij ziet deze teksten.'] : ['Lees de vraag voor', b.vroeg ? `Ze kunnen al antwoorden op hun telefoon. ${pijl}` : pijl]
     case 'open': return ['Wacht op de antwoorden', 'Gelijke antwoorden staan bij elkaar.']
     case 'stem': return ['Ze stemmen', '']
     case 'dicht': return ['Alle antwoorden zijn binnen', 'Op tv staat nog niets. Jij ziet ze al.']
@@ -891,7 +948,7 @@ function QuizTab({ b, acties, spel, links, tv, onBestand }) {
       </button>
 
       <h3>Vragen</h3>
-      <p>{b.quiz.voorbeeld ? 'Dit zijn voorbeeldvragen. Laad het bestand met de echte vragen, of maak ze zelf.' : b.quiz.naam}</p>
+      <p>{b.quiz.voorbeeld ? 'Dit zijn voorbeeldvragen. Laad het bestand met de echte vragen, of maak ze zelf.' : <>{b.quiz.naam}, versie van <b>{versieTekst(b.quiz)}</b></>}</p>
       <div className="r-bar">
         <button type="button" onClick={() => kies.current.click()}>Laad een quizbestand</button>
         <input ref={kies} type="file" className="kies-quiz" hidden onChange={laad} />
@@ -931,7 +988,7 @@ const LIJF = { antw: Antwoorden, vragen: Vragen, punten: Punten, spelers: Speler
 
 const spelId = (adres) => new URL(adres).searchParams.get('game')
 
-export default function Regie({ b: spelBeeld, acties, spel, offline, links, onBestand, onZelf }) {
+export default function Regie({ b: spelBeeld, acties, spel, offline, links, onBestand, onVersie, onZelf }) {
   const { stijl } = useContext(Thema)
   const [tab, setTab] = useState('antw')
   useWakker()
@@ -978,16 +1035,16 @@ export default function Regie({ b: spelBeeld, acties, spel, offline, links, onBe
   // and only if the question is still open.
   const { aftelTot } = b.regie
   useEffect(() => {
-    if (!aftelTot || !b.invoer) return
+    if (!aftelTot || !(b.invoer || b.vroeg)) return
     const plek = b.i
     const t = setTimeout(() => {
       const nu = acties.beeld()
-      if (nu.i === plek && nu.regie.aftelTot === aftelTot) acties.verder()
+      if (nu.i === plek && nu.regie.aftelTot === aftelTot) nu.vroeg ? acties.sluit() : acties.verder()
     }, Math.max(0, aftelTot - Date.now() - b.data.verschil))
     return () => clearTimeout(t)
     // A clock correction halfway should not restart it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aftelTot, b.invoer, b.i, acties])
+  }, [aftelTot, b.invoer, b.vroeg, b.i, acties])
 
   // A guess came in: the phones hear whether it was right.
   const gok = b.lijst?.max ? b.spelers.map((id) => `${id}${b.lijst.raak(id)}`).join() : null
@@ -1080,7 +1137,7 @@ export default function Regie({ b: spelBeeld, acties, spel, offline, links, onBe
       <div className={`r-midden ${zij ? '' : 'heel'}`}>
         {instel && <Instellingen b={b} acties={acties} geluid={geluid} onKlaar={() => setInstel(false)} />}
         <section className="r-paneel" hidden={instel}>
-          <Meldingen b={b} acties={acties} laat={laat} offline={offline} />
+          <Meldingen b={b} acties={acties} laat={laat} offline={offline} onVersie={(nieuw) => { setKijk(null); return onVersie(nieuw) }} />
           <Taak b={toon} tab={tab} terug={Boolean(terug)} />
           <Lijf b={tab === 'antw' ? toon : b} acties={tab === 'antw' && terug ? terugActies : acties} spel={spel} links={links} tv={tv} onKijk={(i) => bekijk({ i, antw: false })} onHeen={() => setTab('antw')} onBestand={laad} onZelf={onZelf} terugkijken={Boolean(terug)} kort />
         </section>
@@ -1101,6 +1158,7 @@ export default function Regie({ b: spelBeeld, acties, spel, offline, links, onBe
         </button>
         {lade === 'extra' && !terug && (
           <div className="r-lade">
+            <Zelden b={b} acties={acties} onKlaar={() => setLade(null)} />
             {b.i > 2 && <Grappen b={b} acties={acties} />}
             <h3>Snel stemmen</h3>
             <SnelStemmen b={b} acties={acties} />

@@ -7,7 +7,7 @@ import { maakFinale } from './finale'
 import { typStand } from './lijst'
 import { afstand, kaal } from './tekst'
 import { stemming } from './stemmen'
-import { INST, lijstTypt, metMin, regelsVan, teltVan } from './afspraken'
+import { instVan, lijstTypt, metMin, regelsVan, teltVan } from './afspraken'
 import { SPELERS, spelersVan } from '../spelers'
 import { isBrief, leesBrief } from './slot'
 import { goedeLetters, letter, LETTERS, soortVan } from './soorten'
@@ -318,6 +318,10 @@ export const REGIE = { v: 0, i: 0, onth: 0, namen: true }
 export const invoerKey = (st, vraag) =>
   !vraag ? null : st.s === 'inzet' ? `${vraag.key}-inzet` : st.f === 'stem' ? `${vraag.key}-stem` : st.f === 'lees' && vraag.opdracht ? `${vraag.key}-bet` : vraag.key
 
+// Questions the phones can answer while they are still being read. A drawing is
+// not one: its subject is a secret, and the slide before it says so.
+export const kanMeteen = (st, vraag) => st?.f === 'lees' && Boolean(vraag) && vraag.soort !== 'lijst' && !vraag.geheim
+
 // A ranking can leave people out.
 export const kandidaten = (vraag) => (vraag.woorden ? vraag.woorden.map((_, i) => letter(i)) : vraag.namen || SPELERS.map((s) => s.id).filter((id) => vraag.goed.includes(id)))
 
@@ -356,7 +360,7 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
   if (basis?.iedereen) basis = { ...basis, goed: spelers }
   if (basis?.meeste) basis = metMeeste(basis, spelers, q.gesloten?.[basis.key] ? q.vast?.[basis.key] : null)
   // What the director set for tonight, and what that means for this question.
-  const inst = { ...INST, ...regie.inst }
+  const inst = instVan(regie.inst, st.r)
   const telt = teltVan(q, inst, st, basis, ruweRonde)
   const typt = ruweRonde?.soort === 'lijst' && lijstTypt(inst, basis)
   let ronde = ruweRonde
@@ -488,7 +492,8 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
   const snelste = () => {
     if (!vraag || !telt.snel || vraag.soort === 'teken') return null
     if (telt.zeker) {
-      const wie = raders.filter((id) => zeker(id)?.t && record(vraag.key, id)?.v && (!telt.eis || (maxPunten(id) > 0 && (ruw(id) ?? voorstel(id)) >= maxPunten(id))))
+      // Whoever took it back once is out of it for this question.
+      const wie = raders.filter((id) => zeker(id)?.t && !zeker(id).n && record(vraag.key, id)?.v && (!telt.eis || (maxPunten(id) > 0 && (ruw(id) ?? voorstel(id)) >= maxPunten(id))))
       return wie.sort((x, y) => zeker(x).t - zeker(y).t)[0] || null
     }
     const goed = raders.filter((id) => {
@@ -549,12 +554,14 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
 
   // "Next" first lets people finish: it starts a countdown, unless everyone is in.
   const invoer = st.f === 'open' || st.f === 'stem' || Boolean(lijst?.typ && !lijst.dicht)
+  // The question is still on the TV, but answers are welcome already.
+  const vroeg = inst.meteen && kanMeteen(st, vraag) && !q.gesloten?.[vraag.key]
   // In a list there is always one more to think of, until everyone is out.
-  const allesBinnen = invoer && (lijst ? lijst.vol : st.f === 'stem' ? spelers.every(heeft) : raders.every(heeft))
+  const allesBinnen = (invoer || vroeg) && (lijst ? lijst.vol : st.f === 'stem' ? spelers.every(heeft) : raders.every(heeft))
 
   return {
     vb,
-    invoer, telt: invoer && Boolean(regie.aftelTot), allesBinnen,
+    invoer, vroeg, telt: (invoer || vroeg) && Boolean(regie.aftelTot), allesBinnen,
     quiz, data, regie, i, st, teller: teller(), bet, ruweBet, betKlaar, raders, bezoekbaar,
     tekening: vraag?.tekening ? record(vraag.tekening, vraag.van)?.v : null,
     isA: (id) => Boolean(vraag) && ruw(id) === 'A',

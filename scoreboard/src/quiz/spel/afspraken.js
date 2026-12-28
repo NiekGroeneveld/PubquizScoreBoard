@@ -16,9 +16,11 @@ export const INST = {
   zekerTerug: true, // whether that is allowed
   zekerGoed: true, // the bonus is only for a right answer
   min: 0, // points off for a wrong answer
+  ronde: null, // { r2: { auto: 30 } }: other than the whole quiz, for one round
   per: null, // { r2: { punten: 1, alles: 2 } }: other points than the quiz says, for one round
   reeks: false, // the TV shows how many questions in a row someone got points for
   dubbel: null, // { r2: true }: rounds that count double
+  meteen: true, // phones can answer as soon as the question is on the TV, not only once the director opens it
   auto: 0, // seconds per question, 0: the director closes it
   tel: 10, // seconds of the last countdown
   vast: false, // an answer that is sent cannot be changed
@@ -36,13 +38,17 @@ export const INST = {
   lijstWie: true, // whether the TV shows who had an answer; 'eind': once the list is shown
 }
 
+// What holds in one round: the settings of the whole quiz, and what that round
+// does differently.
+export const instVan = (inst, r) => ({ ...INST, ...inst, ...inst?.ronde?.[`r${r}`] })
+
 // An example can have its own way to play (vraag.vorm).
 export const lijstTypt = (inst, vraag) => (vraag?.vorm || inst.lijstPer?.[vraag?.key] || inst.lijst) === 'typ'
 
 export const isRondeDubbel = (inst, r) => Boolean(inst.dubbel?.[`r${r}`])
 
 // Confirming is for trivia: questions of the quiz itself, not about someone.
-const metZeker = (ronde, vraag) => ['keuze', 'tekst'].includes(ronde?.soort) && !ronde.inzet && !vraag?.van
+export const metZeker = (ronde, vraag) => ['keuze', 'tekst'].includes(ronde?.soort) && !ronde.inzet && !vraag?.van
 
 const NIETS = { maal: 1, snel: 0, min: 0, een: 1 }
 
@@ -78,6 +84,13 @@ const punt = (n) => (n === 1 ? '1 punt' : `${getal(n)} punten`)
 const metSnel = (ronde) => !['teken', 'schets', 'lijst', 'orde'].includes(ronde.soort)
 export const metMin = (ronde, soort = ronde.soort) => !ronde.inzet && !['teken', 'wijs', 'lijst', 'orde'].includes(soort)
 
+// The settings a round can do differently, as far as they do something there.
+export function rondeKeuzes(ronde) {
+  if (['lijst', 'orde'].includes(ronde.soort)) return []
+  const teken = ronde.soort === 'teken'
+  return [!teken && 'meteen', !teken && 'auto', metSnel(ronde) && 'snel', metMin(ronde) && 'min', 'toon', !teken && 'anoniem', !teken && 'vast'].filter(Boolean)
+}
+
 // The rules that differ from usual, for the TV and the phones. `kort` is for
 // next to a question, `lang` for the title of a round.
 export function regelsVan({ ronde, inst, telt, st, vraag }) {
@@ -86,7 +99,7 @@ export function regelsVan({ ronde, inst, telt, st, vraag }) {
   if (ronde) {
     const speelt = !['stand', 'eind'].includes(st.s)
     if (speelt && telt.maal > 1) regel('dubbel', telt.maal === 2 ? 'Dubbele punten' : `Punten ×${telt.maal}`, `${telt.maal === 2 ? 'Dubbele punten' : `Punten ×${telt.maal}`}: alles telt ${telt.maal} keer`)
-    if (speelt && telt.zeker) regel('snel', `Bevestig als eerste: +${getal(telt.snel)}`, `Als eerste bevestigd${telt.eis ? ' en goed' : ''}: ${punt(telt.snel)} extra${telt.straf ? `. Terugnemen kost ${punt(telt.straf)}` : ''}`)
+    if (speelt && telt.zeker) regel('snel', `Bevestig als eerste: +${getal(telt.snel)}`, `Als eerste bevestigd${telt.eis ? ' en goed' : ''}: ${punt(telt.snel)} extra${telt.straf ? `. Terugnemen kost ${punt(telt.straf)} en de bonus` : ''}`)
     else if (speelt && telt.snel && metSnel(ronde)) regel('snel', `Snelste +${getal(telt.snel)}`, `Als eerste goed: ${punt(telt.snel)} extra`)
     if (speelt && telt.min && metMin(ronde)) regel('min', `Fout −${telt.min}`, `Fout antwoord: ${punt(telt.min)} eraf`)
     if (speelt && inst.auto && !['teken', 'lijst', 'orde'].includes(ronde.soort)) regel('auto', `${inst.auto} tellen`, `${inst.auto} tellen per vraag`)
