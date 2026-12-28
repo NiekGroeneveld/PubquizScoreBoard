@@ -5,7 +5,6 @@ import { SPELERS } from '../spelers'
 import { kiesInzet, lees, letter, LETTERS, schrijf } from './loop'
 import { Mini, naamVan, Naam, pad, PAPIERWIT, Tekening, Thema } from './Beeld'
 
-const IEDEREEN = SPELERS.map((s) => s.id)
 const KLEUREN = [
   ['#4A0510', 'Donkerrood'],
   ['#A80E22', 'Rood'],
@@ -28,7 +27,7 @@ export function Gezicht({ id, gekozen, bezet, plek, disabled, onClick, children 
     </button>
   )
 }
-const Raster = ({ wie = IEDEREEN, gekozen, plek, onKies }) => (
+const Raster = ({ wie = SPELERS.map((s) => s.id), gekozen, plek, onKies }) => (
   <div className="raster">
     {wie.map((id) => (
       <Gezicht key={id} id={id} gekozen={gekozen(id)} plek={plek?.(id)} onClick={() => onKies(id)} />

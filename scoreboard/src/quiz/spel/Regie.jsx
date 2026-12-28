@@ -3,7 +3,7 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { SPELERS } from '../spelers'
 import { openPakket } from './pakket'
-import { FILM, goedTekst, half, heeftFilm, kandidaten, lees, letter, NIEMAND, ordePunten, WINNAAR } from './loop'
+import { FILM, goedTekst, half, heeftFilm, hintsOpen, kandidaten, lees, letter, NIEMAND, ordePunten, WINNAAR } from './loop'
 import { useWakker } from '../podium'
 import { Antwoord, Kop, Naam, naamVan, teken, Tekening, Thema } from './Beeld'
 import Invullen, { Gezicht, Inzetten, opdrachtKeuzes, Stemmen } from './Invullen'
@@ -49,6 +49,7 @@ function volgendeNaam(b) {
     case 'lees':
       if (vraag.geheim) return 'Start met tekenen'
       if (heeftFilm(vraag) && !b.regie.film) return 'Speel het filmpje'
+      if (hintsOpen(b) < (vraag.hints?.length || 0)) return `Toon hint ${hintsOpen(b) + 1}`
       if (vraag.opdracht && !b.betKlaar) return `${naamVan(vraag.van)} ${b.bet ? 'typt' : 'kiest'} nog`
       if (vraag.soort === 'lijst') return 'Toon de lijst'
       return b.bet === 'geen' ? `Sla ${naamVan(vraag.van)} over` : 'Start antwoorden'
@@ -69,7 +70,7 @@ function volgendeNaam(b) {
     case 'inzet':
       return 'Sluit de inzet, toon de vraag'
     case 'goed':
-      if (!b.onthuld) return vraag.soort === 'rang' ? `Toon plek ${vraag.goed.length - b.regie.onth}` : 'Open het volgende cadeau'
+      if (!b.onthuld) return vraag.soort === 'rang' ? `Toon plek ${vraag.goed.length - b.regie.onth}` : b.data.stijl === 'vuurwerknacht' ? 'Steek de volgende vuurpijl af' : 'Open het volgende cadeau'
       return daarna[straks.f || straks.s]
     case 'ronde':
       if (straks.s === 'orde') return 'Begin'
@@ -590,6 +591,7 @@ function Antwoorden({ b, acties, links, onZelf, terugkijken, kort }) {
       {b.fase === 'goed' && b.vraag.opdracht && b.bet !== 'geen' && (
         <div className="r-meld">Bevestigen drie getuigen de missie van {naamVan(b.vraag.van)}? Tik dan bij {naamVan(b.vraag.van)} op Ja, 3 getuigen. Anders op Nee: dan levert de missie niets op.</div>
       )}
+      {b.vraag.hints && b.fase === 'lees' && <p className="r-goed">Hints: {b.vraag.hints.map((h, i) => b.vraag.hintnamen?.[i] || h).join(', ')}</p>}
       {isVraag && !b.vraag.geheim && (!kort || !HEEFT_GOED(b.vraag)) && (
         <p className="r-goed">
           {b.vraag.soort === 'teken' ? 'Winnaar' : b.vraag.soort === 'wijs' ? 'Meeste stemmen' : 'Goed antwoord'}: <b>{goedTekst(b, naamVan)}</b>
@@ -719,6 +721,7 @@ function Punten({ b, acties, spel }) {
 function QuizTab({ b, acties, spel, links, tv, onBestand }) {
   const [melding, setMelding] = useState('')
   const kies = useRef(null)
+  const stof = b.data.stijl === 'vuurwerknacht' ? 'Goudstof staat' : 'Sneeuw en goudstof staan'
   const kopieer = (tekst, wat) =>
     navigator.clipboard.writeText(tekst).then(
       () => setMelding(`${wat} gekopieerd`),
@@ -757,14 +760,15 @@ function QuizTab({ b, acties, spel, links, tv, onBestand }) {
         </ol>
       </details>
       <button type="button" className="r-licht" aria-pressed={Boolean(b.regie.kalm)} onClick={acties.kalm}>
-        {b.regie.kalm ? 'Sneeuw en goudstof staan uit. Zet aan' : 'Hapert de tv? Zet sneeuw en goudstof uit'}
+        {b.regie.kalm ? `${stof} uit. Zet aan` : `Hapert de tv? Zet ${stof === 'Goudstof staat' ? 'goudstof' : 'sneeuw en goudstof'} uit`}
       </button>
 
       <h3>Vragen</h3>
-      <p>{b.quiz.voorbeeld ? 'Dit zijn voorbeeldvragen. Laad het bestand met de echte vragen.' : b.quiz.naam}</p>
+      <p>{b.quiz.voorbeeld ? 'Dit zijn voorbeeldvragen. Laad het bestand met de echte vragen, of maak ze zelf.' : b.quiz.naam}</p>
       <div className="r-bar">
         <button type="button" onClick={() => kies.current.click()}>Laad een quizbestand</button>
         <input ref={kies} type="file" className="kies-quiz" hidden onChange={laad} />
+        <button type="button" onClick={() => window.open(`?maak=${spelId(links.tv)}`, '_blank')}>Bewerk een kopie van deze quiz</button>
       </div>
 
       <Bestanden quiz={b.quiz} />
@@ -801,6 +805,7 @@ const LIJF = { antw: Antwoorden, vragen: Vragen, punten: Punten, spelers: Speler
 const spelId = (adres) => new URL(adres).searchParams.get('game')
 
 export default function Regie({ b: spelBeeld, acties, spel, offline, links, onBestand, onZelf }) {
+  const { stijl } = useContext(Thema)
   const [tab, setTab] = useState('antw')
   useWakker()
   const controle = useControle(spelBeeld, spel)
@@ -878,7 +883,7 @@ export default function Regie({ b: spelBeeld, acties, spel, offline, links, onBe
   }
   const antwoord = toon.vraag && HEEFT_GOED(toon.vraag) && goedTekst(toon, naamVan)
   return (
-    <main className="regie kerstnacht">
+    <main className={`regie kerstnacht ${stijl.klasse || ''}`}>
       <section className="r-links">
         <div className="r-merk">
           <b>{terug ? 'Je kijkt terug' : 'Nu op tv'}</b>

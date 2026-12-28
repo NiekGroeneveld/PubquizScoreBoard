@@ -3,8 +3,11 @@
 // `inhoud` is one quiz: rounds with questions. The evening is one flat list of
 // steps (the loop), and the director's position is an index in it. The TV and
 // the director derive everything from inhoud + the stored game data.
-import { SPELERS } from '../spelers'
+import { SPELERS, spelersVan } from '../spelers'
 import { isBrief, leesBrief } from './slot'
+import { goedeLetters, letter, LETTERS, soortVan } from './soorten'
+
+export { goedeLetters, letter, LETTERS, soortVan }
 
 export const PAPIER = [
   ['rood', 'Rood'],
@@ -12,13 +15,6 @@ export const PAPIER = [
   ['ivoor', 'Wit'],
   ['blauw', 'Blauw'],
 ]
-export const LETTERS = 'ABCDEFGHIJKLMNOP'
-export const letter = (i) => LETTERS[i]
-
-// Kinds of rounds. A question in them has a kind of its own (vraag.soort),
-// which decides how people answer it: "opdracht" and "schets" are typed.
-export const SOORTEN = ['wie', 'meer', 'keuze', 'wijs', 'tekst', 'teken', 'rang', 'opdracht', 'schets', 'orde', 'lijst', 'video', 'foto']
-
 // Videos and photos stay on the director's computer; a quiz has only names.
 export const FILM = /\.(mov|mp4|m4v|webm)$/i
 export const heeftFilm = (vraag) => Boolean(vraag?.media?.some((naam) => FILM.test(naam)))
@@ -33,7 +29,6 @@ export const isDubbel = (vraag, id) => vraag.plek?.[id] <= DUBBEL
 
 const METBEELD = ['meer', 'keuze', 'wijs', 'tekst', 'rang', 'lijst']
 
-const isSpeler = (id) => SPELERS.some((s) => s.id === id)
 export const half = (n) => Math.round(n / 2)
 
 const regels = {
@@ -42,9 +37,10 @@ const regels = {
   keuze: (p) => `${p} punten voor het goede antwoord`,
   wijs: (p) => `${p} punten als je met de meesten meestemt`,
   tekst: (p) => `${p} punten voor het goede antwoord`,
+  hints: (p) => `${p} punten als je weet waar de drie plaatjes naartoe wijzen`,
   teken: (p) => `${p} ${p === 1 ? 'punt' : 'punten'} per stem op jouw tekening`,
   rang: (p) => `Goede plek: ${p} punten. Eén plek ernaast: ${half(p)}`,
-  opdracht: (p) => `Goed geraden: ${p} punten. Raadt niemand jou: ${SPELERS.length - 2 + ONGERADEN}`,
+  opdracht: (p, { raders }) => `Goed geraden: ${p} punten. Raadt niemand jou: ${raders + ONGERADEN}`,
   schets: (p) => `${p} punten als je het raadt. Je tekening zelf: ${p}, ${half(p)} of 0`,
   video: (p) => `${p} punten voor het goede antwoord`,
   foto: (p) => `${p} punten voor het goede antwoord`,
@@ -58,19 +54,11 @@ export const WINNAAR = 2
 // Extra in a "lijst" round, for whoever is the last one in.
 const LAATSTE = 2
 
-// Multiple choice can have more than one right answer: goed is then a list of
-// letters, and everyone picks that many. The answer is stored as "A,C,E".
-export const goedeLetters = (vraag) => [vraag.goed].flat()
-
 const lijst = (woorden) =>
   woorden.length < 2 ? woorden.join('') : `${woorden.slice(0, -1).join(', ')} en ${woorden.at(-1)}`
 
-// Typing and multiple choice can be mixed in one round.
-const MIX = ['tekst', 'keuze']
-export const soortVan = (ronde, vraag) => (MIX.includes(ronde.soort) && MIX.includes(vraag.soort) ? vraag.soort : ronde.soort)
-
 // Fills in everything a question can leave out.
-function maakVraag(ronde, vraag, r, v, naam) {
+function maakVraag(ronde, vraag, r, v, naam, isSpeler) {
   const q = { ...vraag, soort: soortVan(ronde, vraag), key: `r${r}v${v}`, nummer: v + 1 }
   // A picture fits next to the question only for these kinds.
   q.beeld = METBEELD.includes(q.soort) ? vraag.beeld || ronde.beeld : undefined
@@ -83,6 +71,8 @@ function maakVraag(ronde, vraag, r, v, naam) {
     if (q.soort === 'meer') q.goed = wie
     return q
   }
+  // Pictures that point at one word. They open one by one, then people type.
+  if (q.soort === 'hints') Object.assign(q, { soort: 'tekst', vraag: vraag.vraag || 'Wat hebben deze plaatjes met elkaar te maken?' })
   if (q.soort === 'wie') {
     q.goed = [...new Set(vraag.berichten.map(([wie]) => wie))]
     q.slots = PAPIER.slice(0, q.goed.length)
@@ -120,6 +110,10 @@ const schetsVragen = ({ geheim }) => [{ geheim }, ...Object.entries(geheim).map(
 
 export function maakQuiz(inhoud, naam = (id) => id) {
   let nummer = 0
+  const spelers = spelersVan(inhoud)
+  const isSpeler = (id) => spelers.some((s) => s.id === id)
+  // Everyone but the director, if that is one of them, and the player it is about.
+  const raders = spelers.filter((s) => s.id !== inhoud.spelleider).length - 1
   // The separate missions round of the first version is now "opdracht".
   const rondes = inhoud.rondes.filter((ronde) => ronde.soort !== 'missies').map((ronde, r) => {
     const punten = ronde.punten ?? STANDAARD[ronde.soort] ?? PUNTEN
@@ -130,8 +124,8 @@ export function maakQuiz(inhoud, naam = (id) => id) {
       punten,
       bonus,
       nummer: ++nummer,
-      regel: ronde.inzet ? 'Goed: je inzet erbij. Fout: je inzet eraf' : regels[ronde.soort](punten, { bonus }),
-      vragen: vragen.map((v, i) => maakVraag(ronde, v, r, i, naam)),
+      regel: ronde.inzet ? 'Goed: je inzet erbij. Fout: je inzet eraf' : regels[ronde.soort](punten, { bonus, raders }),
+      vragen: vragen.map((v, i) => maakVraag(ronde, v, r, i, naam, isSpeler)),
     }
   })
   const loop = [{ s: 'omslag' }, { s: 'join' }, { s: 'spelers' }]
@@ -153,8 +147,13 @@ export function maakQuiz(inhoud, naam = (id) => id) {
     loop.push({ s: r === rondes.length - 1 ? 'eind' : 'stand', r })
   })
   if (loop.at(-1).s !== 'eind') loop.push({ s: 'eind' })
-  return { ...inhoud, rondes, loop }
+  return { ...inhoud, titel: titelVan(inhoud), rondes, loop }
 }
+
+// What stands on the first slide. The Boys Quiz has no list of players.
+export const titelVan = (inhoud) => inhoud.titel || (inhoud.spelers ? inhoud.naam : 'The Boys Quiz - 2026')
+// How many pictures of a "hints" question are on the TV on this step.
+export const hintsOpen = (b) => (!b.vraag?.hints ? 0 : b.fase === 'lees' ? Math.min(b.vraag.hints.length, Math.max(1, b.regie.onth)) : b.vraag.hints.length)
 
 /* ---------- answers ---------- */
 // An answer is stored as one string, because the database drops empty places

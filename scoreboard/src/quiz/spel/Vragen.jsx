@@ -6,7 +6,7 @@ import { bestandenVan } from './media'
 import { FILM, goedTekst } from './loop'
 
 const watIs = (vraag) =>
-  vraag.van ? naamVan(vraag.van) : vraag.geheim ? 'Iedereen tekent' : vraag.lied ? `${vraag.lied}, ${vraag.artiest}` : vraag.berichten ? vraag.berichten.map((b) => b[1]).filter(Boolean).join(' / ') : vraag.vraag
+  vraag.van ? naamVan(vraag.van) : vraag.geheim ? 'Iedereen tekent' : vraag.lied ? `${vraag.lied}, ${vraag.artiest}` : vraag.hints ? `Hints: ${(vraag.hintnamen || vraag.hints).join(', ')}` : vraag.berichten ? vraag.berichten.map((b) => b[1]).filter(Boolean).join(' / ') : vraag.vraag
 
 // The answer as far as it is known before anyone played.
 function antwoordVan(vraag) {

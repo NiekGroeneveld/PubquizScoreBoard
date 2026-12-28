@@ -1,7 +1,7 @@
 // Everything the director can do. Each action returns the changes to store as
 // one update, so a step and its consequences always arrive together.
 import { pasToe, telPunten } from '../opslag'
-import { compleet, goedTekst, heeftFilm, invoerKey, kandidaten, lijstStand, maakBeeld, ordePunten, REGIE } from './loop'
+import { compleet, goedTekst, heeftFilm, hintsOpen, invoerKey, kandidaten, lijstStand, maakBeeld, ordePunten, REGIE } from './loop'
 
 const nu = () => Date.now()
 const lijstVan = (rij) => (rij ? rij.split(',') : [])
@@ -126,7 +126,7 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
     }
     // Back to the answers, or on to the vote: everything is on the TV.
     const tv = doel.f === 'antw' || doel.f === 'stem' ? iedereen(b) : null
-    const verandering = { i: j, onth: doel.f === 'goed' ? 1 : 0, ...GEWOON, tv, film: 0, aftelTot: null, ...extra }
+    const verandering = { i: j, onth: doel.f === 'goed' || (doel.f === 'lees' && vraagVan(doel).hints) ? 1 : 0, ...GEWOON, tv, film: 0, aftelTot: null, ...extra }
     if (doel.f === 'lees') verandering.namen = vraagVan(doel).soort !== 'teken'
     zet(data, wijziging, verandering)
   }
@@ -211,6 +211,7 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
       if (b.fase === 'orde' && !b.orde.klaar) return acties.ordeGeef()
       if (b.lijst && !b.lijst.klaar) return b.lijst.toon ? acties.lijstGeef() : b.lijst.af && acties.lijstToon()
       if (b.fase === 'lees' && heeftFilm(b.vraag) && !b.regie.film) return acties.film()
+      if (b.fase === 'lees' && b.vraag.hints && hintsOpen(b) < b.vraag.hints.length) return zet(data, {}, { ...GEWOON, onth: hintsOpen(b) + 1 })
       if (b.fase === 'goed' && !b.onthuld) return zet(data, {}, { ...GEWOON, onth: b.regie.onth + 1 })
       if (b.fase === 'antw' && b.vraag.soort === 'teken' && b.winnaar) return naar(b.i + 2)
       let j = b.i + 1
@@ -223,14 +224,16 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
       if (b.regie.kijk != null) return zet(data, {}, {})
       if (b.regie.zoom) return zet(data, {}, { zoom: null })
       if (b.regie.groot || b.regie.vol) return zet(data, {}, { groot: null, vol: false })
-      if (b.fase === 'goed' && b.regie.onth > 1) {
+      if (b.regie.onth > 1 && (b.fase === 'goed' || (b.fase === 'lees' && b.vraag.hints))) {
         return zet(data, {}, { ...GEWOON, onth: b.regie.onth - 1 })
       }
       // Skipping the vote forwards means skipping it backwards too.
       if (b.fase === 'goed' && b.vraag.soort === 'teken' && !data.quiz.gesloten?.[`${b.vraag.key}-stem`]) return naar(b.i - 2)
       let j = b.i - 1
       while (!b.bezoekbaar(j)) j--
-      return naar(j)
+      // Back to a question with hints: they were all open.
+      const doel = quiz.loop[j]
+      return naar(j, doel?.f === 'lees' && vraagVan(doel).hints ? { onth: vraagVan(doel).hints.length } : {})
     },
     // Plays the video on the TV, again if it already did.
     film() {

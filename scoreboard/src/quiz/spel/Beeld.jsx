@@ -1,6 +1,8 @@
 // Small pictures every screen uses: names, faces, drawings and answers.
 import { createContext, useContext, useMemo } from 'react'
 import { SPELERS } from '../spelers'
+import { useBestand } from './media'
+import { isEmoji } from '../emoji'
 import { LETTERS, lees } from './loop'
 
 export const Thema = createContext(null)
@@ -54,6 +56,14 @@ export function Tekening({ lijnen, className = '', ...rest }) {
       ))}
     </svg>
   )
+}
+
+// A hint: emoji, a picture of the program or a file on this computer.
+export function Hint({ naam }) {
+  const plaat = useBestand(isEmoji(naam) ? null : naam)
+  if (isEmoji(naam)) return <span className="h-emoji">{naam}</span>
+  if (plaat === null) return null
+  return plaat?.goed && !plaat.film ? <img src={plaat.url} alt="" /> : <span className="h-mist">{naam} ontbreekt</span>
 }
 
 // One answer, in the same shape on the TV, the phone and the director screen.

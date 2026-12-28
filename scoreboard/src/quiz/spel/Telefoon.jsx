@@ -193,7 +193,7 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
   const mijn = (k) => (q.gesloten?.[k] ? q.vast : q.antw)?.[k]?.[ik]
   const stuur = (v) => spel.current.wijzig({ [`quiz/antw/${nu.invoer}/${ik}`]: v === '' ? null : { v, t: Date.now() } })
   const score = data.scores[ik] || 0
-  const prop = (naam) => <img className="prop" alt="" src={stijl.quiz[naam] || stijl.quiz.boom} />
+  const prop = (naam) => <img className="prop" alt="" src={stijl.quiz[naam] || stijl.quiz[stijl.prop]} />
 
   // A drawing that is not sent yet survives closing the page.
   const concept = {
@@ -206,7 +206,7 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
 
   let inhoud
   if (!nu) {
-    inhoud = <Midden boven={prop('boom')} kop="Nog heel even">De quiz is nog niet klaargezet.</Midden>
+    inhoud = <Midden boven={prop(stijl.prop)} kop="Nog heel even">De quiz is nog niet klaargezet.</Midden>
   } else if (bezet) {
     inhoud = (
       <>
@@ -402,7 +402,7 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
   const wachten = data.wacht > 0
   const speelt = ik && !elders && !kiest && !bezet
   return (
-    <main className="tel kerstnacht">
+    <main className={`tel kerstnacht ${stijl.klasse || ''}`}>
       <header className="t-kopb">
         {speelt && eigenaar ? (
           <div className="ik">

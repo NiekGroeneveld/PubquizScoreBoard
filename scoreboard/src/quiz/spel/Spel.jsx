@@ -1,11 +1,11 @@
 // A quiz evening: connects the stored game to the director, TV or phone.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { SPELERS } from '../spelers'
+import { SPELERS, zetSpelers } from '../spelers'
 import { useWakker } from '../podium'
 import { QUIZZEN } from '../quizzen'
 import { maakActies } from './acties'
 import { bewaarInhoud, leesBestand, leesGeheim, leesInhoud, maakGeheim, ontsleutel, versleutel } from './inhoud'
-import { maakBeeld, maakQuiz, REGIE } from './loop'
+import { maakBeeld, maakQuiz, REGIE, titelVan } from './loop'
 import { useToetsen, useTvVenster, volledig as vulScherm } from './Schermen'
 import { isBrief, leesBrief, maakBrievenbus, openBrieven, schrijfBrief, sluitOp } from './slot'
 import { naamVan, Thema } from './Beeld'
@@ -14,8 +14,9 @@ import Telefoon from './Telefoon'
 import Tv from './Tv'
 import './spel.css'
 import './tv.css'
+import './nieuw.css'
 
-const ALLE = SPELERS.map((s) => s.id)
+const alle = () => SPELERS.map((s) => s.id)
 
 // The questions: from this computer, or the encrypted copy in the game.
 function useInhoud(gameId, data) {
@@ -110,7 +111,7 @@ function TvVenster({ b, acties, joinUrl, stijl }) {
       window.removeEventListener('mousemove', muis)
     }
   }, [])
-  if (!klaar) return <div className="quiz kerstnacht" />
+  if (!klaar) return <div className={`quiz kerstnacht ${stijl.klasse || ''}`} />
   return (
     <div className={stil ? 'stil' : ''}>
       <Tv b={b} joinUrl={joinUrl} />
@@ -130,7 +131,9 @@ function Leiding({ gameId, data, stijl, spel, offline, mode }) {
       bewaarInhoud(gameId, nieuw)
       setInhoud(nieuw)
       setGeheim(sleutel)
-      spel.current.wijzig({ 'quiz/inhoud': await versleutel(nieuw, sleutel) })
+      // The phones have to know who can play, so the names are not secret.
+      zetSpelers(nieuw.spelers)
+      spel.current.wijzig({ 'quiz/inhoud': await versleutel(nieuw, sleutel), 'quiz/spelers': nieuw.spelers || null, ...(nieuw.spelers && { name: titelVan(nieuw) }) })
     },
     [gameId, geheim, setInhoud, setGeheim, spel]
   )
@@ -144,7 +147,7 @@ function Leiding({ gameId, data, stijl, spel, offline, mode }) {
   }, [mode, data.quiz.inhoud, data.stijl, gameId, plaats])
 
   const acties = useMemo(
-    () => quiz && maakActies({ quiz, spelers: ALLE, naam: naamVan, lees: () => spel.current.nu(), wijzig: (d) => spel.current.wijzig(d) }),
+    () => quiz && maakActies({ quiz, spelers: alle(), naam: naamVan, lees: () => spel.current.nu(), wijzig: (d) => spel.current.wijzig(d) }),
     [quiz, spel]
   )
   // Phones only know what is in "nu", so it has to be there from the start.
@@ -215,7 +218,7 @@ function Leiding({ gameId, data, stijl, spel, offline, mode }) {
   }
   if (!quiz) return <Melding kop={mode === 'tv' ? 'Open eerst het regiescherm' : 'Quiz klaarzetten'} />
 
-  const b = maakBeeld(quiz, data, ALLE, hoogste.current)
+  const b = maakBeeld(quiz, data, alle(), hoogste.current)
   const links = { persoonlijk: (id) => adres(gameId, 'speel', null, id), speler: adres(gameId, 'speel'), regie: adres(gameId, 'regie', geheim), tv: adres(gameId, 'tv', geheim) }
   if (mode === 'tv') return <TvVenster b={hoogste.current.kijk == null ? b : acties.terugkijk(hoogste.current.kijk, data)} acties={acties} joinUrl={links.speler} stijl={stijl} />
   return (
@@ -231,7 +234,7 @@ function Leiding({ gameId, data, stijl, spel, offline, mode }) {
         await plaats(nieuw)
         // Other questions, so answers and points of the old ones are void.
         const straks = maakQuiz(nieuw, naamVan)
-        maakActies({ quiz: straks, spelers: ALLE, naam: naamVan, lees: () => spel.current.nu(), wijzig: (d) => spel.current.wijzig(d) }).opnieuw()
+        maakActies({ quiz: straks, spelers: alle(), naam: naamVan, lees: () => spel.current.nu(), wijzig: (d) => spel.current.wijzig(d) }).opnieuw()
         return straks.rondes.reduce((n, r) => n + r.vragen.length, 0)
       }}
     />
