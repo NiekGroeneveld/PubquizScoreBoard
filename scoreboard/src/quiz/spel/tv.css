@@ -96,7 +96,7 @@
 .t-winst{position:absolute;left:0;right:0;top:275px;display:flex;justify-content:center;align-items:center;gap:80px}.t-winst .tek{width:530px;box-shadow:0 0 0 14px var(--goud),0 24px 50px rgba(0,0,0,.6)}.t-winst>div{display:grid;justify-items:center}
 .t-rij{position:absolute;left:60px;right:60px;bottom:42px;display:grid;grid-template-columns:repeat(var(--n),1fr);z-index:7}[data-f=lees] .t-rij{display:none}
 .t-plek{display:grid;justify-items:center;position:relative}.t-wie{display:grid;justify-items:center;transition:filter .4s}.t-wie .naam{margin-top:-10px;z-index:2}.wacht .t-wie{filter:grayscale(.9) brightness(.55)}
-.klaar .t-wie{animation:hup .5s}@keyframes hup{40%{transform:translateY(-26px)}}.klaar::before{content:'✓';position:absolute;right:22px;top:-12px;width:64px;height:64px;border-radius:50%;background:#15935b;box-shadow:0 0 0 5px var(--goud);display:grid;place-items:center;font-size:44px;z-index:9}
+.klaar .t-wie{animation:hup .5s}@keyframes hup{40%{transform:translateY(-26px)}}.klaar::before{content:'✓';position:absolute;left:calc(50% + 32px);top:-12px;width:64px;height:64px;border-radius:50%;background:#15935b;box-shadow:0 0 0 5px var(--goud);display:grid;place-items:center;font-size:44px;z-index:9}
 .t-plus{font-size:52px;line-height:1.1;height:58px;color:#ffe39a;opacity:0}.telt .t-plus{opacity:1}.nul .t-plus{color:#fff;opacity:.6}
 .t-teller{position:absolute;left:0;right:0;top:336px;text-align:center;z-index:6;font-size:50px}.kerstnacht .t-teller b{font-size:220px;line-height:1.02;display:block}
 .t-klok{position:absolute;right:70px;top:44px;width:190px;height:190px;border-radius:50%;background:var(--lintrood);box-shadow:0 0 0 8px var(--goud);display:grid;place-items:center;font-size:110px;transform:scale(0);transition:transform .3s;z-index:8}.t-klok.aan{transform:none}
@@ -235,3 +235,14 @@
 .vol.vol.vol .t-media{inset:0;--b:1920px;--h:1080px;width:auto;height:1080px;justify-content:center;background:#000;z-index:30}.vol .m-stuk{border-radius:0;box-shadow:none}.vol .t-main{z-index:30}.vol :is(.t-mvraag,.t-mopties,.t-brief2,.t-mwie,.t-kop,.t-rij){visibility:hidden}
 .vol.vol.vol .t-beeld{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;border:0;outline:0;border-radius:0;box-shadow:none;background:#000;z-index:30}
 .stilstaand *{animation-duration:0s!important;animation-delay:0s!important;transition:none!important}
+/* The rules of the evening: red ribbons from the top of a question */
+.t-regels{position:absolute;left:90px;top:0;display:flex;gap:10px;z-index:9}.t-regels span{padding:6px 20px 8px;border-radius:0 0 14px 14px;background:var(--lintrood);color:#fff;font-weight:700;font-size:30px;line-height:1.15;white-space:nowrap;box-shadow:0 0 0 3px var(--goud);animation:t-zak .5s cubic-bezier(.2,1.4,.4,1) both}@keyframes t-zak{from{transform:translateY(-100%)}}
+.t-kop.met{top:58px}
+.t-afspraak{list-style:none;margin:34px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:16px}.t-afspraak li{padding:10px 28px 12px;border-radius:36px;background:var(--lintrood);color:#fff;font-weight:700;font-size:38px;line-height:1.15;box-shadow:0 0 0 4px var(--goud);animation:hap .5s cubic-bezier(.2,1.5,.4,1) both;animation-delay:calc(.5s + var(--i)*.15s)}
+.t-nieuws{position:absolute;left:50%;top:44%;translate:-50% -50%;z-index:40;width:max-content;max-width:1600px;padding:34px 70px 40px;border-radius:40px;background:var(--lintrood);color:#fff;font-weight:700;font-size:72px;line-height:1.15;text-align:center;box-shadow:0 0 0 10px var(--goud),0 40px 90px rgba(0,0,0,.6);animation:t-nieuws 5s both}.t-nieuws b{display:block;font-size:40px;color:#ffe39a}@keyframes t-nieuws{0%{opacity:0;transform:scale(.6)}8%{opacity:1;transform:scale(1.04)}12%,92%{opacity:1;transform:none}100%{opacity:0;transform:scale(.95)}}
+.t-snel{position:absolute;top:-22px;z-index:4;padding:4px 14px 6px;border-radius:20px;background:var(--goud);color:#2a1404;font-style:normal;font-weight:700;font-size:26px;line-height:1.1;white-space:nowrap;animation:hap .5s cubic-bezier(.2,1.5,.4,1) both}
+.t-regel2.gevonden{box-shadow:0 0 0 3px var(--goud);background:rgb(var(--diep6,24 2 8)/.9);animation:regelop .55s cubic-bezier(.2,1.5,.4,1)}.t-geraden{color:#ffe39a}.t-geraden::before{content:'✓ '}
+.t-regel2 .mini+.mini{margin-left:-20px}
+.t-geheim{position:absolute;left:0;right:0;top:250px;display:grid;justify-items:center;gap:24px;z-index:6}.t-geheim img{width:360px;height:360px;object-fit:contain}.t-geheim p{font-size:76px;font-weight:700;text-align:center;text-shadow:0 5px 18px rgba(0,0,0,.8)}
+.t-kop.met~.t-lvraag{top:130px;height:78px}
+.t-geheim{top:200px}

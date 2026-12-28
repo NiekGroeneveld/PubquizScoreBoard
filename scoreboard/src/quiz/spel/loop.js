@@ -3,6 +3,9 @@
 // `inhoud` is one quiz: rounds with questions. The evening is one flat list of
 // steps (the loop), and the director's position is an index in it. The TV and
 // the director derive everything from inhoud + the stored game data.
+import { typStand } from './lijst'
+import { afstand, kaal } from './tekst'
+import { INST, lijstTypt, metMin, regelsVan, teltVan } from './afspraken'
 import { SPELERS, spelersVan } from '../spelers'
 import { isBrief, leesBrief } from './slot'
 import { goedeLetters, letter, LETTERS, soortVan } from './soorten'
@@ -188,19 +191,6 @@ export function compleet(vraag, v) {
   return true
 }
 
-const kaal = (t) =>
-  String(t).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '')
-function afstand(a, b) {
-  let rij = Array.from({ length: b.length + 1 }, (_, i) => i)
-  for (let i = 1; i <= a.length; i++) {
-    const vorige = rij
-    rij = [i]
-    for (let j = 1; j <= b.length; j++) {
-      rij[j] = Math.min(vorige[j] + 1, rij[j - 1] + 1, vorige[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
-    }
-  }
-  return rij[b.length]
-}
 // A first guess for typed answers. The director has the last word.
 export function lijktGoed(vraag, tekst) {
   const a = kaal(tekst)
@@ -314,7 +304,7 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
   const q = data.quiz
   const i = Math.min(regie.i, quiz.loop.length - 1)
   const st = quiz.loop[i]
-  const ronde = st.r == null ? null : quiz.rondes[st.r]
+  const ruweRonde = st.r == null ? null : quiz.rondes[st.r]
   const spelers = alleSpelers.filter((id) => id !== quiz.spelleider && !data.nietMee[id])
   const tv = regie.tv || {}
 
@@ -323,7 +313,13 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
   // The exercise a player did: one of the card, or the letter after those, for
   // one they made up.
   const betVan = (v) => (v?.opdracht ? record(`${v.key}-bet`, v.van)?.v : null)
-  const basis = st.q == null ? null : ronde.vragen[st.q]
+  const basis = st.q == null ? null : ruweRonde.vragen[st.q]
+  // What the director set for tonight, and what that means for this question.
+  const inst = { ...INST, ...regie.inst }
+  const telt = teltVan(q, inst, st, basis)
+  let ronde = ruweRonde && telt.maal > 1 ? { ...ruweRonde, punten: ruweRonde.punten * telt.maal, bonus: ruweRonde.bonus * telt.maal } : ruweRonde
+  const typt = ronde?.soort === 'lijst' && lijstTypt(inst, basis?.key)
+  if (typt) ronde = { ...ronde, uitleg: 'Iedereen typt op de eigen telefoon. Zo veel als je weet!', regel: `Elk goed antwoord: ${ronde.punten} ${ronde.punten === 1 ? 'punt' : 'punten'}` }
   const ruweBet = betVan(basis)
   const zelf = isBrief(ruweBet) ? leesBrief(ruweBet) : ''
   // "typt": their own one is chosen, but there is no text yet.
@@ -344,7 +340,7 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
   // With "straks" the proposals count too, for a preview before they are given.
   const eigenPunten = (straks) => {
     const geraden = raders.filter((id) => (straks ? ruw(id) ?? voorstel(id) : ruw(id)) >= ronde.punten).length
-    return geraden ? raders.length - geraden : raders.length + ONGERADEN
+    return (geraden ? raders.length - geraden : raders.length + ONGERADEN) * telt.maal
   }
   const oordeel = (id) => vraag && (ruw(id) === 'A' ? eigenPunten() : ruw(id))
 
@@ -361,14 +357,20 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
     const m = Math.max(0, ...Object.values(telling))
     return { m, wie: Object.keys(telling).filter((k) => telling[k] === m) }
   }
-  const inzetVan = (id) => inzet(id) || 0
+  const inzetVan = (id) => (inzet(id) || 0) * telt.maal
+  // What a wrong answer gives: nothing, or points off.
+  const fout = (id) => (ronde.inzet ? -inzetVan(id) : telt.min && id !== vraag.van && metMin(ronde, vraag.soort) ? -telt.min : 0)
   const perIcoon = (x) => (vraag.goed.includes(x) ? ronde.punten * (isDubbel(vraag, x) ? 2 : 1) : 0)
   const samen = (rij) => rij.reduce((som, x) => som + perIcoon(x), 0)
   const maxPunten = (id) =>
     vraag.soort === 'meer' ? samen(vraag.goed) : vraag.soort === 'wie' || vraag.soort === 'rang' ? vraag.goed.length * ronde.punten : ronde.inzet ? inzetVan(id) : ronde.punten
   // What the rules would give. It only counts once the director gives it.
   const voorstel = (id) => {
-    if (vraag.soort === 'teken') return stemmen(id) * ronde.punten + (winnaar === id ? WINNAAR : 0)
+    const n = volgensRegels(id)
+    return n === 0 && !ronde.inzet && lees(vraag.soort, antwoord(id)) ? fout(id) : n
+  }
+  function volgensRegels(id) {
+    if (vraag.soort === 'teken') return stemmen(id) * ronde.punten + (winnaar === id ? WINNAAR * telt.maal : 0)
     if (id === vraag.van) return vraag.opdracht ? 'A' : ronde.punten
     const a = lees(vraag.soort, antwoord(id))
     if (!a) return ronde.inzet ? -inzetVan(id) : 0
@@ -393,6 +395,18 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
     return s === 1 ? ronde.punten : s ? half(ronde.punten) : 0
   }
 
+  // The first one who has it completely right. What the director already gave
+  // goes before what the rules would give.
+  const snelste = () => {
+    if (!vraag || !telt.snel || vraag.soort === 'teken') return null
+    const goed = raders.filter((id) => {
+      const a = record(vraag.key, id)
+      const max = maxPunten(id)
+      return a?.v && a.door !== 'regie' && max > 0 && (ruw(id) ?? voorstel(id)) >= max
+    })
+    return goed.sort((x, y) => record(vraag.key, x).t - record(vraag.key, y).t)[0] || null
+  }
+
   // Steps the evening passes by: no drawing, an exercise that was not done, a
   // question about someone who is not there, or one the director skips.
   const bezoekbaar = (j) => {
@@ -414,7 +428,12 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
   }
 
   const betKlaar = Boolean(bet) && bet !== 'typt'
-  const lijst = st.f === 'lijst' ? lijstStand(vraag, ronde, spelers, q.lijst?.[vraag.key]) : null
+  const lijst = st.f !== 'lijst' ? null
+    : typt ? typStand(vraag, ronde, spelers, q.lijst?.[vraag.key], (id) => record(vraag.key, id), Boolean(q.gesloten?.[vraag.key]), inst.lijstClaim)
+    : lijstStand(vraag, ronde, spelers, q.lijst?.[vraag.key])
+  // Whether the TV tells who gave an answer. What people typed stays between
+  // them and the director.
+  if (lijst) lijst.toonWie = inst.lijstWie ?? !typt
   const orde = q.orde?.[st.r] || {}
   // The next step has to wait: for a turn, a bet or the order of the players.
   const wacht = Boolean(lijst?.beurt)
@@ -422,11 +441,12 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
     || (st.s === 'orde' && !orde.klaar && (orde.v || '').split(',').filter(Boolean).length < spelers.length)
 
   // "Next" first lets people finish: it starts a countdown, unless everyone is in.
-  const invoer = st.f === 'open' || st.f === 'stem'
-  const allesBinnen = invoer && (st.f === 'stem' ? spelers : raders).every(heeft)
+  const invoer = st.f === 'open' || st.f === 'stem' || Boolean(lijst?.typ && !lijst.dicht)
+  // In a list there is always one more to think of.
+  const allesBinnen = invoer && !lijst && (st.f === 'stem' ? spelers : raders).every(heeft)
 
   return {
-    telt: invoer && Boolean(regie.aftelTot), allesBinnen,
+    invoer, telt: invoer && Boolean(regie.aftelTot), allesBinnen,
     quiz, data, regie, i, st, teller: teller(), bet, ruweBet, betKlaar, raders, bezoekbaar,
     tekening: vraag?.tekening ? record(vraag.tekening, vraag.van)?.v : null,
     isA: (id) => Boolean(vraag) && ruw(id) === 'A',
@@ -435,7 +455,9 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
     wacht,
     ronde, vraag, spelers, tv, winnaar,
     fase: st.f || st.s,
-    antwoord, inzet, stem, stemmen, oordeel, eigenPunten, heeft, meeste, maxPunten, voorstel,
+    antwoord, inzet, stem, stemmen, oordeel, eigenPunten, heeft, meeste, maxPunten, voorstel, fout, snelste,
+    inst, rekent: telt, regels: regelsVan({ ronde, inst, telt, st, vraag }),
+    bonus: (id) => (vraag && q.punten?.[`s_${vraag.key}_${id}`]?.punten) || 0,
     nagekeken: spelers.length > 0 && spelers.every((id) => oordeel(id) != null),
     // Typed answers are judged one by one, unless the round says otherwise.
     kanNakijken: Boolean(vraag) && (ronde.nakijken || (vraag.soort === 'tekst' ? 'hand' : 'knop')) === 'knop',
@@ -449,6 +471,9 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
     online: (id) => data.verbonden && Boolean(q.online?.[id]),
   }
 }
+
+// The right answer is there, but not everyone has their points.
+export const moetPunten = (b) => b.inst.poort && b.fase === 'goed' && b.onthuld && !b.nagekeken
 
 export const zoveelStemmen = (n) => (n === 1 ? '1 stem' : `${n} stemmen`)
 

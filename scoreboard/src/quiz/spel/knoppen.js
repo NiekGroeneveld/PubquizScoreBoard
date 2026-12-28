@@ -8,7 +8,7 @@ export function knoppen(b, acties) {
   const { fase, vraag, lijst, regie } = b
   const rij = []
   const knop = (toets, tekst, doe) => rij.push({ toets, tekst, doe })
-  if (fase === 'open' || fase === 'stem') {
+  if (b.invoer) {
     if (b.telt) {
       knop('+', '10 tellen erbij', acties.langer)
       knop('S', 'Stop met tellen', () => acties.aftellen(null))
@@ -25,19 +25,22 @@ export function knoppen(b, acties) {
   if (regie.zoom) knop('O', 'Zoom uit', () => acties.zoom(null))
   if (fase === 'dicht' || fase === 'antw') {
     const nog = b.spelers.some((id) => b.antwoord(id) && !b.tv[id])
-    if (nog) knop('1', fase === 'dicht' ? 'Toon ze één voor één' : 'Toon het volgende antwoord', acties.volgende)
-    if (fase === 'antw' && nog) knop('A', 'Toon alle antwoorden', acties.alles)
+    // "Next" already does one of the two.
+    const eens = b.inst.toon === 'een'
+    if (nog && !eens) knop('1', fase === 'dicht' ? 'Toon ze één voor één' : 'Toon het volgende antwoord', acties.volgende)
+    if (nog && (fase === 'antw' || eens)) knop('A', 'Toon alle antwoorden', acties.alles)
     if (fase === 'antw' && !nog) knop('H', 'Haal de antwoorden van tv', acties.niets)
     knop('N', b.regie.namen ? 'Verberg de namen' : 'Toon de namen', acties.namen)
   }
   if (fase === 'dicht' && vraag.soort !== 'teken') knop('G', 'Sla over, toon het goede antwoord', acties.slaOver)
   if (fase === 'goed' && b.onthuld) {
-    if (!b.nagekeken) knop('P', 'Geef iedereen de voorgestelde punten', acties.kijkNa)
+    if (!b.nagekeken) knop('P', 'Geef iedereen de voorgestelde punten', () => acties.kijkNa())
     if (b.spelers.some((id) => b.oordeel(id) != null)) knop('W', 'Haal de punten van deze vraag weer weg', acties.trekIn)
   }
   if (fase === 'lijst') {
     if (lijst.beurt) knop('X', `Fout, ${naamVan(lijst.beurt)} ligt eruit`, () => acties.lijstBeurt('x'))
-    if (lijst.gedaan.length || lijst.toon) knop('Z', lijst.klaar ? 'Haal de extra punten weer weg' : 'Maak de laatste beurt ongedaan', acties.lijstTerug)
+    if (lijst.typ && lijst.dicht) knop('Z', lijst.klaar ? 'Haal de punten weer weg' : lijst.toon ? 'Verberg de lijst weer' : 'Laat ze verder typen', acties.lijstTerug)
+    else if (lijst.gedaan.length || lijst.toon) knop('Z', lijst.klaar ? 'Haal de extra punten weer weg' : 'Maak de laatste beurt ongedaan', acties.lijstTerug)
   }
   if (acties.kanOngedaan()) knop('U', 'Maak de laatste punten ongedaan', acties.ongedaan)
   return rij
