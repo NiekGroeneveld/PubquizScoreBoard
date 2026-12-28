@@ -7,6 +7,7 @@ import Scherm from './Scherm'
 import Invoer from './Invoer'
 import Sjablonen from './Sjablonen'
 import Spel from './spel/Spel'
+import Maker, { Laden } from './Maker'
 import { leesGeheim } from './spel/inhoud'
 import './letters.css'
 import './quiz.css'
@@ -72,6 +73,9 @@ class Vangnet extends Component {
   }
 }
 
+// A player who comes back while answers are open does not wait for the sign.
+const haast = (nu) => nu?.f === 'open' || nu?.f === 'stem' || nu?.s === 'inzet'
+
 function Quiz() {
   const [data, setData] = useState(null)
   const [traag, setTraag] = useState(false)
@@ -96,6 +100,8 @@ function Quiz() {
     return () => window.removeEventListener('keydown', toets)
   }, [])
 
+  const maker = mode === 'speel' && <Maker key="maker" haast={haast(data?.quiz?.nu)} />
+
   if (data?.weg) {
     return (
       <main className="start">
@@ -106,18 +112,27 @@ function Quiz() {
   }
   if (!data?.bekend) {
     return (
-      <main className="start">
-        <h1>Stand ophalen</h1>
-        {data?.fout && <p>{data.fout}</p>}
-        {traag && !data?.fout && <p>Geen verbinding. Zodra er internet is, komt de stand vanzelf.</p>}
-      </main>
+      <>
+        {maker}
+        <main className="start">
+          {!data?.fout && <Laden />}
+          <h1>{SPEL.includes(mode) ? 'De quiz ophalen' : 'Stand ophalen'}</h1>
+          {data?.fout && <p>{data.fout}</p>}
+          {traag && !data?.fout && <p>Geen verbinding. Zodra er internet is, komt de stand vanzelf.</p>}
+        </main>
+      </>
     )
   }
 
   const stijl = STIJLEN[data.stijl] || STIJLEN.kerstnacht
   const offline = traag && !data.verbonden
   if (SPEL.includes(mode) && stijl.quiz) {
-    return <Spel gameId={gameId} data={data} stijl={stijl} spel={quiz} offline={offline} mode={mode} />
+    return (
+      <>
+        {maker}
+        <Spel gameId={gameId} data={data} stijl={stijl} spel={quiz} offline={offline} mode={mode} />
+      </>
+    )
   }
   const invoer = <Invoer gameId={gameId} data={data} stijl={stijl} quiz={quiz} offline={offline} />
   if (mode !== 'scherm' && mode !== 'view') return invoer
