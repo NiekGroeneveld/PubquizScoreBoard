@@ -3,6 +3,7 @@
 // window, to drag to the TV.
 import { useEffect, useRef, useState } from 'react'
 import { bewaarLokaal, leesLokaal } from '../opslag'
+import { useSpoor } from './spoor'
 import { magGeluid, maakWakker, speel, wekMetKlik } from './geluid'
 import { knoppen } from './knoppen'
 import { luister, roep } from './media'
@@ -45,6 +46,7 @@ export function useToetsen(acties, { verder, terug, aan = true }) {
 }
 
 export function useTvVenster() {
+  useSpoor(true)
   useEffect(() => {
     // A window that opened full screen by itself has no fullscreen element.
     const vol = () => Boolean(document.fullscreenElement) || (window.innerHeight >= window.screen.height && window.innerWidth >= window.screen.width)
