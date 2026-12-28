@@ -25,6 +25,11 @@ export const FILM = /\.(mov|mp4|m4v|webm)$/i
 // A video can also be a link to YouTube. Then it needs the internet.
 export const youtubeId = (naam) => /^https:\/\/(?:www\.youtube\.com\/watch\?(?:.*&)?v=|youtu\.be\/)([\w-]{11})(?![\w-])/.exec(naam || '')?.[1] || null
 export const heeftFilm = (vraag) => Boolean(vraag?.media?.some((naam) => FILM.test(naam) || youtubeId(naam)))
+// Nobody reads while they watch: the video comes first, on its own, and then
+// the question. With several videos to choose from the question has to be there.
+export const filmEerst = (vraag) => heeftFilm(vraag) && vraag.media.length === 1 && !vraag.hints && !vraag.opdracht
+// The whole video, with how it ends. It plays before anybody's answer is shown.
+export const heelFilm = (vraag) => filmEerst(vraag) && (!vraag.antwoordfoto || heeftFilm({ media: [vraag.antwoordfoto] }))
 
 // Extra points for an exercise that nobody guessed. With everyone there, less
 // the director and the player, that makes 10.
@@ -555,13 +560,16 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
   // "Next" first lets people finish: it starts a countdown, unless everyone is in.
   const invoer = st.f === 'open' || st.f === 'stem' || Boolean(lijst?.typ && !lijst.dicht)
   // The question is still on the TV, but answers are welcome already.
-  const vroeg = inst.meteen && kanMeteen(st, vraag) && !q.gesloten?.[vraag.key]
+  // Only the video is on the TV: before its question, or in full at the end.
+  const kijkt = st.f === 'lees' && filmEerst(vraag) && !regie.onth
+  const heel = st.f === 'dicht' && heelFilm(vraag) && regie.film > 0
+  const vroeg = inst.meteen && !kijkt && kanMeteen(st, vraag) && !q.gesloten?.[vraag.key]
   // In a list there is always one more to think of, until everyone is out.
   const allesBinnen = (invoer || vroeg) && (lijst ? lijst.vol : st.f === 'stem' ? spelers.every(heeft) : raders.every(heeft))
 
   return {
     vb,
-    invoer, vroeg, telt: (invoer || vroeg) && Boolean(regie.aftelTot), allesBinnen,
+    invoer, vroeg, kijkt, heel, telt: (invoer || vroeg) && Boolean(regie.aftelTot), allesBinnen,
     quiz, data, regie, i, st, teller: teller(), bet, ruweBet, betKlaar, raders, bezoekbaar,
     tekening: vraag?.tekening ? record(vraag.tekening, vraag.van)?.v : null,
     isA: (id) => Boolean(vraag) && ruw(id) === 'A',

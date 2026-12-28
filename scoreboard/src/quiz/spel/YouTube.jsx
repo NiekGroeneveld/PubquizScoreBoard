@@ -1,6 +1,7 @@
 // A video from YouTube on the TV, in YouTube's own player. It needs the
 // internet, and YouTube decides whether it may play outside its own site.
 import { useEffect, useRef, useState } from 'react'
+import { heelFilm } from './loop'
 import { luister, roep } from './media'
 
 let api = null
@@ -55,11 +56,11 @@ function maakSpeler(vak, id, van, meld) {
 
 export default function YouTube({ b, id, stil }) {
   const { fase, regie, vraag } = b
-  const antwoord = fase === 'goed'
+  const antwoord = fase === 'goed' || b.heel
   const van = (antwoord ? vraag.antwoordbegin : null) ?? vraag.begin ?? 0
   const tot = antwoord ? vraag.antwoordstop ?? null : vraag.stop ?? null
   const film = regie.film || 0
-  const speelt = !stil && (antwoord || (fase === 'lees' && film > 0))
+  const speelt = !stil && (antwoord ? film > 0 || !heelFilm(vraag) : (fase === 'lees' || fase === 'open') && film > 0)
   const pauze = Boolean(regie.pauze)
   const vak = useRef(null)
   const nu = useRef({})

@@ -18,7 +18,8 @@ export function magEmoji(b) {
   if (b.st.s === 'inzet') return false
   if (b.st.s !== 'vraag') return true
   if (b.fase === 'lijst') return Boolean(b.lijst.toon)
-  if (b.fase === 'goed') return b.onthuld && !FILM.test(b.vraag.antwoordfoto || '')
+  if (b.fase === 'goed') return b.onthuld && !b.regie.film
+  if (b.heel) return false
   return b.fase === 'dicht' || b.fase === 'antw'
 }
 

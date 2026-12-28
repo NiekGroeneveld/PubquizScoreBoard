@@ -1,6 +1,6 @@
 // The video or photo of a question on the TV, and choosing the files.
 import { useEffect, useRef, useState } from 'react'
-import { alleVragen, letter, youtubeId } from './loop'
+import { alleVragen, heelFilm, letter, youtubeId } from './loop'
 import { Kop, Naam } from './Beeld'
 import { kerstdeun, magGeluid } from './geluid'
 import { geefDeun, geefSpoor } from './spoor'
@@ -14,15 +14,17 @@ export const plekBal = (vraag, bestand) => (vraag.bal ? (bestand?.bal ?? (vraag.
 function Film({ b, naam, url, stil, rust, onVorm }) {
   const el = useRef(null)
   const { fase } = b
-  const uit = fase === 'goed'
+  const uit = fase === 'goed' || b.heel
   const stop = uit ? null : b.vraag.stop
   // `begin`: what comes before it gives the answer away. A little later than
   // asked, because the frame at that moment may have started before it.
   const begin = b.vraag.begin && !uit ? b.vraag.begin + 0.04 : 0
   const [klaar, setKlaar] = useState(false)
   const film = b.regie.film || 0
-  const deun = !stil && fase === 'lees' && b.vraag.stil === 'kerst'
-  const muziek = useBestand(!stil && fase === 'lees' ? muziekVan(b.vraag) : null)?.url
+  // While they answer it can play again.
+  const vraagt = fase === 'lees' || fase === 'open'
+  const deun = !stil && vraagt && b.vraag.stil === 'kerst'
+  const muziek = useBestand(!stil && vraagt ? muziekVan(b.vraag) : null)?.url
   const dempt = Boolean(stil || (b.vraag.stil && !uit))
   const verder = useRef(() => {})
   // Ends the sound from another window, while that plays.
@@ -39,7 +41,8 @@ function Film({ b, naam, url, stil, rust, onVorm }) {
       return () => v.removeEventListener('loadedmetadata', zet)
     }
     const tot = stop || Infinity
-    const speelt = uit || (fase === 'lees' && film > 0)
+    // With the right answer it stands still: everyone saw how it ends.
+    const speelt = uit ? film > 0 || !heelFilm(b.vraag) : vraagt && film > 0
     let kader
     let weg = false
     let zwijg = null
@@ -166,7 +169,7 @@ function Stuk({ b, naam, i, stil, rust }) {
   const bestand = useBestand(naam)
   const [maat, setMaat] = useState(null)
   const { vraag } = b
-  const open = b.fase === 'goed'
+  const open = b.fase === 'goed' || b.heel
   const keuze = vraag.media.length > 1
   const antwoord = naam === vraag.antwoordfoto
   if (!bestand || (!antwoord && mistPlek(vraag, bestand) && (!open || vraag.zoom?.blijf))) return null
@@ -201,7 +204,7 @@ function Stuk({ b, naam, i, stil, rust }) {
 
 function Media({ b, stil, rust }) {
   const { media, antwoordfoto } = b.vraag
-  const namen = b.fase === 'goed' && antwoordfoto ? [antwoordfoto] : media
+  const namen = (b.fase === 'goed' || b.heel) && antwoordfoto ? [antwoordfoto] : media
   return (
     <div className={`t-media ${media.length > 1 ? 'veel' : ''}`}>
       {namen.map((naam, i) => youtubeId(naam) ? <YouTube key={naam} b={b} id={youtubeId(naam)} stil={stil || Boolean(rust)} /> : (
@@ -217,9 +220,9 @@ export function VraagMedia({ b, stil, rust, koos }) {
   const open = b.fase === 'goed'
   return (
     <>
-      <h2 className="t-mvraag">{vraag}</h2>
+      {!b.kijkt && !b.heel && <h2 className="t-mvraag">{vraag}</h2>}
       <Media b={b} stil={stil} rust={rust} />
-      {opties && media.length === 1 && (
+      {opties && media.length === 1 && !b.kijkt && !b.heel && (
         <div className="t-mopties">
           {opties.map((o, i) => (
             <div key={i} className={open ? (letter(i) === goed ? 'goed' : 'mis') : ''}>

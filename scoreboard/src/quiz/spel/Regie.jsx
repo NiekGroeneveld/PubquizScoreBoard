@@ -3,7 +3,7 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { SPELERS } from '../spelers'
 import { openPakket } from './pakket'
-import { FILM, goedeLetters, goedTekst, half, heeftFilm, hintsOpen, kandidaten, lees, letter, moetPunten, niemandPunten, NIEMAND, ordePunten, vraagVan, WINNAAR } from './loop'
+import { FILM, filmEerst, goedeLetters, goedTekst, half, heeftFilm, heelFilm, hintsOpen, kandidaten, lees, letter, moetPunten, niemandPunten, NIEMAND, ordePunten, vraagVan, WINNAAR } from './loop'
 import { GRAPPEN, zoveel } from './grappen'
 import Melding from './Melding'
 import SnelStemmen from './SnelStemmen'
@@ -73,7 +73,8 @@ function volgendeNaam(b) {
     }
     case 'lees':
       if (vraag.geheim) return 'Start met tekenen'
-      if (heeftFilm(vraag) && !b.regie.film) return 'Speel het filmpje'
+      if (b.kijkt) return b.regie.film ? 'Toon de vraag' : 'Speel het filmpje'
+      if (heeftFilm(vraag) && !filmEerst(vraag) && !b.regie.film) return 'Speel het filmpje'
       if (hintsOpen(b) < (vraag.hints?.length || 0)) return `Toon hint ${hintsOpen(b) + 1}`
       if (vraag.opdracht && !b.betKlaar) return `${naamVan(vraag.van)} ${b.bet ? 'typt' : 'kiest'} nog`
       if (vraag.soort === 'lijst') return 'Toon de lijst'
@@ -90,6 +91,7 @@ function volgendeNaam(b) {
       if (b.lijst.typ) return !b.lijst.dicht ? `Nog ${b.inst.tel} tellen` : !b.lijst.toon ? 'Toon de hele lijst' : b.inst.poort ? 'Geef de punten en ga door' : 'Geef de punten'
       return b.lijst.toon ? 'Geef de punten' : b.lijst.af ? 'Toon de hele lijst' : `${naamVan(b.lijst.beurt)} is aan de beurt`
     case 'dicht':
+      if (heelFilm(vraag) && !b.heel) return 'Speel het hele filmpje'
       return b.inst.toon === 'een' && b.spelers.some((id) => b.antwoord(id)) ? 'Toon het eerste antwoord' : 'Toon alle antwoorden'
     case 'stem':
       return b.allesBinnen ? 'Stop en toon de winnaar' : `Nog ${b.inst.tel} tellen`
@@ -159,7 +161,7 @@ function Waar({ b, antwoord, live, terug, children }) {
         <em className={live === 'Live' ? 'ja' : ''}>{live}</em>
       </p>
       <div className="r-fase">
-        <p role="status">{terug ? 'Je kijkt terug' : b.poll ? 'De stemming staat op tv' : b.fase === 'join' ? `${b.spelers.filter(b.binnen).length} van ${b.spelers.length} doen mee` : FASE[b.fase]}</p>
+        <p role="status">{terug ? 'Je kijkt terug' : b.poll ? 'De stemming staat op tv' : b.kijkt ? 'Alleen het filmpje staat op tv' : b.heel ? 'Het hele filmpje speelt op tv' : b.fase === 'join' ? `${b.spelers.filter(b.binnen).length} van ${b.spelers.length} doen mee` : FASE[b.fase]}</p>
         {children}
       </div>
       {b.vraag && <p className="r-vraagt">{watVraag(b.vraag)}</p>}
@@ -686,10 +688,10 @@ function taak(b) {
     case 'eind': return ['De einduitslag', b.finale.volgende ? 'Elke klik toont één plek. Alleen jij ziet hier de stand al.' : 'Dit was de quiz.']
     case 'stand': return ['Klopt de stand?', 'Geef hier punten, of haal ze weg.']
     case 'orde': return ['Wie won?', 'Tik iedereen aan, van beste naar slechtste.']
-    case 'lees': return vraag.opdracht ? [`Welke missie deed ${naamVan(vraag.van)}?`, 'Alleen jij ziet deze teksten.'] : ['Lees de vraag voor', b.vroeg ? `Ze kunnen al antwoorden op hun telefoon. ${pijl}` : pijl]
+    case 'lees': return b.kijkt ? ['Eerst het filmpje', 'De vraag staat nog niet op tv. Alleen jij ziet die al.'] : vraag.opdracht ? [`Welke missie deed ${naamVan(vraag.van)}?`, 'Alleen jij ziet deze teksten.'] : ['Lees de vraag voor', b.vroeg ? `Ze kunnen al antwoorden op hun telefoon. ${pijl}` : pijl]
     case 'open': return ['Wacht op de antwoorden', 'Gelijke antwoorden staan bij elkaar.']
     case 'stem': return ['Ze stemmen', '']
-    case 'dicht': return ['Alle antwoorden zijn binnen', 'Op tv staat nog niets. Jij ziet ze al.']
+    case 'dicht': return b.heel ? ['Het hele filmpje', 'Het goede antwoord staat er nog niet bij. Hierna komen de antwoorden van iedereen.'] : ['Alle antwoorden zijn binnen', 'Op tv staat nog niets. Jij ziet ze al.']
     case 'antw': return vraag.soort === 'tekst' && !b.vb ? ['Kijk de antwoorden na', 'De quiz deed al een voorstel. Tik om te wijzigen.'] : ['Bekijk de antwoorden', 'Hierna komt het goede antwoord.']
     default:
       if (!b.onthuld) return ['Onthul het antwoord', pijl]
@@ -1117,7 +1119,7 @@ export default function Regie({ b: spelBeeld, acties, spel, offline, links, onBe
         </Waar>
         {breed && !terug && (
           <figure className="r-straks">
-            <figcaption>Hierna<b>{!straks ? 'Dit is de laatste dia' : straks.fase === 'ronde' ? straks.ronde.naam : HIERNA[straks.fase]}</b></figcaption>
+            <figcaption>Hierna<b>{!straks ? 'Dit is de laatste dia' : straks.fase === 'ronde' ? straks.ronde.naam : b.kijkt ? 'De vraag' : straks.heel ? 'Het hele filmpje' : HIERNA[straks.fase]}</b></figcaption>
             {straks && <div className="r-tv"><Tv key={`${straks.i}-${b.i}`} b={{ ...straks, regie: { ...straks.regie, kalm: true } }} joinUrl={links.speler} klein stand /></div>}
           </figure>
         )}
@@ -1150,7 +1152,8 @@ export default function Regie({ b: spelBeeld, acties, spel, offline, links, onBe
           ))}
         </div>
         <Muziek b={b} stil={Boolean(terug)} geluid={geluid} open={lade === 'geluid'} onOpen={() => setLade(lade === 'geluid' ? null : 'geluid')} />
-        {b.i > 1 && !terug && <button type="button" className={b.poll ? 'loopt' : ''} aria-expanded={lade === 'extra'} onClick={() => setLade(lade === 'extra' ? null : 'extra')}>{b.poll ? 'Stemming loopt' : 'Extra’s'}</button>}
+        {b.i > 0 && !terug && <button type="button" className={`r-stem ${b.poll ? 'loopt' : ''}`} aria-expanded={lade === 'stem'} onClick={() => setLade(lade === 'stem' ? null : 'stem')}>{b.poll ? 'Stemming loopt' : 'Stemming'}</button>}
+        {b.i > 1 && !terug && <button type="button" aria-expanded={lade === 'extra'} onClick={() => setLade(lade === 'extra' ? null : 'extra')}>Extra’s</button>}
         {!terug && <EmojiKnop b={b} acties={acties} />}
         <button type="button" className="r-instel" aria-expanded={instel} title={afspraken || 'Alles staat op gewoon'} onClick={() => { setLade(null); setInstel(!instel) }}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="2.6" /><circle cx="8" cy="17" r="2.6" /></svg>
@@ -1160,7 +1163,11 @@ export default function Regie({ b: spelBeeld, acties, spel, offline, links, onBe
           <div className="r-lade">
             <Zelden b={b} acties={acties} onKlaar={() => setLade(null)} />
             {b.i > 2 && <Grappen b={b} acties={acties} />}
-            <h3>Snel stemmen</h3>
+          </div>
+        )}
+        {lade === 'stem' && !terug && (
+          <div className="r-lade" role="dialog" aria-label="Stemming">
+            <h3>Stemming</h3>
             <SnelStemmen b={b} acties={acties} />
           </div>
         )}

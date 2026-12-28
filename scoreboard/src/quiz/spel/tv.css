@@ -280,3 +280,5 @@
 .t-kort .t-vakken.t-vakken{flex:1 0 100%;display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;gap:.4em}.t-vakken>span{display:flex;align-items:center;gap:.45em;padding:.2em .3em;border-radius:.4em;background:var(--sneeuw);color:var(--inkt3,#1d0a0e);box-shadow:0 0 0 5px var(--accent,var(--goud));text-align:left;line-height:1.1;text-shadow:none}.t-vakken b{flex:none;width:1.6em;font-size:1.05em;line-height:1.55;text-align:center;border-radius:.24em;background:var(--accent,var(--goud));color:var(--op,#2b1400)}
 /* The ornament with the picture hangs next to the question, not over it. */
 .podium:has(.t-prent):not(.met-beeld):is([data-f=goed],[data-f=open],[data-f=dicht]) .t-vraag:has(~.t-breed){right:310px}
+/* Only the video: before its question, and in full before the answers. */
+.podium.kijkt .t-media:is(.t-media,:has(.staand)){--b:1660px;--h:860px;left:0;right:0;top:150px;width:auto;justify-content:center;z-index:7}.podium.kijkt .t-rij{visibility:hidden}
