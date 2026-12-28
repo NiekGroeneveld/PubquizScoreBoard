@@ -29,7 +29,8 @@
 @keyframes t-schud{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
 
 /* typing */
-.typ .uitleg{margin:0;font-size:15px}.tel .typ .hoofd:disabled{opacity:.5}.tel .typ.verstuurd .hoofd{opacity:1;background:var(--groen,#0c5438);border-color:var(--groen,#0c5438);animation:t-pop .35s both}.tel .typ.verstuurd input{border-color:var(--groen,#0c5438);font-weight:700}
+.typ .uitleg{margin:0;font-size:15px}.tel .typ .hoofd:disabled{opacity:.5}.tel .typ.verstuurd .hoofd{opacity:1;background:var(--groen,#0c5438);border-color:var(--groen,#0c5438);animation:t-pop .35s both}.tel .typ.verstuurd textarea{border-color:var(--groen,#0c5438);font-weight:700}
+.tel .zin{min-width:0;overflow-wrap:anywhere}.tel .antwoordje{max-width:100%}
 .tel .bewaard.al{color:var(--lintrood);animation:t-schud .4s}.tel .som li{animation:t-pop .3s both}.tel .som li.al{background:var(--lintrood);color:#fff}
 
 /* a ranking with people: the names stand next to the bars, so it all fits */
@@ -99,13 +100,13 @@
 .nieuw.tel{--chatvlak:#141b38}
 
 .tel fieldset{border:0;padding:0;margin:0}
-.opslot :is(button,input):disabled{opacity:1}.tel .opslot button:not(.kies){color:color-mix(in srgb,currentColor 45%,transparent)}.tel .opslot button:not(.kies) b{opacity:.45}.tel .zeker .hoofd:disabled{opacity:1;background:#8b727a;border-color:#8b727a}
+.opslot :is(button,input,textarea):disabled{opacity:1}.tel .opslot button:not(.kies){color:color-mix(in srgb,currentColor 45%,transparent)}.tel .opslot button:not(.kies) b{opacity:.45}.tel .zeker .hoofd:disabled{opacity:1;background:#8b727a;border-color:#8b727a}
 .zeker{display:grid;gap:6px;margin-top:12px!important}.zeker p{margin:0;justify-self:center;padding:4px 14px;border-radius:14px;background:var(--papier,#fffaf0);font-size:15px;text-align:center}
-.zeker.vast{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:14px;background:#0f7a4b;color:#fff;animation:t-pop .35s both}.zeker b{font-size:19px}.zeker.vast button{min-height:44px;padding:0 14px;border:2px solid #fff;border-radius:10px;background:none;color:#fff;font-weight:700}.zeker.vast .pas-op{background:var(--lintrood)}
+.zeker.vast{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:14px;background:#0f7a4b;color:#fff;animation:t-pop .35s both}.zeker b{font-size:19px;white-space:nowrap}.zeker.vast button{min-height:44px;padding:0 14px;border:2px solid #fff;border-radius:10px;background:none;color:#fff;font-weight:700}.zeker.vast .pas-op{background:var(--lintrood)}
 @media(max-height:600px){.tel .uitslag{padding:10px 12px}.tel .uitslag.raak::before{height:8px;margin:-10px -12px 6px}.tel .uitslag .groot{font-size:50px}.tel .uitslag h2{margin:0 0 4px;font-size:21px}.u-rij li{min-height:30px}.u-opties li{min-height:36px}.tel .mid.plek .kop{zoom:.7}.tel .plek h2{margin-top:8px}}
 /* It only floats over the answers once there is something to confirm, so it never hides one that was not seen. */
 .tel .zeker:is(.plakt,.vast){position:sticky;bottom:-10px;z-index:3}
 .zeker .hoofd{display:grid;justify-items:center;gap:2px;padding:9px 12px}.zeker .hoofd small{font-size:14px;font-weight:600;line-height:1.2;opacity:.9}
-.tel .keuzes:has(~.zeker) button,.tel :has(~.zeker) .keuzes button{min-height:62px}
-@media(max-height:600px){.tel .keuzes:has(~.zeker),.tel :has(~.zeker) .keuzes{gap:7px}.tel .keuzes:has(~.zeker) button,.tel :has(~.zeker) .keuzes button{min-height:52px;font-size:20px}.zeker.vast{padding:6px 12px}}
+.tel .keuzes:has(~:is(.zeker,.zonder)) button,.tel :has(~:is(.zeker,.zonder)) .keuzes button{min-height:62px}
+@media(max-height:600px){.tel .keuzes:has(~:is(.zeker,.zonder)),.tel :has(~:is(.zeker,.zonder)) .keuzes{gap:7px}.tel .keuzes:has(~:is(.zeker,.zonder)) button,.tel :has(~:is(.zeker,.zonder)) .keuzes button{min-height:52px;font-size:20px}.zeker.vast{padding:6px 12px}}
 .tel .ruit>.t-vb{width:fit-content;margin:0 auto 10px;padding:4px 14px;border-radius:99px;font-weight:700;font-size:14px;color:#2a1a08;background:var(--goud,#f2c14e)}

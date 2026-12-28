@@ -29,5 +29,5 @@ async function schrijf(naam, bytes) {
 }
 const delen = Math.ceil(data.length / DEEL)
 for (let n = 0; n < delen; n++) await schrijf(`${versie}-${n}`, data.subarray(n * DEEL, (n + 1) * DEEL))
-await schrijf('kop', Buffer.from(JSON.stringify({ naam: inhoud.naam, versie, maat: data.length, delen })))
+await schrijf('kop', Buffer.from(JSON.stringify({ naam: inhoud.naam, versie, gemaakt: inhoud.versie || new Date().toISOString(), maat: data.length, delen })))
 console.log(map, delen, 'pieces')

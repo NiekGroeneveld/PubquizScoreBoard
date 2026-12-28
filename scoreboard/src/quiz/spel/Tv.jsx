@@ -426,9 +426,7 @@ function VraagMeer({ b }) {
 
 function VraagKeuze({ b }) {
   const { stijl } = useContext(Thema)
-  const { wie, top, opties } = b.vraag
-  const goed = goedeLetters(b.vraag)
-  const lijst = usePassend(66, 26, [b.vraag.key])
+  const { wie, top } = b.vraag
   return (
     <>
       {wie && top ? (
@@ -449,16 +447,26 @@ function VraagKeuze({ b }) {
       ) : (
         <Vraagtekst b={b} />
       )}
-      <div className={`t-opties ${wie && top ? '' : 't-breed'} ${opties.length > 4 ? `t-veel t-${opties.length}` : ''}`} ref={lijst}>
-        {opties.map((o, i) => (
-          <div key={i} className={goed.includes(letter(i)) ? 'goed' : ''}>
-            <b>{letter(i)}</b>
-            <span>{o}</span>
-            <Koos b={b} wie={kiest(b, letter(i))} wacht={500} />
-          </div>
-        ))}
-      </div>
+      <Opties b={b} breed={!(wie && top)} />
     </>
+  )
+}
+
+// The options in equal boxes: two next to each other, or three with an odd number.
+function Opties({ b, breed }) {
+  const { opties } = b.vraag
+  const goed = b.fase === 'goed' ? goedeLetters(b.vraag) : []
+  const lijst = usePassend(66, 26, [b.vraag.key])
+  return (
+    <div className={`t-opties ${breed ? 't-breed' : ''} t-${opties.length} ${opties.length === 3 || opties.length > 4 ? 't-veel' : ''}`} ref={lijst}>
+      {opties.map((o, i) => (
+        <div key={i} className={goed.includes(letter(i)) ? 'goed' : ''}>
+          <b>{letter(i)}</b>
+          <span>{o}</span>
+          <Koos b={b} wie={kiest(b, letter(i))} wacht={500} />
+        </div>
+      ))}
+    </div>
   )
 }
 
@@ -691,9 +699,9 @@ function Kort({ b, boven, kaal, ruim }) {
           </p>
         )}
         {v.opties && !kaal && !(v.media?.length > 1) && (
-          <p className="t-kk">
+          <p className="t-kk t-vakken">
             {v.opties.map((o, i) => (
-              <span key={i}><b>{letter(i)}</b> {o}</span>
+              <span key={i}><b>{letter(i)}</b><span>{o}</span></span>
             ))}
           </p>
         )}
@@ -704,6 +712,21 @@ function Kort({ b, boven, kaal, ruim }) {
 }
 
 function Wacht({ b, stil, rust }) {
+  // The options stay in the boxes of the question itself.
+  if (b.vraag.opties && !b.vraag.media && !b.vraag.top && !b.vraag.hints && !b.vraag.van) {
+    return (
+      <>
+        <Decor naam={b.ronde.decor} ver />
+        <Kopje b={b} />
+        <div className="t-main v-keuze">
+          <Plaatje b={b} />
+          <Vraagtekst b={b} />
+          <Opties b={b} breed />
+        </div>
+        <Rij b={b} />
+      </>
+    )
+  }
   return (
     <>
       <Decor naam={b.ronde.decor} ver />

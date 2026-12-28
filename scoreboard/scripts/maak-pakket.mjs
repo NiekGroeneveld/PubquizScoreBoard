@@ -11,7 +11,8 @@ if (vragen.length !== 1) throw new Error('Zet precies één .json in de map')
 const media = namen.filter((n) => TYPES[extname(n).toLowerCase()]).map((naam) => ({ naam, data: readFileSync(join(map, naam)) }))
 const kop = Buffer.from(
   JSON.stringify({
-    inhoud: JSON.parse(readFileSync(join(map, vragen[0]), 'utf8')),
+    // When it was made, so a computer with an older one can tell.
+    inhoud: { ...JSON.parse(readFileSync(join(map, vragen[0]), 'utf8')), versie: new Date().toISOString() },
     bestanden: media.map(({ naam, data }) => ({ naam, type: TYPES[extname(naam).toLowerCase()], maat: data.length })),
   })
 )

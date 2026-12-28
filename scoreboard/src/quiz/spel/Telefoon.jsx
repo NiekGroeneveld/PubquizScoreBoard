@@ -90,7 +90,7 @@ function Klok({ over }) {
 
 // Confirming an answer (nu.zeker): the first one who does that and is right gets
 // a bonus. Taking it back costs points, so that takes two taps.
-function Zeker({ regel, vast, klaar, bevestig, terug }) {
+function Zeker({ regel, vast, klaar, bevestig, terug, eerder }) {
   const [weet, setWeet] = useState(false)
   // Confirming again starts with the first tap again.
   useEffect(() => setWeet(false), [vast])
@@ -99,6 +99,7 @@ function Zeker({ regel, vast, klaar, bevestig, terug }) {
     const t = setTimeout(() => setWeet(false), 5000)
     return () => clearTimeout(t)
   }, [weet])
+  if (!vast && eerder) return <p className="hulp zonder">Je nam je antwoord terug, dus de bonus kan niet meer. Je antwoord telt gewoon mee.</p>
   if (!vast) {
     return (
       <div className={`zeker ${klaar ? 'plakt' : ''}`}>
@@ -112,7 +113,7 @@ function Zeker({ regel, vast, klaar, bevestig, terug }) {
   return (
     <div className="zeker vast" role="status">
       <b>🔒 Bevestigd</b>
-      {regel.terug && <button type="button" className={weet ? 'pas-op' : ''} onClick={() => (weet || !regel.straf ? terug() : setWeet(true))}>{!regel.straf ? 'Neem terug' : weet ? `Ja, het kost me ${getal(regel.straf)} punt` : `Neem terug (−${getal(regel.straf)})`}</button>}
+      {regel.terug && <button type="button" className={weet ? 'pas-op' : ''} onClick={() => (weet ? terug() : setWeet(true))}>{!regel.straf ? (weet ? 'Ja, zonder bonus' : 'Neem terug') : weet ? `Ja, −${getal(regel.straf)} en geen bonus` : `Neem terug (−${getal(regel.straf)})`}</button>}
     </div>
   )
 }
@@ -210,7 +211,7 @@ function Beurt({ gameId, nu, record, brievenbus, stuur, los, geheim }) {
     <>
       <h2 className="vraagje">Jij bent aan de beurt. Welke opdracht heb je gedaan?</h2>
       <Wedden v={c ? eigen : v} kaart={kaart} teksten={opKaart(geheim)} metEigen={Boolean(brievenbus)} zet={(k) => (k === eigen && isBrief(v) ? null : stuur(k))} />
-      {c && !doorRegie && <Typen key={nu.key} v={isBrief(v) ? zelf : ''} begin={zelf} zet={verstuur} lengte={90} label="Jouw eigen opdracht" plek="Wat moest je doen?" knop="Verander je opdracht" />}
+      {c && !doorRegie && <Typen key={nu.key} v={isBrief(v) ? zelf : ''} begin={zelf} zet={verstuur} label="Jouw eigen opdracht" plek="Wat moest je doen?" knop="Verander je opdracht" />}
       <p className="hulp">
         {v == null ? 'Je mocht er één doen. Alleen de opdracht die je kiest, telt.' : v === eigen ? 'Typ je opdracht en verstuur hem. Alleen de spelleider kan hem lezen.' : c && doorRegie ? 'De spelleider vulde je opdracht in.' : los ? 'Bewaard op je telefoon.' : 'Opgeslagen. Je mag nog wisselen.'}
       </p>
@@ -229,7 +230,9 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
   const [los, setLos] = useState(false)
   const [toast, setToast] = useState('')
   const q = data.quiz
-  const nu = q.nu
+  // The TV still shows the question, but the phones can answer already. The one it
+  // is about has something else to do.
+  const nu = useMemo(() => (q.nu?.vroeg && q.nu.van !== ik ? { ...q.nu, f: 'open', invoer: q.nu.key } : q.nu), [q.nu, ik])
   useMemo(() => nu?.gasten && metGasten(stijl, nu.gasten), [nu?.gasten, stijl])
   const eigenaar = ik && q.wie?.[ik]
   const elders = Boolean(eigenaar) && eigenaar !== toestel
@@ -517,7 +520,7 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
           <fieldset disabled={opSlot} className={opSlot ? 'opslot' : ''}>
             <Invullen key={`${key}-${mijn(key)?.door || ''}`} telefoon vast={opSlot} meld={setGetypt} laatste={over === 1 && !opSlot} chat={chat} vraag={nu} v={eigen} zet={stuur} concept={concept} />
           </fieldset>
-          {nu.zeker && <Zeker regel={nu.zeker} vast={opSlot} klaar={klaar || Boolean(getypt)} bevestig={bevestig} terug={() => zetZeker(null, (zeker?.n || 0) + 1)} />}
+          {nu.zeker && <Zeker regel={nu.zeker} vast={opSlot} eerder={zeker?.n > 0} klaar={klaar || Boolean(getypt)} bevestig={bevestig} terug={() => zetZeker(null, (zeker?.n || 0) + 1)} />}
           {metHulp && (
             <p className={`hulp opgeslagen ${klaar ? 'ja' : ''}`} key={klaar}>{!eigen ? (nu.soort === 'rang' ? 'Bovenaan staat de meeste.' : 'Tik om te kiezen.') : !klaar ? 'Je bent er nog niet.' : los ? 'Bewaard op je telefoon.' : 'Opgeslagen. Je mag nog wisselen.'}</p>
           )}

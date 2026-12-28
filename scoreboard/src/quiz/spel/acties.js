@@ -1,11 +1,11 @@
 // Everything the director can do. Each action returns the changes to store as
 // one update, so a step and its consequences always arrive together.
 import { pasToe, telPunten } from '../opslag'
-import { isRondeDubbel, lijstTypt, teken } from './afspraken'
+import { instVan, isRondeDubbel, lijstTypt, teken } from './afspraken'
 import { magEmoji } from './Emoji'
 import { GRAPPEN } from './grappen'
 import { metTijden } from './lijst'
-import { compleet, goedTekst, heeftFilm, hintsOpen, invoerKey, kandidaten, lijstStand, maakBeeld, moetPunten, niemandPunten, ordePunten, REGIE, SPANNING, vanzelf, vraagVan as vraagBij } from './loop'
+import { alleVragen, compleet, goedTekst, heeftFilm, hintsOpen, invoerKey, kandidaten, kanMeteen, lijstStand, maakBeeld, moetPunten, niemandPunten, ordePunten, REGIE, SPANNING, vanzelf, vraagVan as vraagBij } from './loop'
 
 const nu = () => Date.now()
 const lijstVan = (rij) => (rij ? rij.split(',') : [])
@@ -45,6 +45,7 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
         key: vraag.key,
         voorbeeld: b.vb || null,
         invoer: invoerKey(st, vraag),
+        vroeg: b.vroeg || null,
         soort: vraag.soort,
         vraag: vraag.vraag,
         opties: vraag.opties || vraag.woorden || null,
@@ -60,7 +61,7 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
         eigen: vraag.opdracht ? 'opdracht' : vraag.tekening ? 'tekening' : null,
         // How many exercises are on the card. The next letter is their own.
         kaart: vraag.opdrachten?.length || null,
-        zeker: st.f === 'open' && b.rekent.zeker ? { bonus: b.rekent.snel, straf: b.rekent.straf || null, terug: b.inst.zekerTerug, eis: b.rekent.eis } : null,
+        zeker: (st.f === 'open' || b.vroeg) && b.rekent.zeker ? { bonus: b.rekent.snel, straf: b.rekent.straf || null, terug: b.inst.zekerTerug, eis: b.rekent.eis } : null,
         geheim: Boolean(vraag.geheim),
         onthuld: b.onthuld,
         goed: b.onthuld ? goedTekst(b, naam) : null,
@@ -150,7 +151,13 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
     [`quiz/gesloten/${key}`]: true,
     [`quiz/vast/${key}`]: data.quiz.antw?.[key] || null,
   })
-  const INVOER = (st) => st.f === 'open' || st.f === 'stem' || st.s === 'inzet' || (st.f === 'lees' && vraagVan(st).opdracht)
+  // The keys that take input on a step. While a question is read these can be
+  // two: someone picks their exercise, and the others guess already.
+  const invoerVan = (st, vroeg) => {
+    const vraag = vraagVan(st)
+    const eigen = st.f === 'open' || st.f === 'stem' || st.s === 'inzet' || (st.f === 'lees' && vraag.opdracht)
+    return [eigen && invoerKey(st, vraag), vroeg && vraag.key].filter(Boolean)
+  }
 
   function naar(j, extra = {}) {
     const data = lees()
@@ -158,21 +165,32 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
     if (j < 0 || j >= quiz.loop.length) return
     const doel = quiz.loop[j]
     const wijziging = {}
-    if (INVOER(b.st)) Object.assign(wijziging, sluit(data, invoerKey(b.st, b.vraag)))
-    if (INVOER(doel)) {
-      const key = invoerKey(doel, vraagVan(doel))
-      wijziging[`quiz/gesloten/${key}`] = null
-      wijziging[`quiz/vast/${key}`] = null
-      // Answers can change now, so points already given for them are void.
-      if (doel.f === 'open') Object.assign(wijziging, intrekken(key))
+    // The settings of the round it goes to.
+    const inst = instVan(b.regie.inst, doel.r)
+    const key = vraagVan(doel)?.key
+    // A question that already gave points stays closed until it is opened by hand.
+    const vroeg = inst.meteen && kanMeteen(doel, vraagVan(doel)) && !Object.keys(data.quiz.oordeel?.[key] || {}).length
+    for (const k of invoerVan(b.st, b.vroeg)) Object.assign(wijziging, sluit(data, k))
+    for (const k of invoerVan(doel, vroeg)) {
+      wijziging[`quiz/gesloten/${k}`] = null
+      wijziging[`quiz/vast/${k}`] = null
     }
+    // Answers can change now, so points already given for them are void.
+    if (doel.f === 'open') Object.assign(wijziging, intrekken(key))
     // Back to the answers, or on to the vote: everything is on the TV.
     const tv = doel.f === 'antw' || doel.f === 'stem' ? iedereen(b) : null
     const verandering = { i: j, onth: doel.f === 'goed' || (doel.f === 'lees' && vraagVan(doel).hints) ? 1 : 0, ...GEWOON, tv, film: 0, aftelTot: null, ...extra }
-    if (doel.f === 'lees') verandering.namen = vraagVan(doel).soort !== 'teken' && !b.inst.anoniem
-    if (doel.f === 'open' && b.inst.auto && vraagVan(doel).soort !== 'teken') verandering.aftelTot = nu() + data.verschil + b.inst.auto * 1000
-    const typt = doel.f === 'lijst' && lijstTypt(b.inst, vraagVan(doel))
-    if (typt && b.inst.lijstTijd && !data.quiz.gesloten?.[vraagVan(doel).key]) verandering.aftelTot = nu() + data.verschil + b.inst.lijstTijd * 1000
+    if (doel.f === 'lees') verandering.namen = vraagVan(doel).soort !== 'teken' && !inst.anoniem
+    // The time starts with the answering, or on the waiting slide after something
+    // that is watched first. A clock that runs already goes on.
+    const { soort, hints, opdracht } = vraagVan(doel) || {}
+    const kijkt = heeftFilm(vraagVan(doel)) || hints || opdracht
+    if (inst.auto && soort !== 'teken' && (doel.f === 'open' || (vroeg && !kijkt))) {
+      const loopt = doel.f === 'open' && b.vroeg && b.vraag.key === key && b.regie.aftelTot
+      verandering.aftelTot = loopt || nu() + data.verschil + inst.auto * 1000
+    }
+    const typt = doel.f === 'lijst' && lijstTypt(inst, vraagVan(doel))
+    if (typt && inst.lijstTijd && !data.quiz.gesloten?.[vraagVan(doel).key]) verandering.aftelTot = nu() + data.verschil + inst.lijstTijd * 1000
     zet(data, wijziging, verandering)
   }
 
@@ -326,6 +344,8 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
       // One click: everyone gets the points, sees them, and the quiz moves on.
       if (moetPunten(b)) return acties.kijkNa({ door: nu() + data.verschil + ZIEN })
       if (b.fase === 'antw' && b.vraag.soort === 'teken' && b.winnaar) return naar(b.i + 2)
+      // Everyone answered while the question was read: no need to wait for them.
+      if (b.vroeg && b.allesBinnen && b.bezoekbaar(b.i + 2)) return acties.sluit()
       return acties.volgendeStap()
     },
     // On without giving points, for a question that does not count.
@@ -428,7 +448,8 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
     // Closes the question without a countdown.
     sluit() {
       if (beeld().lijst) return acties.lijstSluit()
-      naar(beeld().i + 1)
+      const b = beeld()
+      naar(b.i + (b.vroeg ? 2 : 1))
     },
     langer() {
       const data = lees()
@@ -466,13 +487,20 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
       const b = beeld(data)
       const verandering = { inst: { ...b.regie.inst, ...nieuw } }
       // Names follow at once, except for drawings, which start without.
-      if ('anoniem' in nieuw && b.vraag?.soort !== 'teken') verandering.namen = !nieuw.anoniem
+      const { anoniem } = instVan(verandering.inst, b.st.r)
+      if (anoniem !== b.inst.anoniem && b.vraag?.soort !== 'teken') verandering.namen = !anoniem
       zet(data, {}, verandering)
     },
     // Other points for one round; null goes back to what the quiz says.
     waarde(r, veld, n) {
       const { inst } = beeld()
       acties.stel({ per: { ...inst.per, [`r${r}`]: veld ? { ...inst.per?.[`r${r}`], [veld]: n } : null } })
+    },
+    // Something else for one round; without a value it follows the whole quiz.
+    stelRonde(r, k, v) {
+      const { ronde } = beeld().regie.inst || {}
+      const { [k]: weg, ...rest } = ronde?.[`r${r}`] || {}
+      acties.stel({ ronde: { ...ronde, [`r${r}`]: v == null ? rest : { ...rest, [k]: v } } })
     },
     dubbel(r) {
       const { inst } = beeld()
@@ -689,6 +717,25 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
     // Ends the list: whoever is still in gets the extra points.
     lijstGeef: (blijf) => (beeld().lijst.typ ? zetTyp({ klaar: true }, beeld().inst.poort && !blijf ? { door: nu() + lees().verschil + ZIEN } : {}) : zetLijst(beeld().lijst.gedaan, { klaar: true })),
     // Back to the start with the same questions; phones stay joined.
+    // This game goes on with a newer version of its quiz: the same players and
+    // points, on the same question. `oud` is the quiz that was in play.
+    vervang(oud) {
+      const data = lees()
+      const regie = regieVan(data)
+      const st = oud.loop[Math.min(regie.i, oud.loop.length - 1)]
+      const zelfde = (a, b) => ['s', 'r', 'q', 'x', 'f'].every((k) => a[k] === b[k])
+      const i = [quiz.loop.findIndex((x) => zelfde(x, st)), quiz.loop.findIndex((x) => x.s === 'ronde' && x.r === st.r), 0].find((n) => n >= 0)
+      const kern = (v) => JSON.stringify([v?.soort, v?.vraag, v?.opties, v?.goed, v?.regels])
+      const nieuw = Object.fromEntries(alleVragen(quiz).map((v) => [v.key, kern(v)]))
+      // The chats are locked per phone, and go out again.
+      const wijziging = { 'quiz/geheim': null }
+      for (const v of alleVragen(oud)) {
+        // Another question now: what was answered to the old one says nothing.
+        if (nieuw[v.key] === kern(v) || data.quiz.oordeel?.[v.key] || data.quiz.lijst?.[v.key]?.klaar) continue
+        for (const k of ['antw', 'vast', 'gesloten', 'zeker', 'lijst', 'telt']) if (data.quiz[k]?.[v.key]) wijziging[`quiz/${k}/${v.key}`] = null
+      }
+      zet(data, wijziging, { i, onth: zelfde(quiz.loop[i], st) ? regie.onth : 0, ...GEWOON, film: 0, aftelTot: null })
+    },
     opnieuw() {
       const data = lees()
       const wijziging = {}

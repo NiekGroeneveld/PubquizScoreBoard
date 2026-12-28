@@ -73,7 +73,7 @@ class Vangnet extends Component {
 }
 
 // A player who comes back while answers are open does not wait for the sign.
-const haast = (nu) => nu?.f === 'open' || nu?.f === 'stem' || nu?.s === 'inzet'
+const haast = (nu) => nu?.f === 'open' || nu?.vroeg || nu?.f === 'stem' || nu?.s === 'inzet'
 
 function Quiz() {
   const [data, setData] = useState(null)
@@ -93,7 +93,7 @@ function Quiz() {
   useEffect(() => {
     if (mode !== 'scherm') return
     const toets = (e) => {
-      if (e.key.toLowerCase() === 'p' && e.target.tagName !== 'INPUT') setPaneel((p) => !p)
+      if (e.key.toLowerCase() === 'p' && !e.target.closest?.('input, textarea')) setPaneel((p) => !p)
     }
     window.addEventListener('keydown', toets)
     return () => window.removeEventListener('keydown', toets)

@@ -11,6 +11,7 @@ import { check, leesInhoud } from '../spel/inhoud'
 import { maakQuiz } from '../spel/loop'
 import { mediaVan, useStatus } from '../spel/media'
 import { bewaarSjabloon, maakPakket, sjablonen } from '../spel/pakket'
+import { metVersie } from '../spel/versie'
 import Hulp from './Hulp'
 import { maakFiguur } from './figuur'
 import Rondes from './Rondes'
@@ -206,14 +207,14 @@ function Klaar({ inhoud, fout, onHeen }) {
     )
   }
   const bewaar = () => {
-    if (!bewaarSjabloon(inhoud)) return setMelding('Er is te weinig ruimte in deze browser.')
+    if (!bewaarSjabloon(metVersie(inhoud))) return setMelding('Er is te weinig ruimte in deze browser.')
     setMelding('Bewaard. Hij staat op het beginscherm van deze browser.')
   }
   const download = async () => {
     try {
       setMelding('Het bestand wordt gemaakt')
       const a = document.createElement('a')
-      a.href = URL.createObjectURL(await maakPakket(inhoud))
+      a.href = URL.createObjectURL(await maakPakket(metVersie(inhoud)))
       a.download = `${inhoud.naam.replace(/[^\p{L}\p{N} -]/gu, '').trim().replace(/\s+/g, '-').toLowerCase() || 'quiz'}.boysquiz`
       a.click()
       setTimeout(() => URL.revokeObjectURL(a.href), 60000)
@@ -229,7 +230,7 @@ function Klaar({ inhoud, fout, onHeen }) {
       <p>{quiz.rondes.length} {quiz.rondes.length === 1 ? 'ronde' : 'rondes'}, {vragen} vragen, {spelersVan(inhoud).length} spelers.</p>
       {mis.length > 0 && <p className="bw-fout">Deze bestanden staan niet op deze computer of spelen hier niet af: {mis.join(', ')}.</p>}
       <div className="bw-rij">
-        <button type="button" className="hoofd" onClick={() => { bewaarSjabloon(inhoud); begin(inhoud) }}>Start deze quiz</button>
+        <button type="button" className="hoofd" onClick={() => { const nu = metVersie(inhoud); bewaarSjabloon(nu); begin(nu) }}>Start deze quiz</button>
         <button type="button" onClick={bewaar}>Bewaar op het beginscherm</button>
         <button type="button" onClick={download}>Download als bestand</button>
       </div>

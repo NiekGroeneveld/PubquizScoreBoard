@@ -89,7 +89,7 @@
 .t-regel{font-size:52px;color:#ffe39a;margin-top:26px}
 .t-kop{position:absolute;left:90px;top:44px;display:flex;align-items:baseline;gap:34px;font-size:40px;z-index:7}
 .t-kop::before{content:'';position:absolute;inset:-26px -60px;z-index:-1;background:rgb(var(--diep3,14 0 5)/.72);filter:blur(26px)}
-.t-main{position:absolute;inset:0;transform:translateY(150px);transition:transform .6s;z-index:4}[data-f=goed] .t-main{transform:none}
+.t-main{position:absolute;inset:0;transform:translateY(150px);transition:transform .6s;z-index:4}:is([data-f=goed],[data-f=open],[data-f=dicht]) .t-main{transform:none}
 .t-basic{position:absolute;left:90px;top:160px;width:430px;display:grid;justify-items:center}.t-basic .naam{margin-top:-60px;z-index:2}
 .t-vraag{position:absolute;left:120px;right:120px;top:270px;font-size:104px;line-height:1.08;text-align:center;text-wrap:balance;text-shadow:0 6px 18px rgba(0,0,0,.6)}[data-f=goed] .t-vraag{font-size:60px;top:180px;transition:top .5s,font-size .5s}
 .t-uitslag{position:absolute;left:0;right:0;top:300px;display:flex;justify-content:center;gap:90px}.t-uitslag>div{display:grid;justify-items:center;animation:opk .8s cubic-bezier(.2,1.4,.4,1) both .3s}
@@ -180,11 +180,11 @@
 /* Easy to read from the couch: answer letters are bold in a block of colour. */
 .t-opties b{width:1.8em;font:700 1.12em/1.65 'Familjen Grotesk',sans-serif;text-align:center;border-radius:.24em;background:var(--accent,var(--goud));color:var(--op,#2b1400)}.t-opties div{color:var(--inkt3,#1d0a0e);gap:.4em;padding:.15em .3em}.t-opties span{min-width:0}
 [data-f=goed] .t-opties .goed b{color:var(--dennengroen);background:#fff;transition:color .4s 2.2s,background-color .4s 2.2s}
-.t-opties.t-breed{left:110px;right:110px;top:510px;height:360px;grid-auto-rows:160px;grid-template-columns:repeat(6,1fr);gap:28px;font-size:66px}.t-breed>div{grid-column:span 3}.t-veel>div{grid-column:span 2}.t-5>div:nth-child(n+4){grid-column:span 3}
+.t-opties.t-breed{left:110px;right:110px;top:510px;height:360px;grid-auto-rows:160px;grid-template-columns:repeat(6,1fr);gap:28px;font-size:66px}.t-breed>div{grid-column:span 3}.t-veel>div{grid-column:span 2}
 .t-vraag:has(~.t-breed){left:110px;right:110px;top:45px;height:430px;text-align:left;display:grid;align-content:center;transition:none}
-[data-f=goed] .t-opties.t-breed{top:372px}[data-f=goed] .t-vraag:has(~.t-breed){top:140px;height:210px}
-.met-beeld .t-vraag:has(~.t-breed){left:110px;width:1110px;top:45px;height:430px}.met-beeld:not([data-f=goed]) .t-beeld:has(~.t-breed){left:1280px;top:55px;width:530px}.met-beeld:not([data-f=goed]) .t-breed{top:510px}
-.met-beeld[data-f=goed] .t-vraag:has(~.t-breed){top:140px;height:330px;width:1180px}.met-beeld[data-f=goed] .t-beeld:has(~.t-breed){left:1350px;top:130px;width:460px}.met-beeld[data-f=goed] .t-opties.t-breed{top:492px;height:240px;grid-auto-rows:102px;gap:18px 28px;font-size:46px!important}
+:is([data-f=goed],[data-f=open],[data-f=dicht]) .t-opties.t-breed{top:372px}:is([data-f=goed],[data-f=open],[data-f=dicht]) .t-vraag:has(~.t-breed){top:140px;height:210px}
+.met-beeld .t-vraag:has(~.t-breed){left:110px;width:1110px;top:45px;height:430px}.met-beeld[data-f=lees] .t-beeld:has(~.t-breed){left:1280px;top:55px;width:530px}.met-beeld[data-f=lees] .t-breed{top:510px}
+.met-beeld:is([data-f=goed],[data-f=open],[data-f=dicht]) .t-vraag:has(~.t-breed){top:140px;height:330px;width:1180px}.met-beeld:is([data-f=goed],[data-f=open],[data-f=dicht]) .t-beeld:has(~.t-breed){left:1350px;top:130px;width:460px}.met-beeld:is([data-f=goed],[data-f=open],[data-f=dicht]) .t-opties.t-breed{top:492px;height:240px;grid-auto-rows:102px;gap:18px 28px;font-size:46px!important}
 .t-inh .letter,.t-doek .letter{font-family:'Familjen Grotesk',sans-serif;font-style:normal;font-weight:700}.t-inh .letter.meer{font-size:100px;white-space:nowrap}.t-doek .letter.meer{font-size:230px}
 .t-kk b{font-size:1.05em}
 .t-kort h2{font-size:1.25em}.t-kk{font-size:1.1em}
@@ -274,3 +274,9 @@
 /* Several pictures in one chat shrink along with the text, so it all fits. */
 [data-f=lees] .t-chat.fotos:has(img){top:12px;height:850px;justify-content:flex-start}[data-f=lees] .t-chat.fotos .bel:first-child{margin-top:auto}[data-f=lees] .t-chat.fotos .bel:last-child{margin-bottom:auto}[data-f=lees] .t-chat.fotos .bel img{height:4em}
 .t-lvraag+.t-noot{font-size:28px;padding:4px 18px 6px}
+/* Three answers stand next to each other, so they can be taller. */
+.t-opties.t-breed.t-3{grid-auto-rows:300px}.podium:is([data-f=goed],[data-f=open],[data-f=dicht]) .t-opties.t-breed.t-3{grid-auto-rows:250px}.podium.met-beeld:is([data-f=goed],[data-f=open],[data-f=dicht]) .t-opties.t-breed.t-3{grid-auto-rows:220px}
+/* On the waiting slide next to a video: the same boxes, below each other. */
+.t-kort .t-vakken.t-vakken{flex:1 0 100%;display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;gap:.4em}.t-vakken>span{display:flex;align-items:center;gap:.45em;padding:.2em .3em;border-radius:.4em;background:var(--sneeuw);color:var(--inkt3,#1d0a0e);box-shadow:0 0 0 5px var(--accent,var(--goud));text-align:left;line-height:1.1;text-shadow:none}.t-vakken b{flex:none;width:1.6em;font-size:1.05em;line-height:1.55;text-align:center;border-radius:.24em;background:var(--accent,var(--goud));color:var(--op,#2b1400)}
+/* The ornament with the picture hangs next to the question, not over it. */
+.podium:has(.t-prent):not(.met-beeld):is([data-f=goed],[data-f=open],[data-f=dicht]) .t-vraag:has(~.t-breed){right:310px}

@@ -1,7 +1,7 @@
 // A setting that changes shows for a moment at the top in the middle: every
 // setting on the director's screen, and the rules of the game on the TV too.
 import { useEffect, useRef, useState } from 'react'
-import { getal, isRondeDubbel, puntenVan, puntVelden } from './afspraken'
+import { getal, INST, isRondeDubbel, puntenVan, puntVelden, rondeKeuzes } from './afspraken'
 
 const TIJD = 4000
 const punten = (n) => (n === 1 ? '1 punt' : `${getal(n)} ${n < 1 ? 'punt' : 'punten'}`)
@@ -15,6 +15,7 @@ const SPEL = {
   zekerTerug: (v) => (v ? 'Een bevestigd antwoord terugnemen mag' : 'Een bevestigd antwoord staat vast'),
   zekerStraf: (v) => (v ? `Een bevestigd antwoord terugnemen kost ${punten(v)}` : 'Een bevestigd antwoord terugnemen is gratis'),
   min: (v) => (v ? `Fout antwoord: ${punten(v)} eraf` : 'Geen minpunten meer'),
+  meteen: (v) => (v ? 'Antwoorden mag zodra de vraag op tv staat' : 'Antwoorden mag als de spelleider het zegt'),
   auto: (v) => (v ? `${v} tellen per vraag` : 'Geen vaste tijd meer per vraag'),
   vast: (v) => (v ? 'Je antwoord is meteen definitief' : 'Je antwoord veranderen mag weer'),
   anoniem: (v) => (v ? 'Antwoorden komen zonder naam op tv' : 'Antwoorden komen met naam op tv'),
@@ -53,6 +54,9 @@ function verschil(oud, nu, rondes, tv) {
   if (k) return wat[k](nu[k])
   for (const [r, ronde] of rondes.entries()) {
     if (isRondeDubbel(oud, r) !== isRondeDubbel(nu, r)) return `${ronde.naam} · ${isRondeDubbel(nu, r) ? 'dubbele punten' : 'weer gewone punten'}`
+    const eigen = (x) => x.ronde?.[`r${r}`] || {}
+    const zelf = rondeKeuzes(ronde).find((x) => wat[x] && anders(eigen(oud)[x], eigen(nu)[x]))
+    if (zelf) return `${ronde.naam} · ${wat[zelf](eigen(nu)[zelf] ?? nu[zelf])}`
     const [voor, na] = [puntenVan(oud, ronde, r), puntenVan(nu, ronde, r)]
     const velden = puntVelden(ronde).filter(([veld]) => voor[veld] !== na[veld])
     if (velden.length === 1) return `${ronde.naam} · ${velden[0][1]}: ${punten(na[velden[0][0]])}`
@@ -65,7 +69,7 @@ function verschil(oud, nu, rondes, tv) {
 
 // One message at a time: a new change takes the place of the one before.
 export default function Melding({ b, geluid, className }) {
-  const stand = { ...b.inst, figuren: b.data.quiz.iconen !== false, beweegt: !b.regie.kalm, effecten: geluid?.effecten, kerst: geluid?.kerst }
+  const stand = { ...INST, ...b.regie.inst, figuren: b.data.quiz.iconen !== false, beweegt: !b.regie.kalm, effecten: geluid?.effecten, kerst: geluid?.kerst }
   const nu = JSON.stringify(stand)
   const vorig = useRef(stand)
   const [bericht, setBericht] = useState(null)
