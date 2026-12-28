@@ -1,5 +1,3 @@
-import { LETTERNAMEN } from './lettertypes'
-
 // Who plays. Every quiz can bring its own list (`spelers` in the quiz file):
 //   { naam: 'Noor', kleur: '#FF4D6D', figuur: 'vos' }
 // A quiz without a list is for the nine players of The Boys Quiz 2026.
@@ -23,6 +21,7 @@ export const VRIENDEN = [
   { id: 'folker', naam: 'Folker', kleur: '#D9BE8C' },
   { id: 'elise', naam: 'Elise', kleur: '#A45CFF', licht: '#BE8CFF' },
 ].map((s, i) => ({ ...s, letter: LETTERNAMEN[i], licht: s.licht || s.kleur }))
+import { LETTERNAMEN } from './lettertypes'
 
 export const MIN_SPELERS = 2
 export const MAX_SPELERS = 12
