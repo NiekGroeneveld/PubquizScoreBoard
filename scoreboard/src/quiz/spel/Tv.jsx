@@ -7,6 +7,7 @@ import { SPELERS } from '../spelers'
 import { Antwoord, Figuur, Hint, Kop, Mini, lichtVan, Naam, naamVan, teken, Tekening, Thema } from './Beeld'
 import Media, { VraagMedia } from './Media'
 import { haalHoezen, useBestand } from './media'
+import { GRAPPEN, GRAPTIJD } from './grappen'
 import { useKlok } from './klok'
 import { qrSvg } from './qr'
 import { SOORT } from '../bouw/soorten'
@@ -78,10 +79,13 @@ function usePassend(van, tot, deps) {
     // Options are boxes of their own, and a long word must fit in its box.
     const past = () => heel(el) && (!el.matches('.t-opties') || [...el.children].every(heel))
     el.style.fontSize = `${n}px`
+    // The faces of who chose it hang over the edge.
+    el.classList.add('meet')
     while (n > tot && !past()) {
       n -= 2
       el.style.fontSize = `${n}px`
     }
+    el.classList.remove('meet')
   }, deps) // eslint-disable-line react-hooks/exhaustive-deps
   return ref
 }
@@ -241,6 +245,14 @@ function Rij({ b }) {
   )
 }
 
+// Who chose this, small, under or next to an answer that is on the slide.
+function Koos({ b, wie, wacht = 0 }) {
+  const ids = b.fase === 'goed' && b.regie.namen ? b.spelers.filter(wie) : []
+  if (!ids.length) return null
+  return <em className={`t-koos ${ids.length > 5 ? 'veel' : ''}`} style={{ '--w': `${wacht}ms` }}>{ids.map((id, i) => <i key={id} style={{ '--i': i }}><Mini id={id} /></i>)}</em>
+}
+const kiest = (b, x) => (id) => [lees(b.vraag.soort, b.antwoord(id)) || []].flat().join(',').split(',').includes(x)
+
 function Cadeau({ id, papier, x, y, maat, open, wacht = 0, vuur }) {
   const { stijl } = useContext(Thema)
   const schud = useNa(open, wacht)
@@ -360,6 +372,9 @@ function VraagWie({ b, vuur }) {
       {(b.fase !== 'lees' || !lang) && b.vraag.goed.map((id, i) => (
         <Cadeau key={id} id={id} papier={b.vraag.slots[i][0]} x={plek.x[i]} y={plek.y} maat={plek.maat} open={b.fase === 'goed' && b.regie.onth > i} wacht={i ? 0 : 700} vuur={vuur} />
       ))}
+      {b.vraag.goed.map((id, i) => b.fase === 'goed' && b.regie.onth > i && (
+        <div key={id} className="t-kooscadeau" style={{ left: plek.x[i], top: plek.y }}><Koos b={b} wie={(x) => lees('wie', b.antwoord(x))?.[i] === id} wacht={i ? 1100 : 1800} /></div>
+      ))}
     </>
   )
 }
@@ -381,6 +396,7 @@ function VraagMeer({ b }) {
             <Naam id={id} breed={goed.length > 4 ? 150 : 220} hoog={goed.length > 4 ? 70 : 80} />
             <b className="nr">#{plek[id]}</b>
             {isDubbel(b.vraag, id) && <i className="t-dubbel">Dubbel</i>}
+            <Koos b={b} wie={kiest(b, id)} wacht={900 + i * 900} />
           </div>
         ))}
       </div>
@@ -418,6 +434,7 @@ function VraagKeuze({ b }) {
           <div key={i} className={goed.includes(letter(i)) ? 'goed' : ''}>
             <b>{letter(i)}</b>
             <span>{o}</span>
+            <Koos b={b} wie={kiest(b, letter(i))} wacht={500} />
           </div>
         ))}
       </div>
@@ -475,6 +492,7 @@ function VraagRang({ b, vuur }) {
                 <strong>
                   {woorden ? <em>{x}</em> : <><Mini id={x} bij /><Naam id={x} breed={170} hoog={56} /></>}
                   {getal(i)}
+                  <Koos b={b} wie={(id) => lees('rang', b.antwoord(id))?.[i] === b.vraag.goed[i]} wacht={300} />
                 </strong>
               )}
             </li>
@@ -500,6 +518,7 @@ function VraagRang({ b, vuur }) {
                 <Kop id={id} maat={132} />
                 <Naam id={id} breed={190} hoog={72} />
                 {getal(i)}
+                <Koos b={b} wie={(x) => lees('rang', b.antwoord(x))?.[i] === b.vraag.goed[i]} wacht={300} />
               </div>
             )}
           </div>
@@ -562,6 +581,7 @@ function Uitslag({ b, vuur }) {
             <Kop id={id} maat={220} />
             <Naam id={id} breed={340} hoog={130} />
             <b className="nr">{zoveelStemmen(m.m)}</b>
+            <Koos b={b} wie={(x) => b.antwoord(x) === id} wacht={700} />
           </div>
         ))}
       </div>
@@ -598,7 +618,7 @@ function Vraag({ b, vuur, stil, rust }) {
       {soort === 'meer' && <div className="aantal t-aantal">{b.vraag.goed.length}</div>}
       <div className={`t-main v-${soort}`}>
         <Plaatje b={b} />
-        {soort === 'media' && <VraagMedia b={b} stil={stil} rust={rust} />}
+        {soort === 'media' && <VraagMedia b={b} stil={stil} rust={rust} koos={(x) => <Koos b={b} wie={kiest(b, x)} wacht={700} />} />}
         {soort === 'wie' && <VraagWie b={b} vuur={vuur} />}
         {soort === 'meer' && <VraagMeer b={b} />}
         {soort === 'keuze' && <VraagKeuze b={b} />}
@@ -621,10 +641,11 @@ function Vraag({ b, vuur, stil, rust }) {
 
 // The question again, small, on the waiting slide and above the answers.
 // `kaal`: the options are already on the slide.
-function Kort({ b, boven, kaal }) {
+// `ruim`: it has the whole slide.
+function Kort({ b, boven, kaal, ruim }) {
   const v = b.vraag
   const [maten, setMaten] = useState(0)
-  const ref = usePassend(boven ? 36 : 42, 14, [v.key, maten])
+  const ref = usePassend(boven ? 36 : ruim ? 72 : 56, 14, [v.key, maten])
   let inhoud
   if (v.soort === 'wie') {
     inhoud = v.berichten.map(([wie, tekst, tijd, foto], i) => (
@@ -659,18 +680,15 @@ function Kort({ b, boven, kaal }) {
       </>
     )
   }
-  return <div className={`t-kort ${boven ? 't-boven' : ''}`} ref={ref}>{inhoud}</div>
+  return <div className={`t-kort ${boven ? 't-boven' : ''} ${ruim ? 't-ruim' : ''}`} ref={ref}>{inhoud}</div>
 }
 
 function Wacht({ b, stil, rust }) {
-  const n = b.raders.filter(b.heeft).length
-  const m = b.raders.length
-  const dicht = b.fase === 'dicht'
   return (
     <>
       <Decor naam={b.ronde.decor} ver />
       <Kopje b={b} />
-      <Kort b={b} />
+      <Kort b={b} ruim={!(b.vraag.tekening || b.vraag.media || b.beeld || b.vraag.hints)} />
       {b.vraag.tekening && (
         <div className="t-schets">
           <Tekening lijnen={lees('teken', b.tekening)} />
@@ -679,12 +697,6 @@ function Wacht({ b, stil, rust }) {
       {b.vraag.media && <Media b={b} stil={stil} rust={rust} />}
       <Plaatje b={b} />
       {b.vraag.hints && <Hints b={b} klein />}
-      <div className={`t-teller ${b.vraag.hints ? 't-rechts' : b.vraag.tekening || b.vraag.media || b.beeld ? 't-naast' : ''}`}>
-        <b className="nr">{n} van {m}</b>
-        <p>
-          {dicht ? 'De antwoorden zijn gesloten' : n === m ? 'Iedereen is klaar' : b.vraag.soort === 'teken' ? 'tekeningen zijn binnen' : 'antwoorden zijn binnen'}
-        </p>
-      </div>
       <Rij b={b} />
     </>
   )
@@ -1115,6 +1127,71 @@ function Nieuws({ b }) {
   return tekst && <p className="t-nieuws" key={tekst}><b>Nieuw</b>{tekst}</p>
 }
 
+// An extra from the director, over whatever is on the slide.
+function Grap({ b }) {
+  const { grap } = b.data.quiz
+  const over = grap ? grap.t + GRAPTIJD - Date.now() - b.data.verschil : 0
+  const [, klaar] = useState(0)
+  useEffect(() => {
+    if (over <= 0) return
+    const t = setTimeout(() => klaar((n) => n + 1), over)
+    return () => clearTimeout(t)
+    // Only for a new one.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [grap?.t])
+  const wat = GRAPPEN[grap?.soort]
+  if (over <= 0 || !wat) return null
+  return (
+    <div className={`t-grap g-${grap.soort}`} key={grap.t}>
+      {Array.from({ length: 18 }, (_, i) => <i key={i} style={{ '--i': i, '--x': `${(i * 137) % 100}%` }}>{wat.icoon}</i>)}
+      <div>
+        {grap.id ? <Kop id={grap.id} maat={300} /> : <b className="g-icoon">{wat.icoon}</b>}
+        <div>
+          <p>{wat.naam}</p>
+          {grap.id && <Naam id={grap.id} breed={620} hoog={170} />}
+          {grap.punten ? <b className={grap.punten > 0 ? '' : 'min'}>{teken(grap.punten)}</b> : null}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// One point more or less by hand, wherever the quiz is: the ball of that player
+// comes by with it.
+function Erbij({ b }) {
+  const { regels, bekend } = b.data
+  const som = {}
+  for (const r of regels) if (r.id.startsWith('h_')) som[r.speler] = (som[r.speler] || 0) + r.punten
+  const nu = JSON.stringify(som)
+  const vorig = useRef(nu)
+  const [bij, setBij] = useState([])
+  useEffect(() => {
+    if (vorig.current === nu) return
+    const oud = JSON.parse(vorig.current)
+    vorig.current = nu
+    const nieuw = Object.entries({ ...Object.fromEntries(Object.keys(oud).map((id) => [id, 0])), ...som }).map(([id, n]) => ({ id, n: n - (oud[id] || 0) })).filter((x) => x.n && b.spelers.includes(x.id))
+    // Taps shortly after each other add up.
+    setBij((rij) => [...rij.filter((x) => !nieuw.some((y) => y.id === x.id)), ...nieuw.map((y) => ({ id: y.id, n: y.n + (rij.find((x) => x.id === y.id)?.n || 0) }))].filter((x) => x.n))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nu, bekend])
+  useEffect(() => {
+    if (!bij.length) return
+    const t = setTimeout(() => setBij([]), 2800)
+    return () => clearTimeout(t)
+  }, [bij])
+  return bij.length > 0 && (
+    <div className="t-bijval">
+      {bij.map(({ id, n }) => (
+        <div key={`${id}${n}`}>
+          <Kop id={id} maat={200} />
+          <Naam id={id} breed={300} hoog={110} />
+          <b className={n > 0 ? '' : 'min'}>{teken(n)}</b>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 const DIAS = { omslag: Omslag, join: Join, spelers: Spelers, ronde: Ronde, inzet: Inzet, orde: Stand, stand: Stand, eind: Stand, lees: Vraag, goed: Vraag, open: Wacht, dicht: Wacht, antw: Antwoorden, stem: Antwoorden, lijst: Lijst }
 // Steps that share a slide change it instead of moving to a new one.
 const dia = (b) => {
@@ -1187,6 +1264,7 @@ export default function Tv({ b, joinUrl, klein, stand }) {
       {oud && oud.key !== key && <Dia key={oud.key} b={oud.b} schaal={schaal} className="oud" joinUrl={joinUrl} klein={klein} stand={stand} />}
       <Dia key={key} b={b} schaal={schaal} className={richting ? 'in' : ''} joinUrl={joinUrl} klein={klein} stand={stand} />
       </div>
+      {!stand && <div className="podium t-extra" style={schaal}><Erbij b={b} /><Grap b={b} /></div>}
     </div>
   )
 }

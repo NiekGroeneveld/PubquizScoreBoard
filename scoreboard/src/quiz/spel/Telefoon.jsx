@@ -3,12 +3,13 @@ import { Laden } from '../Maker'
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { bewaarLokaal, leesLokaal } from '../opslag'
 import { useWakker } from '../podium'
-import { compleet, hussel, letter } from './loop'
+import { compleet, hussel, lees, letter, LETTERS } from './loop'
 import { Antwoord, Kop, Naam, naamVan, teken, Thema } from './Beeld'
 import { isBrief, maakSlot, opent, schrijfBrief } from './slot'
 import Invullen, { Gezicht, Inzetten, Stemmen, Typen, Wedden } from './Invullen'
 import { useKlok } from './klok'
-import { metTijden } from './lijst'
+import { leesRij, metTijden } from './lijst'
+import { GRAPPEN, GRAPTIJD } from './grappen'
 
 function toestelId() {
   let id = leesLokaal('boysquiz:toestel')
@@ -59,6 +60,24 @@ function Definitief({ nu, eigen, stuur, over, children }) {
   )
 }
 
+// An own answer after the reveal: each part right or wrong.
+function Nagekeken({ nu, v, raak }) {
+  const { stijl } = useContext(Thema)
+  let delen
+  if (nu.soort === 'lijst') delen = leesRij(v).map((x, i) => [x, raak?.[i] === '1'])
+  else if (!nu.juist) return <span className="antwoordje"><Antwoord vraag={nu} v={v} /></span>
+  else if (nu.soort === 'keuze') delen = v.split(',').sort().map((x) => [`${x}. ${nu.opties?.[LETTERS.indexOf(x)] || ''}`, nu.juist.includes(x)])
+  else {
+    const rij = lees(nu.soort, v) || []
+    const woorden = nu.soort === 'rang' && nu.opties
+    delen = rij.map((x, i) => [
+      !x ? '–' : woorden ? `${i + 1}. ${woorden[LETTERS.indexOf(x)]}` : <>{nu.soort === 'rang' && `${i + 1}. `}{!stijl.kaal && <img alt="" src={stijl.beeld[x]} />}{naamVan(x)}</>,
+      nu.soort === 'meer' ? nu.juist.includes(x) : x === nu.juist[i],
+    ])
+  }
+  return <ul className="gekeken" aria-label="Jouw antwoord">{delen.map(([x, ok], i) => <li key={i} className={ok ? 'ok' : 'mis'}>{x}</li>)}</ul>
+}
+
 const spelersVan = (nu) => (nu?.spelers || '').split(',').filter(Boolean)
 
 const Midden = ({ boven, kop, children, className = '' }) => (
@@ -96,6 +115,17 @@ function Punten({ score, bekend }) {
       <span>{Math.abs(bij.n) === 1 ? 'punt' : 'punten'}</span>
     </div>
   )
+}
+
+// Why there are extra points: an extra from the director.
+function Grap({ grap, verschil }) {
+  const [weg, setWeg] = useState(grap.t + GRAPTIJD < Date.now() + verschil)
+  useEffect(() => {
+    const t = setTimeout(() => setWeg(true), GRAPTIJD)
+    return () => clearTimeout(t)
+  }, [])
+  const wat = GRAPPEN[grap.soort]
+  return !weg && wat && <div className="t-grapje"><i>{wat.icoon}</i>{wat.naam}</div>
 }
 
 // What only this player may read: the director locks it with this phone's key.
@@ -386,8 +416,8 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
         )
       }
       return (
-        <Midden className={`uitslag ${nu.lijst.klaar ? (n > 0 ? 'raak' : 'mis') : ''}`} boven={nu.lijst.klaar && <b className="groot">{teken(n)}</b>} kop={nu.lijst.klaar ? (n > 0 ? 'Lekker!' : 'Helaas') : 'Je antwoorden staan vast'}>
-          {antwoord}
+        <Midden className={`uitslag ${nu.lijst.klaar ? (n > 0 ? 'raak' : 'mis') : ''}`} boven={nu.lijst.klaar && <b className="groot">{teken(n)}</b>} kop={nu.lijst.klaar ? (n > 0 ? 'Lekker!' : 'Helaas') : nu.raak ? 'Dit had je goed' : 'Je antwoorden staan vast'}>
+          {nu.raak && eigen ? <Nagekeken nu={nu} v={eigen} raak={nu.raak[ik]} /> : antwoord}
           <p>{nu.lijst.klaar ? '' : 'Kijk naar de tv.'}</p>
         </Midden>
       )
@@ -470,11 +500,12 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
         <Midden
           className={`uitslag ${n == null ? '' : n > 0 ? 'raak' : 'mis'}`}
           boven={n != null && <b className="groot">{teken(n + snel)}</b>}
-          kop={n == null ? 'De spelleider geeft zo de punten' : n > 0 ? 'Lekker!' : 'Helaas'}
+          kop={n == null ? (nu.vanzelf ? 'Kijk naar de tv' : 'De spelleider geeft zo de punten') : n > 0 ? 'Lekker!' : 'Helaas'}
         >
-          {antwoord}
+          {eigen ? <><small>Jouw antwoord</small>{n == null ? antwoord : <Nagekeken nu={nu} v={eigen} />}</> : nu.van !== ik && <p>Je had geen antwoord.</p>}
           {n != null && snel > 0 && <p><b>Je was de snelste: {teken(snel)}</b></p>}
-          <p>{nu.van === ik ? `${nu.eigen === 'tekening' ? 'Je tekende' : 'Jouw opdracht'}: ${nu.goed}` : nu.soort === 'teken' ? `${stemmen} ${stemmen === 1 ? 'stem' : 'stemmen'} op jouw tekening` : `${nu.soort === 'wijs' ? 'Meeste stemmen' : 'Goed antwoord'}: ${nu.goed}`}</p>
+          {nu.waarom?.[ik]?.includes(',') && <p className="waarom">{nu.waarom[ik]}</p>}
+          <p hidden={n == null && Boolean(nu.vanzelf)}>{nu.van === ik ? `${nu.eigen === 'tekening' ? 'Je tekende' : 'Jouw opdracht'}: ${nu.goed}` : nu.soort === 'teken' ? `${stemmen} ${stemmen === 1 ? 'stem' : 'stemmen'} op jouw tekening` : `${nu.soort === 'wijs' ? 'Meeste stemmen' : 'Goed antwoord'}: ${nu.goed}`}</p>
         </Midden>
       )
     }
@@ -528,6 +559,7 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
         ) : null}
       </div>
       <div className="ruit">{inhoud}</div>
+      {speelt && eigenaar && q.grap?.id === ik && <Grap key={q.grap.t} grap={q.grap} verschil={data.verschil} />}
       {speelt && eigenaar && <Punten key={ik} score={score} bekend={data.bekend} />}
     </main>
   )

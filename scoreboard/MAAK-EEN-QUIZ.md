@@ -113,7 +113,8 @@ Zeg wat de spelleider nog doet:
 
 - `prop` is het grote plaatje bij de titel. Oud en nieuw: `klok`, `loep`, `ballonnen`, `plaat`, `beker`, `microfoon`, `film`, `klapbord`, `vraag`, `knaller`, `fles`, `tekenen`. Kerst: `boom`, `ronde-1` tot en met `ronde-5`.
 - `decor` is de achtergrond. Oud en nieuw: `dak`, `club`, `kamer`, `gracht`, `skyline`. Kerst: `gordijn`, `takken`, `dorp`, `haard`, `kanaal`, `diner`, `bergtop`, `ijs`, `comedy`.
-- Mag erbij: `punten` (gewoon 2) en `kleur`, een eigen kleur voor de ronde: `{ "accent": "#4FA8FF", "op": "#04162B", "titel": "#D5EAFF" }`. `op` is de tekst op het accent, `titel` is licht.
+- Mag op één vraag: `maal`, bijvoorbeeld 2 voor dubbele punten op alleen die vraag.
+- Mag erbij: `punten` (gewoon 2), `alles` (extra als iemand alles goed heeft, bij `wie`, `meer` en `rang`), `naast` (bij `rang`, voor één plek ernaast), `beurt` (bij `lijst`, per goed antwoord als je om de beurt speelt) en `kleur`, een eigen kleur voor de ronde: `{ "accent": "#4FA8FF", "op": "#04162B", "titel": "#D5EAFF" }`. `op` is de tekst op het accent, `titel` is licht.
 
 ### De soorten rondes
 

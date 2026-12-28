@@ -5,8 +5,10 @@ export const INST = {
   toon: 'samen', // 'een': "next" shows the answers one by one
   anoniem: false, // answers come on the TV without names
   poort: true, // "next" gives the points before it moves on
+  geven: 'vanzelf', // points come with the right answer, where the quiz can check it; 'zelf': the director gives them
   snel: 0, // extra points for the first one who is right
   min: 0, // points off for a wrong answer
+  per: null, // { r2: { punten: 1, alles: 2 } }: other points than the quiz says, for one round
   dubbel: null, // { r2: true }: rounds that count double
   auto: 0, // seconds per question, 0: the director closes it
   tel: 10, // seconds of the last countdown
@@ -18,7 +20,7 @@ export const INST = {
   lijstTijd: 0, // seconds for a list that is typed, 0: the director closes it
   lijstClaim: false, // only the first one who has a line gets the points
   lijstLive: 'vink', // while they type the TV shows only that a line was found, 'naam': also what it is
-  lijstWie: null, // whether the TV shows who had an answer; null: only when taking turns
+  lijstWie: null, // whether the TV shows who had an answer; null: once the list is shown
 }
 
 export const lijstTypt = (inst, key) => (inst.lijstPer?.[key] || inst.lijst) === 'typ'
@@ -27,13 +29,29 @@ export const isRondeDubbel = (inst, r) => Boolean(inst.dubbel?.[`r${r}`])
 
 const NIETS = { maal: 1, snel: 0, min: 0 }
 
+// What a round can give points for, and how the director's screen calls it.
+const PER_SOORT = {
+  wie: [['punten', 'Per goede persoon'], ['alles', 'Alles goed, erbij']],
+  meer: [['punten', 'Per goede persoon'], ['alles', 'Alles goed, erbij']],
+  rang: [['punten', 'Per goede plek'], ['naast', 'Eén plek ernaast'], ['alles', 'Alles goed, erbij']],
+  lijst: [['punten', 'Typen, per goed antwoord'], ['beurt', 'Om de beurt, per goed antwoord'], ['bonus', 'Laatste over, erbij']],
+  teken: [['punten', 'Per stem']],
+  opdracht: [['punten', 'Goed geraden']],
+  orde: [],
+}
+export const puntVelden = (ronde) => PER_SOORT[ronde.soort] || [['punten', 'Per goed antwoord']]
+const VELDEN = ['punten', 'alles', 'naast', 'beurt', 'bonus']
+// The points of a round: from the quiz, or what the director made of it.
+export const puntenVan = (inst, ronde, r) => Object.fromEntries(VELDEN.map((k) => [k, inst.per?.[`r${r}`]?.[k] ?? ronde[k] ?? 0]))
+
 // How a question counts. It is kept with the first points that are given, so a
 // later change never rewrites what somebody already has.
-export function teltVan(q, inst, st, vraag) {
-  if (vraag && q.telt?.[vraag.key]) return { ...NIETS, ...q.telt[vraag.key] }
-  if (vraag && (q.oordeel?.[vraag.key] || (q.lijst?.[vraag.key]?.beurten || q.lijst?.[vraag.key]?.klaar))) return NIETS
+export function teltVan(q, inst, st, vraag, ronde) {
+  const waard = ronde ? puntenVan(inst, ronde, st.r) : {}
+  if (vraag && q.telt?.[vraag.key]) return { ...NIETS, ...waard, ...q.telt[vraag.key] }
+  if (vraag && (q.oordeel?.[vraag.key] || (q.lijst?.[vraag.key]?.beurten || q.lijst?.[vraag.key]?.klaar))) return { ...NIETS, ...waard }
   if (st.s === 'orde' && q.orde?.[st.r]?.klaar) return { ...NIETS, maal: q.orde[st.r].maal || 1 }
-  return { maal: isRondeDubbel(inst, st.r) ? 2 : 1, snel: inst.snel, min: inst.min }
+  return { maal: (isRondeDubbel(inst, st.r) ? 2 : 1) * (vraag?.maal || 1), snel: inst.snel, min: inst.min, ...waard }
 }
 
 const punt = (n) => (n === 1 ? '1 punt' : `${n} punten`)
@@ -49,7 +67,7 @@ export function regelsVan({ ronde, inst, telt, st, vraag }) {
   const regel = (k, kort, lang) => rij.push({ k, kort, lang })
   if (ronde) {
     const speelt = !['stand', 'eind'].includes(st.s)
-    if (speelt && telt.maal > 1) regel('dubbel', 'Dubbele punten', 'Dubbele punten: alles telt twee keer')
+    if (speelt && telt.maal > 1) regel('dubbel', telt.maal === 2 ? 'Dubbele punten' : `Punten ×${telt.maal}`, `${telt.maal === 2 ? 'Dubbele punten' : `Punten ×${telt.maal}`}: alles telt ${telt.maal} keer`)
     if (speelt && telt.snel && metSnel(ronde)) regel('snel', `Snelste +${telt.snel}`, `Als eerste goed: ${punt(telt.snel)} extra`)
     if (speelt && telt.min && metMin(ronde)) regel('min', `Fout −${telt.min}`, `Fout antwoord: ${punt(telt.min)} eraf`)
     if (speelt && inst.auto && !['teken', 'lijst', 'orde'].includes(ronde.soort)) regel('auto', `${inst.auto} tellen`, `${inst.auto} tellen per vraag`)

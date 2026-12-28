@@ -3,7 +3,9 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { SPELERS } from '../spelers'
 import { openPakket } from './pakket'
-import { FILM, goedTekst, half, heeftFilm, hintsOpen, kandidaten, lees, letter, moetPunten, NIEMAND, ordePunten, WINNAAR } from './loop'
+import { FILM, goedTekst, half, heeftFilm, hintsOpen, kandidaten, lees, letter, moetPunten, niemandPunten, NIEMAND, ordePunten, WINNAAR } from './loop'
+import { GRAPPEN, zoveel } from './grappen'
+import { kaal } from './tekst'
 import Instellingen, { samenvatting } from './Instellingen'
 import { useWakker } from '../podium'
 import { Antwoord, Kop, Naam, naamVan, teken, Tekening, Thema } from './Beeld'
@@ -76,6 +78,7 @@ function volgendeNaam(b) {
       return 'Sluit de inzet, toon de vraag'
     case 'goed':
       if (!b.onthuld) return vraag.soort === 'rang' ? `Toon plek ${vraag.goed.length - b.regie.onth}` : b.data.quiz.iconen === false ? 'Toon de volgende naam' : b.data.stijl === 'vuurwerknacht' ? 'Steek de volgende vuurpijl af' : 'Open het volgende cadeau'
+      if (niemandPunten(b)) return 'Nog niemand heeft punten'
       if (moetPunten(b)) return 'Geef de punten en ga door'
       return daarna[straks.f || straks.s]
     case 'ronde':
@@ -151,14 +154,14 @@ function Stuur({ b, acties }) {
         {b.fase === 'eind' ? (
           <Zeker className="r-hoofd" vraag="Ja, wis alle punten" onZeker={acties.opnieuw}>Opnieuw beginnen</Zeker>
         ) : (
-          <button type="button" className="r-hoofd" disabled={b.wacht} onClick={acties.verder}>{verder}<Toets>→</Toets></button>
+          <button type="button" className="r-hoofd" disabled={b.wacht || niemandPunten(b)} onClick={acties.verder}>{verder}<Toets>→</Toets></button>
         )}
       </div>
       <div className="r-extra">
         {knoppen(b, acties).map(({ toets, tekst, doe }) => (
           <button key={toets} type="button" className={{ P: 'r-auto', X: 'r-fout' }[toets]} onClick={doe}><Toets>{toets}</Toets>{tekst}</button>
         ))}
-        {moetPunten(b) && <Zeker vraag="Zeker? Niemand krijgt er nog punten bij" onZeker={acties.volgendeStap}>Ga door zonder punten</Zeker>}
+        {niemandPunten(b) && <Zeker vraag="Zeker? Tik nog een keer" onZeker={acties.niemandGoed}>Niemand had het goed, ga door</Zeker>}
       </div>
     </div>
   )
@@ -167,6 +170,43 @@ function Stuur({ b, acties }) {
 function Gezichtje({ id }) {
   const { stijl } = useContext(Thema)
   return stijl.kaal ? <Naam id={id} breed={78} hoog={30} /> : <img alt={naamVan(id)} src={stijl.beeld[id]} />
+}
+
+// Small extras for the director: tap one, and then who it is for.
+function Grappen({ b, acties }) {
+  const [kies, setKies] = useState(null)
+  const doe = (soort) => {
+    if (GRAPPEN[soort].punten) setKies(kies === soort ? null : soort)
+    else {
+      setKies(null)
+      acties.grap(soort)
+    }
+  }
+  const geef = (id) => {
+    acties.grap(kies, id, zoveel(GRAPPEN[kies]))
+    setKies(null)
+  }
+  return (
+    <section className="r-grap" aria-label="Extra's">
+      <div>
+        {Object.entries(GRAPPEN).map(([soort, { naam, icoon, punten }]) => (
+          <button key={soort} type="button" aria-pressed={kies === soort} onClick={() => doe(soort)}>
+            <i aria-hidden="true">{icoon}</i>
+            <span>{naam}</span>
+            {punten && <small>{Array.isArray(punten) ? `+${punten[0]} tot +${punten[1]}` : teken(punten)}</small>}
+          </button>
+        ))}
+      </div>
+      {kies && (
+        <div className="r-grapwie" role="group" aria-label="Voor wie?">
+          <b>Voor wie?</b>
+          {b.spelers.map((id) => (
+            <button key={id} type="button" aria-label={naamVan(id)} onClick={() => geef(id)}><Gezichtje id={id} /><span>{naamVan(id)}</span></button>
+          ))}
+        </div>
+      )}
+    </section>
+  )
 }
 
 function Meldingen({ b, acties, laat, offline }) {
@@ -290,6 +330,14 @@ function Bij({ b, id, acties, children }) {
   )
 }
 
+// Where someone's points for this question come from.
+function Opbouw({ b, id }) {
+  const rij = b.opbouw(id)
+  if (!rij.length) return null
+  const som = rij.reduce((n, x) => n + x[0], 0)
+  return <span className="r-opbouw">{rij.map(([n, tekst], i) => <span key={i}><b>{teken(n)}</b> {tekst}</span>)}{rij.length > 1 && <span>= <b>{teken(som)}</b></span>}</span>
+}
+
 // Between the questions: only the score.
 function Scores({ b, acties }) {
   const rij = [...b.spelers].sort((x, y) => b.score(y) - b.score(x))
@@ -331,7 +379,8 @@ function Rij({ b, id, acties, onVul, onPas }) {
           <span className="antwoordje"><Antwoord vraag={vraag} v={v} /></span>
         )}
         <span className={`r-st ${soort}`}>{tekst}</span>
-        {isVraag && na && b.snelste() === id && <span className="r-snel">Snelste goede: {teken(b.rekent.snel)}</span>}
+        {isVraag && fase === 'goed' && <Opbouw b={b} id={id} />}
+        {isVraag && na && fase !== 'goed' && b.snelste() === id && <span className="r-snel">Snelste goede: {teken(b.rekent.snel)}</span>}
       </span>
       <span className="r-act">
         {isVraag && ['dicht', 'antw', 'stem', 'goed'].includes(fase) && v && (
@@ -365,6 +414,72 @@ function Rij({ b, id, acties, onVul, onPas }) {
         {na && <b className={`r-p ${o == null && beoordeelt ? 'voor' : ''}`}>{o != null ? teken(o) : beoordeelt ? `${teken(voorstel === 'A' ? b.eigenPunten(true) : voorstel)}?` : '–'}</b>}
       </Bij>
     </li>
+  )
+}
+
+// Typed answers next to each other: who wrote the same is one line, and what
+// looks right is marked already. One tap or a number changes it.
+function Nakijken({ b, acties, onVul, onPas }) {
+  const max = b.ronde.punten
+  const groepen = Object.values(
+    b.raders.filter(b.antwoord).reduce((alle, id) => {
+      const k = kaal(b.antwoord(id)) || b.antwoord(id)
+      return { ...alle, [`k${k}`]: [...(alle[`k${k}`] || []), id] }
+    }, {})
+  ).sort((x, y) => b.voorstel(y[0]) - b.voorstel(x[0]))
+  const nu = (ids) => b.oordeel(ids[0]) ?? b.voorstel(ids[0])
+  const keur = (ids, n) => acties.keurAlle(ids, n)
+  const fout = b.fout(b.raders[0])
+  const vrij = !knoppen(b, acties).some((k) => k.toets === '1')
+  useEffect(() => {
+    if (!vrij) return
+    const toets = (e) => {
+      const ids = groepen[Number(e.key) - 1]
+      if (!ids || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea')) return
+      e.preventDefault()
+      e.stopPropagation()
+      keur(ids, nu(ids) >= max ? fout : max)
+    }
+    window.addEventListener('keydown', toets, true)
+    return () => window.removeEventListener('keydown', toets, true)
+  })
+  const rest = b.spelers.filter((id) => !b.raders.includes(id) || !b.antwoord(id))
+  return (
+    <>
+      <ul className="r-kijkna">
+        {groepen.map((ids, i) => {
+          const klaar = ids.every((id) => b.oordeel(id) != null)
+          const n = nu(ids)
+          const optv = ids.every((id) => b.tv[id])
+          const gelijk = ids.every((id) => (b.oordeel(id) ?? b.voorstel(id)) === n)
+          const knop = (x, tekst, soort) => {
+            const aan = gelijk && (soort === 'goed' ? n >= max : soort === 'fout' ? n <= 0 : n > 0 && n < max)
+            return <button type="button" className={`${soort} ${aan ? (klaar ? 'aan' : 'voor') : ''}`} aria-pressed={aan && klaar} onClick={() => keur(ids, x)}><b>{tekst}</b>{teken(x)}</button>
+          }
+          return (
+            <li key={ids.join()}>
+              <div className="r-kant">
+                {vrij && i < 9 && <Toets>{i + 1}</Toets>}
+                <q>{b.antwoord(ids[0])}</q>
+                <span className="r-act">
+                  {b.fase === 'antw' && <button type="button" className={optv ? 'aan' : ''} aria-pressed={optv} onClick={() => ids.filter((id) => Boolean(b.tv[id]) === optv).forEach((id) => acties.wissel(id))}>Op tv</button>}
+                  <button type="button" onClick={() => acties.groot(ids[0])}>Groot</button>
+                </span>
+              </div>
+              <div className="r-kwie">
+                {ids.map((id) => <span key={id}><Gezichtje id={id} /><b>{naamVan(id)}</b><Bij b={b} id={id} acties={acties}>{b.oordeel(id) != null && <b className="r-p">{teken(b.oordeel(id))}</b>}</Bij></span>)}
+              </div>
+              <div className="r-kknop">
+                {knop(max, 'Goed', 'goed')}
+                {knop(half(max), 'Bijna', 'bijna')}
+                {knop(fout, 'Fout', 'fout')}
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+      {rest.length > 0 && <ul className="r-lijst">{rest.map((id) => <Rij key={id} b={b} id={id} acties={acties} onVul={onVul} onPas={onPas} />)}</ul>}
+    </>
   )
 }
 
@@ -652,11 +767,15 @@ function Antwoorden({ b, acties, spel, links, onZelf, terugkijken, kort }) {
           Laat iedereen stemmen, of tik zelf op Winnaar achter een tekening. Die krijgt {WINNAAR * b.rekent.maal} punten extra.
         </div>
       )}
-      <ul className="r-lijst">
-        {b.spelers.map((id) => (
-          <Rij key={id} b={b} id={id} acties={acties} onVul={setVul} onPas={setPas} />
-        ))}
-      </ul>
+      {isVraag && b.vraag.soort === 'tekst' && !b.ronde.inzet && ['antw', 'goed'].includes(b.fase) ? (
+        <Nakijken b={b} acties={acties} onVul={setVul} onPas={setPas} />
+      ) : (
+        <ul className="r-lijst">
+          {b.spelers.map((id) => (
+            <Rij key={id} b={b} id={id} acties={acties} onVul={setVul} onPas={setPas} />
+          ))}
+        </ul>
+      )}
     </>
   )
 }
@@ -905,6 +1024,17 @@ export default function Regie({ b: spelBeeld, acties, spel, offline, links, onBe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aftelTot, b.invoer, b.i, acties])
 
+  // The slide shows the right answer: now its points.
+  const { geef } = b.regie
+  useEffect(() => {
+    if (!geef) return
+    const t = setTimeout(() => {
+      if (acties.beeld().regie.geef === geef) acties.geefNu()
+    }, Math.max(0, Math.min(12000, geef - Date.now() - b.data.verschil)))
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [geef, acties])
+
   // The points are given: everyone sees them for a moment, then the quiz goes on.
   const { door } = b.regie
   useEffect(() => {
@@ -976,7 +1106,10 @@ export default function Regie({ b: spelBeeld, acties, spel, offline, links, onBe
             onKlaar={() => bekijk(null)}
           />
         ) : (
-          <Stuur b={b} acties={acties} />
+          <>
+            <Stuur b={b} acties={acties} />
+            {b.i > 2 && <Grappen b={b} acties={acties} />}
+          </>
         )}
         <Meldingen b={b} acties={acties} laat={laat} offline={offline} />
         {breed && extra}

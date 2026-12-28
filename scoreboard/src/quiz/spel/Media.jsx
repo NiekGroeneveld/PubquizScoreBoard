@@ -211,7 +211,7 @@ function Media({ b, stil, rust }) {
 }
 export default Media
 
-export function VraagMedia({ b, stil, rust }) {
+export function VraagMedia({ b, stil, rust, koos }) {
   const { vraag, opties, goed, soort, media } = b.vraag
   const open = b.fase === 'goed'
   return (
@@ -224,6 +224,7 @@ export function VraagMedia({ b, stil, rust }) {
             <div key={i} className={open ? (letter(i) === goed ? 'goed' : 'mis') : ''}>
               <b>{letter(i)}</b>
               <span>{o}</span>
+              {koos?.(letter(i))}
             </div>
           ))}
         </div>
@@ -235,6 +236,7 @@ export function VraagMedia({ b, stil, rust }) {
             <div key={id}>
               <Kop id={id} maat={goed.length > 2 ? 150 : 260} />
               <Naam id={id} breed={goed.length > 2 ? 200 : 340} hoog={goed.length > 2 ? 80 : 130} />
+              {koos?.(id)}
             </div>
           ))}
         </div>

@@ -1,6 +1,8 @@
 // Short sound effects, made in the browser: no files and no rights. They play
 // from the director's window, because a browser only allows sound in a window
 // somebody clicked in.
+import { GRAPPEN } from './grappen'
+
 let ctx = null
 let gezien = null
 
@@ -56,7 +58,49 @@ function rinkel(na = 0, volume = 0.07, uit = ctx.destination) {
   bron.start(ctx.currentTime + na)
 }
 
+// A drum or a clap: noise through one filter.
+function tik(na, { hz = 180, duur = 0.09, volume = 0.3, q = 0.8, uit = ctx.destination } = {}) {
+  const ruis = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * duur), ctx.sampleRate)
+  const x = ruis.getChannelData(0)
+  for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * Math.exp(-i / (x.length / 4))
+  const bron = ctx.createBufferSource()
+  const filter = ctx.createBiquadFilter()
+  const klank = ctx.createGain()
+  bron.buffer = ruis
+  filter.type = 'bandpass'
+  filter.frequency.value = hz
+  filter.Q.value = q
+  klank.gain.value = volume
+  bron.connect(filter).connect(klank).connect(uit)
+  bron.start(ctx.currentTime + na)
+}
+
 const KLANK = {
+  // Two drums and a cymbal, after a joke.
+  grappig() {
+    tik(0, { hz: 170, duur: 0.16, volume: 1.4 })
+    tik(0.2, { hz: 120, duur: 0.2, volume: 1.6 })
+    tik(0.48, { hz: 7000, duur: 0.9, volume: 0.5, q: 0.4 })
+  },
+  cadeau() {
+    ;[523, 659, 784, 1047, 1319].forEach((f, i) => bel(f, i * 0.11, 0.1, 1.1))
+    for (let i = 0; i < 6; i++) rinkel(0.2 + i * 0.14, 0.05)
+  },
+  kolen() {
+    ;[392, 370, 349, 262].forEach((f, i) => bel(f, i * 0.24, 0.13, i === 3 ? 1.4 : 0.5))
+    tik(0.95, { hz: 90, duur: 0.4, volume: 2 })
+  },
+  applaus() {
+    for (let i = 0; i < 260; i++) {
+      const t = Math.random() * 3.2
+      tik(t, { hz: 1100 + Math.random() * 1600, duur: 0.035, volume: 0.22 * Math.min(1, t * 3, (3.4 - t) * 1.2) })
+    }
+  },
+  trom() {
+    for (let t = 0; t < 2.6; t += 0.045) tik(t, { hz: 210, duur: 0.08, volume: 0.25 + t * 0.35 })
+    tik(2.7, { hz: 5000, duur: 1.2, volume: 0.7, q: 0.3 })
+    tik(2.7, { hz: 100, duur: 0.3, volume: 2 })
+  },
   open() {
     rinkel()
     rinkel(0.1)
@@ -168,8 +212,10 @@ export const moment = (b) => ({
   punten: b.data.regels.length,
   genoemd: b.lijst?.gevonden?.size || Object.keys(b.lijst?.open || {}).length,
   uit: b.lijst?.uit.length || 0,
+  grap: b.data.quiz.grap || null,
 })
 export function klankVoor(van, naar) {
+  if (naar.grap?.t > (van.grap?.t || 0)) return GRAPPEN[naar.grap.soort]?.klank || null
   if (naar.i < van.i) return null
   if (naar.i > van.i) {
     if (naar.fase === 'goed') return naar.klaar ? 'goed' : 'open'
