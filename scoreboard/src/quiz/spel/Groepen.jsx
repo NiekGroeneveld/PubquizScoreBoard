@@ -26,9 +26,10 @@ export function Oordelen({ keuzes, nu, klaar, geef }) {
   )
 }
 
-// Where the points of an answer come from.
+// Where the points of an answer come from. What is for one person stands with
+// their name.
 export function Opbouw({ b, id }) {
-  const rij = b.opbouw(id).filter(([, tekst]) => tekst !== 'snelste')
+  const rij = b.opbouw(id).filter(([, tekst]) => !['snelste', 'als eerste bevestigd', 'antwoord teruggenomen'].includes(tekst))
   return rij.length ? <span className="r-opbouw">{rij.map(([n, tekst], i) => <span key={i}>{tekst} <b>{teken(n)}</b></span>)}</span> : null
 }
 
@@ -38,7 +39,7 @@ export function Mensen({ b, ids, onVul }) {
   return (
     <span className="r-kwie">
       {ids.map((id) => {
-        const wie = <><Gezichtje id={id} /><b>{naamVan(id)}</b>{snel === id && <i className="r-snel">snelste {teken(b.rekent.snel)}</i>}</>
+        const wie = <><Gezichtje id={id} /><b>{naamVan(id)}</b>{snel === id && <i className="r-snel">{b.rekent.zeker ? 'eerste' : 'snelste'} {teken(b.rekent.snel)}</i>}{b.straf(id) < 0 && <i className="r-snel">terug {teken(b.straf(id))}</i>}</>
         return onVul ? <button key={id} type="button" aria-label={`Vul in voor ${naamVan(id)}`} onClick={() => onVul(id)}>{wie}</button> : <span key={id}>{wie}</span>
       })}
     </span>
@@ -179,15 +180,17 @@ export function TypLijst({ b, acties, onVul }) {
   const { lijst, vraag } = b
   const alle = b.spelers.flatMap((id) => lijst.van[id].map((x, i) => ({ ...x, id, i })))
   const kijk = alle.filter((x) => x.n < 0 || (!x.telt && !x.dubbel))
+  // With lives a mistake of the quiz has to be put right while they go on.
+  const mag = lijst.dicht || lijst.max > 0
   const wissel = (x) => acties.lijstKeur(x.id, x.i, !x.telt)
   return (
     <>
       {kijk.length > 0 && (
         <div className="r-typ">
-          <b>Niet goedgekeurd{lijst.dicht ? '. Tik aan wat toch telt' : ''}</b>
+          <b>Niet goedgekeurd{mag ? '. Tik aan wat toch telt' : ''}</b>
           {kijk.map((x) => (
-            <button key={`${x.id}${x.i}`} type="button" disabled={!lijst.dicht} aria-pressed={x.telt} className={x.telt ? 'aan' : x.laat ? 'laat' : ''} onClick={() => wissel(x)}>
-              <Gezichtje id={x.id} />{x.tekst}{x.laat && <small>te laat</small>}{x.telt && <small>goed</small>}
+            <button key={`${x.id}${x.i}`} type="button" disabled={!mag} aria-pressed={x.telt} className={x.telt ? 'aan' : x.laat || x.op ? 'laat' : ''} onClick={() => wissel(x)}>
+              <Gezichtje id={x.id} />{x.tekst}{x.laat && <small>te laat</small>}{x.op && !x.telt && <small>was al af</small>}{x.twijfel && <small>onduidelijk</small>}{x.telt && <small>goed</small>}
             </button>
           ))}
         </div>
@@ -199,7 +202,7 @@ export function TypLijst({ b, acties, onVul }) {
             <li key={n} className={wie.length ? 'aan' : ''}>
               <b>{n + 1}</b>
               <span>{r.naam}{(r.hint || r.getal) && <small>{[r.hint, r.getal].filter(Boolean).join(', ')}</small>}</span>
-              {wie.map((x) => <button key={x.id} type="button" disabled={!lijst.dicht} aria-label={`${naamVan(x.id)}: ${r.naam} telt niet`} title={`${naamVan(x.id)}. Tik om dit niet te laten tellen`} onClick={() => wissel(x)}><Gezichtje id={x.id} /></button>)}
+              {wie.map((x) => <button key={x.id} type="button" disabled={!mag} aria-label={`${naamVan(x.id)}: ${r.naam} telt niet`} title={`${naamVan(x.id)}. Tik om dit niet te laten tellen`} onClick={() => wissel(x)}><Gezichtje id={x.id} /></button>)}
             </li>
           )
         })}

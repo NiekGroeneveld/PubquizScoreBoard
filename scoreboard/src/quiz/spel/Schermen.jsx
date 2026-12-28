@@ -38,7 +38,7 @@ export function useToetsen(acties, { verder, terug, aan = true }) {
       if (los) return los.doe()
       const b = acties.beeld()
       if (!heen) acties.terug()
-      else if (b.fase !== 'eind' && (!b.wacht || b.regie.kijk != null)) acties.verder()
+      else if (!b.wacht || b.regie.kijk != null) acties.verder()
     }
     window.addEventListener('keydown', toets)
     return () => window.removeEventListener('keydown', toets)

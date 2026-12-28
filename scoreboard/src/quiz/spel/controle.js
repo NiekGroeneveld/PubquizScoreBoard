@@ -116,6 +116,7 @@ export function controleer(inhoud, { platen = [], figuren = [] } = {}) {
       } else eis(isTekst(v.vraag), plek, 'geen vraag')
       eis(v.ook == null || (Array.isArray(v.ook) && v.ook.every(isTekst)), plek, 'ook is geen lijst met antwoorden')
       eis(v.uitleg == null || isTekst(v.uitleg), plek, 'uitleg is geen tekst')
+      eis(v.plaatje == null || /^data:image\/(png|jpeg|webp|svg\+xml)[;,]/.test(v.plaatje), plek, 'plaatje is geen data:image')
       if (ronde.soort === 'video' || ronde.soort === 'foto') {
         const bestanden = v.bestanden || [v.bestand]
         eis(Array.isArray(bestanden) && bestanden.every(isTekst), plek, 'geen bestand')

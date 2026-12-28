@@ -56,26 +56,38 @@ function verschil(regel, tekst) {
   return beste
 }
 
-// The number of the line, or -1. Two lines that fit as well are no match: then
-// the director decides.
+// The number of the line, or -1. Two lines that fit as well are no match (-2):
+// then the director decides.
 export function regelVan(regels, tekst) {
   const rij = regels.map((r) => verschil(r, tekst))
   const beste = Math.min(...rij)
-  return beste === Infinity || rij.filter((x) => x === beste).length > 1 ? -1 : rij.indexOf(beste)
+  if (beste === Infinity) return -1
+  return rij.filter((x) => x === beste).length > 1 ? -2 : rij.indexOf(beste)
 }
 
 // The state of such a list. `keur` is what the director decided by hand, as
 // "player_number": true or false. `claim`: a line is only for who was first.
-export function typStand(vraag, ronde, spelers, { toon = false, klaar = false, keur = {} } = {}, record, dicht, claim) {
+// `max`: how many wrong guesses put someone out, 0 for no limit. The same line
+// again, or a guess that fits two lines, costs nothing.
+export function typStand(vraag, ronde, spelers, { toon = false, klaar = false, keur = {} } = {}, record, dicht, { claim, max = 0, een = 1 } = {}) {
   const van = {}
+  const levens = {}
   for (const id of spelers) {
     const gehad = new Set()
     const tijden = tijdenVan(record(id))
+    levens[id] = max
     van[id] = leesRij(record(id)?.v).map((tekst, i) => {
-      const n = regelVan(vraag.regels, tekst)
+      const gok = regelVan(vraag.regels, tekst)
+      const n = Math.max(-1, gok)
+      const op = max > 0 && !levens[id]
       const dubbel = n >= 0 && gehad.has(n)
       gehad.add(n)
-      return { tekst, n, dubbel, t: tijden[i], hand: keur?.[`${id}_${i}`], telt: keur?.[`${id}_${i}`] ?? (n >= 0 && !dubbel) }
+      const hand = keur?.[`${id}_${i}`]
+      const telt = hand ?? (n >= 0 && !dubbel && !op)
+      const twijfel = gok === -2 && hand == null
+      const mis = !telt && !dubbel && !twijfel && !op
+      if (mis && max) levens[id]--
+      return { tekst, n, dubbel, twijfel, op, t: tijden[i], hand, telt }
     })
   }
   if (claim) {
@@ -87,11 +99,18 @@ export function typStand(vraag, ronde, spelers, { toon = false, klaar = false, k
     }
   }
   const goed = (id) => (van[id] || []).filter((x) => x.telt).length
+  const eerste = (id) => (van[id] || []).some((x) => x.telt && x.n === 0)
+  const uit = max ? spelers.filter((id) => !levens[id]) : []
   return {
-    typ: true, claim, dicht, toon, klaar, goed, van,
-    gedaan: [], open: {}, uit: [], nog: spelers, alles: false, af: dicht, beurt: null,
+    typ: true, claim, max, levens, dicht, toon, klaar, goed, eerste, van,
+    gedaan: [], open: {}, uit, nog: spelers.filter((id) => !uit.includes(id)), alles: false, af: dicht, beurt: null,
     gevonden: new Set(Object.values(van).flat().filter((x) => x.telt && x.n >= 0).map((x) => x.n)),
     wie: (n) => spelers.filter((id) => van[id].some((x) => x.n === n && x.telt)),
-    punten: (id) => goed(id) * ronde.punten,
+    // Everyone is out, or has the whole list: nobody can guess any more.
+    vol: max > 0 && spelers.every((id) => uit.includes(id) || goed(id) >= vraag.regels.length),
+    // One character per guess, for the phones: 1 right, 0 wrong, 2 had it
+    // already, 3 fits two lines, 4 does not count any more.
+    raak: (id) => van[id].map((x) => (x.telt ? 1 : x.laat || x.op ? 4 : x.dubbel ? 2 : x.twijfel ? 3 : 0)).join(''),
+    punten: (id) => (goed(id) + (eerste(id) ? een - 1 : 0)) * ronde.punten,
   }
 }

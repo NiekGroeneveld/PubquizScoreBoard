@@ -96,6 +96,10 @@ const KLANK = {
       tik(t, { hz: 1100 + Math.random() * 1600, duur: 0.035, volume: 0.22 * Math.min(1, t * 3, (3.4 - t) * 1.2) })
     }
   },
+  // A roll that waits for what comes next.
+  roffel() {
+    for (let t = 0; t < 5; t += 0.045) tik(t, { hz: 200, duur: 0.08, volume: 0.2 + t * 0.2 })
+  },
   trom() {
     for (let t = 0; t < 2.6; t += 0.045) tik(t, { hz: 210, duur: 0.08, volume: 0.25 + t * 0.35 })
     tik(2.7, { hz: 5000, duur: 1.2, volume: 0.7, q: 0.3 })
@@ -122,6 +126,8 @@ const KLANK = {
     bel(1760, 0.08, 0.07, 0.6)
   },
   winnaar() {
+    tik(0, { hz: 5000, duur: 1.6, volume: 0.7, q: 0.3 })
+    tik(0, { hz: 100, duur: 0.4, volume: 2 })
     for (const [f, t] of [[523, 0], [523, 0.16], [523, 0.32], [659, 0.48], [784, 0.8], [659, 1.05], [784, 1.2], [1047, 1.45]]) bel(f, t, 0.12, 1.2)
     for (let i = 0; i < 14; i++) rinkel(i * 0.16, 0.05)
   },
@@ -208,6 +214,7 @@ export const moment = (b) => ({
   fase: b.fase,
   onth: b.regie.onth,
   klaar: b.onthuld,
+  finale: b.finale?.nu.s,
   optv: Object.values(b.tv).filter(Boolean).length,
   punten: b.data.regels.length,
   genoemd: b.lijst?.gevonden?.size || Object.keys(b.lijst?.open || {}).length,
@@ -219,9 +226,11 @@ export function klankVoor(van, naar) {
   if (naar.i < van.i) return null
   if (naar.i > van.i) {
     if (naar.fase === 'goed') return naar.klaar ? 'goed' : 'open'
-    return { eind: 'winnaar', dicht: 'dicht', antw: 'toon', ronde: 'toon' }[naar.fase] || null
+    return { eind: 'toon', dicht: 'dicht', antw: 'toon', ronde: 'toon' }[naar.fase] || null
   }
   if (naar.fase === 'goed' && naar.onth > van.onth) return naar.klaar ? 'goed' : 'open'
+  if (naar.fase === 'overzicht' && naar.onth > van.onth) return naar.onth > 1 ? 'open' : 'toon'
+  if (naar.finale && naar.onth > van.onth) return { plek: 'open', trom: 'roffel', duel: 'roffel', winnaar: 'winnaar' }[naar.finale] || 'toon'
   if (naar.optv > van.optv) return 'toon'
   if (naar.genoemd > van.genoemd) return 'goed'
   if (naar.uit > van.uit) return 'dicht'

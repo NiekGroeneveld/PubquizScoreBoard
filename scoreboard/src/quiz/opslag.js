@@ -330,6 +330,10 @@ export function openQuiz(gameId, opWijziging, { volgt = false } = {}) {
     pong(speler, t) {
       if (verbonden) set(pad(`/quiz/pong/${speler}`), t).catch(() => {})
     },
+    // Only for fun, so it is not kept when there is no connection.
+    emoji(speler, { e, n }) {
+      if (verbonden) set(pad(`/quiz/emo/${speler}`), { e, n, t: Date.now() + verschil }).catch(() => {})
+    },
     geef(spelers, punten, reden) {
       const groep = nieuwId()
       const t = Date.now()

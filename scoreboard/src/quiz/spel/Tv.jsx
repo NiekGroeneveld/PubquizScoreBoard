@@ -4,15 +4,17 @@ import { Fragment, useContext, useEffect, useLayoutEffect, useRef, useState } fr
 import { rustig, useSchaal, useVuur } from '../podium'
 import { goedeLetters, hintsOpen, isDubbel, kandidaten, lees, letter, LETTERS, NIEMAND, zoveelStemmen } from './loop'
 import { SPELERS } from '../spelers'
-import { Antwoord, Figuur, Hint, Kop, Mini, lichtVan, Naam, naamVan, teken, Tekening, Thema } from './Beeld'
+import { Antwoord, Figuur, getal, Hint, Kop, Mini, lichtVan, Naam, naamVan, teken, Tekening, Thema } from './Beeld'
 import Media, { VraagMedia } from './Media'
 import { haalHoezen, useBestand } from './media'
 import Melding from './Melding'
+import { FinaleTv, Overzicht } from './Finale'
 import { StemTv } from './SnelStemmen'
 import { GRAPPEN, GRAPTIJD } from './grappen'
 import { useKlok } from './klok'
 import { qrSvg } from './qr'
 import { SOORT } from '../bouw/soorten'
+import { EmojiTv } from './Emoji'
 import { KLEURNAAM } from './Invullen'
 
 // True `ms` after `aan` turns true, and at once when the slide opens that way.
@@ -29,19 +31,19 @@ function useNa(aan, ms) {
   return aan && na
 }
 
-const Titel = ({ className, children }) => <h1 className={`titel ${className}`}>{children}</h1>
+export const Titel = ({ className, children }) => <h1 className={`titel ${className}`}>{children}</h1>
 // A title from the quiz itself can be of any length.
 function QuizTitel({ b, className, maat }) {
   const { titel, spelers } = b.quiz
   const ref = usePassend(spelers ? maat : 0, 60, [titel])
   return <h1 className={`titel ${className} ${spelers ? 'past' : ''}`} ref={ref}>{titel}</h1>
 }
-const Decor = ({ naam, ver }) => {
+export const Decor = ({ naam, ver }) => {
   const { stijl } = useContext(Thema)
   const src = stijl.quiz[naam] || stijl.beeld[naam] || stijl.decor
   return <div className={`decor ${ver ? 'ver-weg' : ''}`} style={{ backgroundImage: `url(${src})` }} />
 }
-const Plaat = ({ naam, className }) => {
+export const Plaat = ({ naam, className }) => {
   const { stijl } = useContext(Thema)
   return <img className={className} src={stijl.quiz[naam]} alt="" />
 }
@@ -58,6 +60,8 @@ const Kopje = ({ b }) => (
     {b.vraag?.chat && <span className="t-label t-groep">{b.vraag.chat}</span>}
     {b.quiz.voorbeeld && <span className="voorbeeld">Voorbeeld</span>}
   </div>
+  {/* A small picture that goes with the question, as an ornament. */}
+  {b.vraag?.plaatje && <div className="t-prent"><img src={b.vraag.plaatje} alt="" /></div>}
   </>
 )
 
@@ -252,7 +256,7 @@ function Rij({ b }) {
             </div>
             <b className="t-plus">{n != null && teken(n)}</b>
             <Reeks b={b} id={id} />
-            {n != null && b.bonus(id) > 0 && <i className="t-snel">Snelste +{b.bonus(id)}</i>}
+            {n != null && (b.bonus(id) > 0 || b.straf(id) < 0) && <i className="t-snel">{[b.bonus(id) > 0 && `${b.rekent.zeker ? 'Eerste' : 'Snelste'} ${teken(b.bonus(id))}`, b.straf(id) < 0 && `Terug ${teken(b.straf(id))}`].filter(Boolean).join(', ')}</i>}
           </div>
         )
       })}
@@ -916,7 +920,7 @@ function Antwoorden({ b }) {
 }
 
 /* ---------- a list, one answer each ---------- */
-// `wie`: who had it. `gevonden`: somebody did, while it is still a secret what it is.
+// `wie`: who had it. `gevonden`: who had it, while it is still a secret what it is.
 function Regel({ x, n, wie: allen, toon, plek, vuur, gevonden, toonWie }) {
   const wie = allen[0]
   const open = Boolean(wie)
@@ -935,7 +939,7 @@ function Regel({ x, n, wie: allen, toon, plek, vuur, gevonden, toonWie }) {
         {x.hint && <span>{x.hint}</span>}
       </div>
       {(open || toon) && x.getal && <em>{x.getal}</em>}
-      {open && toonWie && allen.map((id) => <Mini key={id} id={id} />)}
+      {toonWie && (open ? allen : gevonden || []).map((id) => <Mini key={id} id={id} />)}
     </div>
   )
 }
@@ -950,7 +954,7 @@ function Lijst({ b, vuur }) {
   const opTv = (n) => {
     if (!lijst.typ) return { wie: lijst.open[n] && lijst.open[n] !== NIEMAND ? [lijst.open[n]] : [], toon: lijst.toon || lijst.open[n] === NIEMAND }
     const wie = lijst.wie(n)
-    return lijst.toon || lijst.claim || b.inst.lijstLive === 'naam' ? { wie, toon: lijst.toon } : { wie: [], gevonden: wie.length > 0 }
+    return lijst.toon || lijst.claim || b.inst.lijstLive === 'naam' ? { wie, toon: lijst.toon } : { wie: [], gevonden: wie.length ? wie : null }
   }
   const binnen = (id) => lijst.van?.[id]?.length || 0
   return (
@@ -966,16 +970,16 @@ function Lijst({ b, vuur }) {
       <div className="t-rij" style={{ '--n': b.spelers.length }}>
         {b.spelers.map((id) => {
           const uit = lijst.uit.includes(id)
-          const n = lijst.klaar ? lijst.punten(id) : lijst.typ ? null : lijst.goed(id) * b.ronde.punten || null
+          const n = lijst.klaar ? lijst.punten(id) : lijst.typ ? null : lijst.genoemd(id) || null
           return (
-            <div key={id} className={`t-plek ${uit && !lijst.klaar ? 'af' : ''} ${!lijst.typ && (id === lijst.beurt || (lijst.af && !lijst.klaar && !uit)) ? 'beurt' : ''} ${lijst.typ && !lijst.klaar && !binnen(id) ? 'wacht' : ''} ${n != null ? 'telt' : ''} ${n > 0 ? '' : 'nul'}`}>
+            <div key={id} className={`t-plek ${uit && !lijst.klaar && !(lijst.typ && lijst.dicht) ? 'af' : ''} ${!lijst.typ && (id === lijst.beurt || (lijst.af && !lijst.klaar && !uit)) ? 'beurt' : ''} ${lijst.typ && !lijst.max && !lijst.klaar && !binnen(id) ? 'wacht' : ''} ${n != null ? 'telt' : ''} ${n > 0 ? '' : 'nul'}`}>
               <div className="t-wie">
                 <Kop id={id} maat={108} />
                 <Naam id={id} breed={Math.min(190, 1700 / b.spelers.length)} hoog={66} />
               </div>
               <b className="t-plus">{n != null && teken(n)}</b>
               <Reeks b={b} id={id} />
-              {lijst.typ && !lijst.klaar && <i className="t-snel">{binnen(id)}</i>}
+              {lijst.typ && !lijst.klaar && (lijst.max ? <i className="t-levens" aria-label={`Nog ${lijst.levens[id]} levens`}>{Array.from({ length: lijst.max }, (_, i) => <b key={i} className={i < lijst.levens[id] ? '' : 'op'}>♥</b>)}</i> : <i className="t-snel">{binnen(id)}</i>)}
             </div>
           )
         })}
@@ -1010,18 +1014,18 @@ function Getal({ van, naar }) {
     let frame
     const tel = (t) => {
       const f = Math.min(1, Math.max(0, (t - t0) / 1400))
-      nu.current = Math.round(begin + (naar - begin) * (1 - (1 - f) ** 3))
+      nu.current = f < 1 ? Math.round(begin + (naar - begin) * (1 - (1 - f) ** 3)) : naar
       setN(nu.current)
       if (f < 1) frame = requestAnimationFrame(tel)
     }
     frame = requestAnimationFrame(tel)
     return () => cancelAnimationFrame(frame)
   }, [naar])
-  return n
+  return getal(n)
 }
 
 // Opens with the score of the previous time, then the baubles move.
-function Stand({ b, vuur }) {
+function Stand({ b }) {
   const { stijl } = useContext(Thema)
   const oud = b.data.quiz.oud || {}
   const [begonnen, setBegonnen] = useState(rustig)
@@ -1039,31 +1043,18 @@ function Stand({ b, vuur }) {
     return stijl.kaal ? 760 - deel * (stijl.raket ? 440 : 340) : stijl.raket ? stijl.hoogte(deel) : max === min ? 540 : 570 - deel * 400
   }
 
-  const eind = b.st.s === 'eind'
-  const beste = Math.max(...b.spelers.map(b.score))
-  const top = b.spelers.filter((id) => b.score(id) === beste)
-  const winst = useNa(eind && begonnen, 1500)
-  useEffect(() => {
-    if (!winst || rustig) return
-    const klokken = Array.from({ length: 6 }, (_, i) =>
-      setTimeout(() => vuur.current?.knal(300 + Math.random() * 1300, 200 + Math.random() * 300, i % 2 ? '#F2C14E' : lichtVan(top[0]), 160, 7), i * 420)
-    )
-    return () => klokken.forEach(clearTimeout)
-    // Once, when the winner is shown.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [winst])
   const stap = Math.min(260, 1582 / Math.max(1, b.spelers.length - 1))
   return (
     <>
       <Decor />
       <div className="laag" />
       <Titel className="stand">
-        {b.st.s === 'orde' ? b.ronde.naam : !eind ? 'Tussenstand' : !winst ? 'De einduitslag' : top.length > 2 ? 'Gelijkspel!' : `${top.map(naamVan).join(' en ')} ${top.length > 1 ? 'winnen' : 'wint'}!`}
+        {b.st.s === 'orde' ? b.ronde.naam : 'Tussenstand'}
       </Titel>
       {b.spelers.map((id, i) => (
         <div
           key={id}
-          className={`kolom t-kolom ${winst && top.includes(id) ? 't-win' : ''}`}
+          className="kolom t-kolom"
           style={{ left: 960 + (i - (b.spelers.length - 1) / 2) * stap, top: y(waarde(id)), '--i': i, '--pk': lichtVan(id) }}
         >
           {stijl.kaal ? (
@@ -1191,11 +1182,11 @@ function Erbij({ b }) {
   )
 }
 
-const DIAS = { omslag: Omslag, join: Join, spelers: Spelers, ronde: Ronde, inzet: Inzet, orde: Stand, stand: Stand, eind: Stand, lees: Vraag, goed: Vraag, open: Wacht, dicht: Wacht, antw: Antwoorden, stem: Antwoorden, lijst: Lijst }
+const DIAS = { omslag: Omslag, join: Join, spelers: Spelers, overzicht: Overzicht, ronde: Ronde, inzet: Inzet, orde: Stand, stand: Stand, eind: FinaleTv, lees: Vraag, goed: Vraag, open: Wacht, dicht: Wacht, antw: Antwoorden, stem: Antwoorden, lijst: Lijst }
 // Steps that share a slide change it instead of moving to a new one.
 const dia = (b) => {
   const { st, fase } = b
-  const groep = { dicht: 'open', stem: 'antw' }[fase] || fase
+  const groep = b.finale ? { winnaar: 'winnaar', duel: 'duel' }[b.finale.nu.s] || fase : { dicht: 'open', stem: 'antw' }[fase] || fase
   return [groep, st.r ?? '', st.q ?? ''].join('-')
 }
 
@@ -1262,7 +1253,7 @@ export default function Tv({ b, joinUrl, klein, stand }) {
       {oud && oud.key !== key && <Dia key={oud.key} b={oud.b} schaal={schaal} className="oud" joinUrl={joinUrl} klein={klein} stand={stand} />}
       <Dia key={key} b={b} schaal={schaal} className={richting ? 'in' : ''} joinUrl={joinUrl} klein={klein} stand={stand} />
       </div>
-      {!stand && <div className="podium t-extra" style={schaal}><StemTv b={b} /><Erbij b={b} /><Grap b={b} /><Melding b={b} className="t-nieuws" /></div>}
+      {!stand && <div className="podium t-extra" style={schaal}>{!klein && <EmojiTv b={b} />}<StemTv b={b} /><Erbij b={b} /><Grap b={b} /><Melding b={b} className="t-nieuws" /></div>}
     </div>
   )
 }

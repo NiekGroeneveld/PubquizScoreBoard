@@ -10,7 +10,7 @@ export const Thema = createContext(null)
 
 export const naamVan = (id) => SPELERS.find((s) => s.id === id)?.naam || id
 export const lichtVan = (id) => SPELERS.find((s) => s.id === id)?.licht
-export const teken = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0')
+export { getal, teken } from './afspraken'
 
 export function Naam({ id, breed, hoog }) {
   const { stijl } = useContext(Thema)

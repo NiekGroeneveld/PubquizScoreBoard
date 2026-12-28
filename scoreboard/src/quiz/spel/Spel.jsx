@@ -9,6 +9,7 @@ import { maakBeeld, maakQuiz, REGIE, titelVan } from './loop'
 import { useToetsen, useTvVenster, volledig as vulScherm } from './Schermen'
 import { isBrief, leesBrief, maakBrievenbus, openBrieven, schrijfBrief, sluitOp } from './slot'
 import { naamVan, Thema } from './Beeld'
+import { chatVoorTelefoon } from './Gesprek'
 import Regie from './Regie'
 import Telefoon from './Telefoon'
 import Tv from './Tv'
@@ -17,6 +18,7 @@ import './regie.css'
 import './tv.css'
 import './nieuw.css'
 import './kaal.css'
+import './telefoon.css'
 
 const alle = () => SPELERS.map((s) => s.id)
 
@@ -162,10 +164,14 @@ function Leiding({ gameId, data, stijl, spel, offline, mode }) {
   // for the phone they are meant for.
   const { slot, geheim: verstuurd } = data.quiz
   const bezig = useRef(new Set())
+  // A chat goes to the phones once its question is on the TV, not before. It is
+  // locked like the rest, because the database is public.
+  const stap = quiz?.loop[data.quiz.regie?.i ?? 0]
+  const chatNu = stap?.q != null && quiz.rondes[stap.r].vragen[stap.q].soort === 'wie' ? quiz.rondes[stap.r].vragen[stap.q].key : null
   useEffect(() => {
     if (mode !== 'regie' || !quiz || !slot) return
     for (const vraag of quiz.rondes.flatMap((r) => r.vragen)) {
-      const geheimen = vraag.opdracht ? { [vraag.van]: JSON.stringify(vraag.opdrachten) } : vraag.geheim || {}
+      const geheimen = vraag.key === chatNu ? Object.fromEntries(Object.keys(slot).map((id) => [id, chatVoorTelefoon(vraag)])) : vraag.opdracht ? { [vraag.van]: JSON.stringify(vraag.opdrachten) } : vraag.geheim || {}
       for (const [id, tekst] of Object.entries(geheimen)) {
         const wat = `${vraag.key}/${id}`
         if (!slot[id] || verstuurd?.[vraag.key]?.[id]?.voor === slot[id] || bezig.current.has(wat)) continue
@@ -176,7 +182,7 @@ function Leiding({ gameId, data, stijl, spel, offline, mode }) {
           .finally(() => bezig.current.delete(wat))
       }
     }
-  }, [mode, quiz, slot, verstuurd, spel])
+  }, [mode, quiz, slot, verstuurd, spel, chatNu])
 
   // Exercises that players made up come in locked. The key is in the game too,
   // for whoever has the director's link: this screen and the TV.

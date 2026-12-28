@@ -2,7 +2,7 @@
 // to the slide and the big buttons, so the quiz can go on while you change
 // something. Every choice holds at once.
 import { useContext, useEffect, useRef } from 'react'
-import { isRondeDubbel, puntenVan, puntVelden, regelsVan } from './afspraken'
+import { getal, isRondeDubbel, puntenVan, puntVelden, regelsVan } from './afspraken'
 import { Thema } from './Beeld'
 
 // What is on now, in a few words for the button that opens this page.
@@ -13,6 +13,7 @@ export function samenvatting(b) {
   return [
     per && 'punten per ronde aangepast',
     n && (n === 1 ? '1 ronde dubbel' : `${n} rondes dubbel`),
+    inst.zeker > 0 && `eerste bevestigd +${getal(inst.zeker)}`,
     inst.snel && `snelste +${inst.snel}`,
     inst.min && `fout −${inst.min}`,
     inst.auto && `${inst.auto} tellen per vraag`,
@@ -54,7 +55,7 @@ export default function Instellingen({ b, acties, geluid, onKlaar }) {
   const lijsten = b.quiz.rondes.some((r) => r.soort === 'lijst')
   const eigen = Object.keys(inst.lijstPer || {}).length > 0
   // The rules as the TV shows them, also between the questions.
-  const nu = b.ronde ? b.regels : regelsVan({ ronde: { soort: 'tekst' }, inst, telt: { maal: 1, snel: inst.snel, min: inst.min }, st: { s: 'ronde' } })
+  const nu = b.ronde ? b.regels : regelsVan({ ronde: { soort: 'tekst' }, inst, telt: { maal: 1, snel: inst.zeker || inst.snel, zeker: inst.zeker > 0, straf: inst.zekerTerug ? inst.zekerStraf : 0, eis: inst.zekerGoed, min: inst.min }, st: { s: 'ronde' } })
   // Points that were given keep the rules they were given with.
   const vast = b.vraag && b.data.quiz.telt?.[b.vraag.key]
   return (
@@ -97,7 +98,10 @@ export default function Instellingen({ b, acties, geluid, onKlaar }) {
       <div className="i-vak">
         <Keuze titel="Punten geven" uitleg="Vanzelf kan bij meerkeuze, cadeaus, liedjes, volgordes en lijsten. Getypte antwoorden, missies en tekeningen geef jij." v={inst.geven} zet={zet('geven')} opties={[['vanzelf', 'Vanzelf bij het goede antwoord'], ['zelf', 'Ik geef ze']]} />
         <Aan titel="Eerst punten geven, dan door" uitleg="Heeft nog niet iedereen punten? Dan geeft Volgende ze eerst. Iedereen ziet ze even en de quiz gaat vanzelf verder. Zonder punten kom je niet verder: had niemand het goed, dan zeg je dat met een aparte knop." v={inst.poort} zet={zet('poort')} />
-        <Keuze titel="Bonus voor de snelste" uitleg="Voor wie als eerste het helemaal goede antwoord gaf." v={inst.snel} zet={zet('snel')} opties={[[0, 'Uit'], [1, '+1'], [2, '+2'], [3, '+3']]} />
+        <Keuze titel="Als eerste bevestigd" uitleg="Alleen bij trivia. Wie bevestigt, zet het antwoord vast. De eerste krijgt de bonus." v={inst.zeker} zet={zet('zeker')} opties={[[0, 'Uit'], [0.5, '+0,5'], [1, '+1'], [2, '+2']]} />
+        {inst.zeker > 0 && <Keuze titel="Bonus alleen als het goed is" uitleg="Anders loont het om meteen iets te gokken." v={inst.zekerGoed} zet={zet('zekerGoed')} opties={[[true, 'Ja'], [false, 'Nee, altijd']]} />}
+        {inst.zeker > 0 && <Keuze titel="Bevestigd antwoord terugnemen" uitleg="De bonus gaat dan naar de volgende." v={inst.zekerTerug ? inst.zekerStraf : null} zet={(v) => acties.stel(v == null ? { zekerTerug: false } : { zekerTerug: true, zekerStraf: v })} opties={[[0, 'Gratis'], [0.5, 'Kost 0,5'], [1, 'Kost 1'], [null, 'Mag niet']]} />}
+        <Keuze titel="Bonus voor de snelste" uitleg="Voor wie als eerste het helemaal goede antwoord gaf, in de andere rondes." v={inst.snel} zet={zet('snel')} opties={[[0, 'Uit'], [1, '+1'], [2, '+2'], [3, '+3']]} />
         <Keuze titel="Minpunten" uitleg="Voor een fout antwoord. Niets invullen kost niets." v={inst.min} zet={zet('min')} opties={[[0, 'Uit'], [1, '−1'], [2, '−2']]} />
         <div className="i-keuze i-rondes" role="group" aria-label="Dubbele punten">
           <p>
@@ -119,10 +123,12 @@ export default function Instellingen({ b, acties, geluid, onKlaar }) {
         <>
           <h3>Lijstrondes, zoals de top 10</h3>
           <div className="i-vak">
-            <Keuze titel="Zo speel je een lijst" uitleg="Per lijst kun je bij Antwoorden iets anders kiezen, voordat die begint." v={eigen ? null : inst.lijst} zet={(v) => acties.stel({ lijst: v, lijstPer: null })} opties={[['beurt', 'Om de beurt, hardop'], ['typ', 'Iedereen typt op de telefoon']]} />
-            <Keuze titel="Punten bij typen" uitleg="Bij claimen krijgt alleen wie het eerst is het punt. Het antwoord staat dan meteen op tv." v={inst.lijstClaim} zet={zet('lijstClaim')} opties={[[false, 'Elk goed antwoord telt'], [true, 'Wie eerst is, claimt']]} />
+            <Keuze titel="Zo speel je een lijst" uitleg="Per lijst kun je bij Antwoorden iets anders kiezen, voordat die begint." v={eigen ? null : inst.lijst} zet={(v) => acties.stel({ lijst: v, lijstPer: null })} opties={[['beurt', 'Om de beurt, hardop'], ['typ', 'Samen raden op de telefoon']]} />
+            <Keuze titel="Levens bij samen raden" uitleg="Een fout antwoord kost een leven. Een dubbel antwoord niet." v={inst.lijstLevens} zet={zet('lijstLevens')} opties={[[1, '1'], [2, '2'], [3, '3'], [5, '5'], [10, '10'], [0, 'Onbeperkt']]} />
+            <Keuze titel="Nummer 1 van de lijst" v={inst.lijstEen} zet={zet('lijstEen')} opties={[[true, 'Telt dubbel'], [false, 'Telt gewoon']]} />
+            <Keuze titel="Punten bij samen raden" uitleg="Bij claimen krijgt alleen wie het eerst is het punt. Het antwoord staat dan meteen op tv." v={inst.lijstClaim} zet={zet('lijstClaim')} opties={[[false, 'Elk goed antwoord telt'], [true, 'Wie eerst is, claimt']]} />
             {!inst.lijstClaim && <Keuze titel="Op tv terwijl ze typen" uitleg="Met het antwoord erbij kunnen anderen het overnemen." v={inst.lijstLive} zet={zet('lijstLive')} opties={[['vink', 'Alleen dat het geraden is'], ['naam', 'Ook het antwoord']]} />}
-            <Keuze titel="Op tv wie het goed had" uitleg="Jij ziet het altijd." v={inst.lijstWie} zet={zet('lijstWie')} opties={[[null, 'Zodra de lijst open is'], [false, 'Nooit'], [true, 'Altijd']]} />
+            <Keuze titel="Op tv wie het goed had" uitleg="Jij ziet het altijd." v={inst.lijstWie} zet={zet('lijstWie')} opties={[[true, 'Meteen, zonder het antwoord'], ['eind', 'Zodra de lijst open is'], [false, 'Nooit']]} />
             <Keuze titel="Tijd om te typen" uitleg="Daarna sluit de lijst vanzelf." v={inst.lijstTijd} zet={zet('lijstTijd')} opties={[[0, 'Ik sluit zelf'], [60, '1 minuut'], [90, '1,5 minuut'], [120, '2 minuten'], [180, '3 minuten']]} />
           </div>
         </>
@@ -144,6 +150,7 @@ export default function Instellingen({ b, acties, geluid, onKlaar }) {
       <h3>Tv en telefoons</h3>
       <div className="i-vak">
         <Keuze titel="Weergave" uitleg="Op de tv en op alle telefoons." v={!stijl.kaal} zet={acties.iconen} opties={[[true, 'Figuren'], [false, 'Alleen namen']]} />
+        <Aan titel="Emoji van de telefoons" uitleg="Wie wacht, kan een emoji over de tv laten vliegen. Niet tijdens een vraag of een filmpje." v={inst.emoji} zet={zet('emoji')} />
         <Aan titel="Vlammetje bij wie op dreef is" uitleg="Onderin de tv: hoeveel vragen achter elkaar iemand punten kreeg, vanaf twee. De langste reeks krijgt de grootste vlam." v={inst.reeks} zet={zet('reeks')} />
         <Keuze titel="Tussenstand" uitleg="Geheim: niemand ziet de stand, tot de einduitslag." v={inst.standDicht} zet={zet('standDicht')} opties={[[false, 'Na elke ronde'], [true, 'Geheim tot het einde']]} />
         <Keuze titel="Bewegende achtergrond" uitleg="Zet dit uit als de tv hapert." v={!b.regie.kalm} zet={acties.kalm} opties={[[true, 'Aan'], [false, 'Uit']]} />

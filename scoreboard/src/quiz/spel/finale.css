@@ -1,0 +1,50 @@
+/* The rounds of tonight and the finale. */
+.t-show .f-kop{position:absolute;left:0;right:0;top:44px;text-align:center;font-size:112px;z-index:8}
+.f-rondes{position:absolute;inset:220px 70px 50px;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:28px;z-index:6}
+.f-ronde{position:relative;width:calc((100% - 28px*(var(--k) - 1))/var(--k));max-width:430px;height:370px;border-radius:26px;border:4px dashed rgba(242,193,78,.4);display:grid;place-items:center;color:var(--sneeuw)}
+.f-rondes.veel .f-ronde{height:350px}
+.f-ronde>b{font:italic 800 120px/1 'Bodoni Moda',Didot,serif;font-variation-settings:'opsz' 9;color:rgba(242,193,78,.45)}
+.f-ronde.open{border:0;background:rgb(var(--diep6,24 2 8)/.86);box-shadow:inset 0 0 0 5px var(--accent),0 18px 36px rgba(0,0,0,.45);animation:f-kaart .7s cubic-bezier(.2,1.5,.4,1) both}
+.f-ronde.open>b{position:absolute;left:-8px;top:-18px;width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#1c0208;font-size:54px;z-index:2}
+.f-ronde>div{display:grid;justify-items:center;gap:10px;padding:14px 20px}
+.f-ronde img{height:220px;width:260px;object-fit:contain;filter:drop-shadow(0 14px 18px rgba(0,0,0,.5))}
+.f-ronde span{font-weight:700;font-size:42px;line-height:1.08;text-align:center;text-wrap:balance}
+.f-ronde.nieuw{box-shadow:inset 0 0 0 7px var(--accent),0 0 70px var(--accent)}
+@keyframes f-kaart{0%{transform:rotateY(90deg) scale(.7)}60%{transform:rotateY(-8deg) scale(1.06)}}
+
+.f-trap{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:flex-end;gap:6px;z-index:6}
+.f-trede{width:var(--b);display:flex;flex-direction:column;align-items:center}
+.f-blok{width:100%;height:var(--h);display:flex;flex-direction:column;align-items:center;padding-top:14px;border-radius:14px 14px 0 0;background:linear-gradient(rgb(var(--diep8,70 10 20)),rgb(var(--diep6,24 2 8)));box-shadow:inset 0 0 0 3px rgba(242,193,78,.45);color:rgba(255,227,154,.5)}
+.f-blok b{font:italic 800 74px/1 'Bodoni Moda',Didot,serif;font-variation-settings:'opsz' 9}
+.f-blok span{margin-top:6px;font-weight:700;font-size:28px;white-space:nowrap;color:var(--sneeuw)}
+.f-trede.open .f-blok{color:#ffe39a;box-shadow:inset 0 0 0 4px var(--pk)}
+.f-trede.open.p1 .f-blok{background:linear-gradient(#ffe39a,#c98f1e);color:#3c0a14}.f-trede.open.p2 .f-blok{background:linear-gradient(#f4f6fa,#9aa3b2);color:#26303f}.f-trede.open.p3 .f-blok{background:linear-gradient(#f0b27a,#97552a);color:#2f1404}
+.f-trede:is(.p1,.p2,.p3).open .f-blok span{color:inherit}
+.f-wie{display:grid;justify-items:center;margin-bottom:10px}
+.f-trede.nieuw .f-wie{animation:f-val 1s cubic-bezier(.3,1.3,.5,1) both}
+.f-trede.nieuw .f-blok{animation:f-licht 1.4s ease-out .5s both}
+@keyframes f-val{from{transform:translateY(-1100px) rotate(-14deg)}}
+@keyframes f-licht{0%{filter:brightness(2.4)}}
+.f-trap.spannend .f-trede:not(.open) .f-blok{animation:f-bons .32s ease-in-out infinite alternate;animation-delay:calc(var(--i)*-90ms);color:#ffe39a;box-shadow:inset 0 0 0 5px var(--goud)}
+@keyframes f-bons{to{filter:brightness(1.7);transform:translateY(-8px)}}
+.t-show .f-tril{animation:f-tril .14s linear infinite alternate}@keyframes f-tril{from{transform:translate(-3px,1px) rotate(-.3deg)}to{transform:translate(3px,-1px) rotate(.3deg)}}
+
+.f-duel{position:absolute;left:0;right:0;bottom:40px;display:flex;justify-content:center;gap:20px;z-index:6}
+.f-duel>div{display:grid;justify-items:center;animation:f-beurt 1.2s ease-in-out infinite alternate;animation-delay:calc(var(--i)*-1.2s)}
+@keyframes f-beurt{from{filter:brightness(.45);transform:scale(.94)}to{filter:brightness(1.12) drop-shadow(0 0 40px var(--pk));transform:scale(1.03)}}
+
+.f-stralen{position:absolute;left:50%;top:44%;width:2600px;height:2600px;margin:-1300px;border-radius:50%;z-index:1;background:repeating-conic-gradient(rgba(255,214,107,.42) 0 9deg,transparent 9deg 20deg);-webkit-mask:radial-gradient(#000 12%,transparent 68%);mask:radial-gradient(#000 12%,transparent 68%);animation:draai 40s linear infinite}
+.f-winnaars{position:absolute;left:0;right:0;top:20px;display:flex;justify-content:center;z-index:6}
+.f-winnaars>div{display:grid;justify-items:center;animation:f-win 1.1s cubic-bezier(.2,1.5,.4,1) calc(var(--i)*160ms) both}
+.f-winnaars .speler{margin-bottom:-40px;filter:drop-shadow(0 0 50px rgba(255,214,107,.8));animation:f-spring 1.1s ease-in-out 1.2s infinite alternate}
+@keyframes f-win{0%{transform:scale(0) rotate(-20deg)}}@keyframes f-spring{to{transform:translateY(-18px)}}
+.f-lint{position:absolute;left:50%;bottom:36px;transform:translateX(-50%);z-index:8;display:flex;align-items:baseline;gap:44px;padding:8px 70px 18px;border-radius:26px;background:linear-gradient(#ffe39a,#d79c26);color:#3c0a14;box-shadow:0 14px 40px rgba(0,0,0,.5);white-space:nowrap;animation:hap .6s cubic-bezier(.2,1.5,.4,1) .9s both}
+.f-lint b{font:italic 800 104px/1 'Bodoni Moda',Didot,serif;font-variation-settings:'opsz' 9}.f-lint span{font-weight:700;font-size:54px}
+.f-snippers{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:7}
+.f-snippers i{position:absolute;left:var(--x);top:-30px;width:14px;height:24px;background:var(--c);animation:f-snipper var(--d) linear var(--w) infinite both}
+@keyframes f-snipper{to{transform:translateY(1150px) rotate(900deg) rotateX(720deg)}}
+.f-tel{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:30px 20px;border-radius:14px;background:var(--papier,#fffaee);overflow:hidden}
+.f-tel h2{margin:10px 0 0;font-size:34px;line-height:1.1}.f-tel p{margin:0;font-size:20px}
+.f-tel.wint{background:radial-gradient(#ffe9a8,#e2ab37)}.f-tel.wint .kop{animation:f-spring .7s ease-in-out infinite alternate}.f-tel .f-snippers i{width:9px;height:15px}
+.rustig :is(.f-stralen,.f-snippers i,.f-tril,.f-duel>div,.f-winnaars .speler),.stilstaand :is(.f-snippers){animation:none}.stilstaand .f-snippers,.klein .f-snippers{display:none}
+@media (prefers-reduced-motion:reduce){.f-stralen,.f-tril,.f-duel>div,.f-winnaars .speler,.f-trap.spannend .f-blok,.f-tel .kop{animation:none!important}}
