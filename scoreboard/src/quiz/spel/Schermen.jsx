@@ -186,7 +186,9 @@ export function useTv(adres, naam) {
   return { stand, schermen, melding, start, kies, maakVol, kan, sluitKeuze: () => setSchermen(null) }
 }
 
-export function TvKnoppen({ tv }) {
+// `kort`: next to the slide. Once the TV is open there is nothing to open, so
+// then only what is wrong with it shows.
+export function TvKnoppen({ tv, kort }) {
   return (
     <>
       {tv.schermen ? (
@@ -200,11 +202,11 @@ export function TvKnoppen({ tv }) {
           ))}
           <button type="button" onClick={tv.sluitKeuze}>Annuleer</button>
         </div>
-      ) : (
+      ) : (!kort || ['weg', 'venster'].includes(tv.stand)) && (
         <div className="r-bar">
-          {tv.stand === 'venster' && <button type="button" className="hoofd" onClick={tv.maakVol}>Zet de tv op volledig scherm</button>}
+          {tv.stand === 'venster' && <button type="button" className="hoofd" onClick={tv.maakVol}>{kort ? 'Tv op volledig scherm' : 'Zet de tv op volledig scherm'}</button>}
           {tv.stand === 'weg' && <button type="button" className="hoofd" onClick={() => tv.start(false)}>Open de tv</button>}
-          {tv.kan && <button type="button" onClick={() => tv.start(true)}>Kies een ander scherm</button>}
+          {tv.kan && !kort && <button type="button" onClick={() => tv.start(true)}>Kies een ander scherm</button>}
         </div>
       )}
       {tv.stand === 'tab' && (

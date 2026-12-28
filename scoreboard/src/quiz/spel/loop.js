@@ -5,6 +5,7 @@
 // the director derive everything from inhoud + the stored game data.
 import { typStand } from './lijst'
 import { afstand, kaal } from './tekst'
+import { stemming } from './stemmen'
 import { INST, lijstTypt, metMin, regelsVan, teltVan } from './afspraken'
 import { SPELERS, spelersVan } from '../spelers'
 import { isBrief, leesBrief } from './slot'
@@ -484,6 +485,21 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
   // them and the director.
   if (lijst) lijst.toonWie = inst.lijstWie ?? (!typt || lijst.toon)
   const orde = q.orde?.[st.r] || {}
+  // How many questions in a row each player got points for. A question about
+  // yourself, or one where you were not judged, does not count either way.
+  const reeksen = Object.fromEntries(spelers.map((id) => [id, 0]))
+  if (inst.reeks) {
+    for (const v of quiz.rondes.flatMap((r) => r.vragen)) {
+      const klaar = q.lijst?.[v.key]?.klaar
+      for (const id of spelers) {
+        const o = q.oordeel?.[v.key]?.[id]
+        if (v.van === id || (o == null && !klaar)) continue
+        const punten = klaar ? q.punten?.[`l_${v.key}_${id}`]?.punten || 0 : o
+        reeksen[id] = punten > 0 ? reeksen[id] + 1 : 0
+      }
+    }
+  }
+  const langste = Math.max(2, ...Object.values(reeksen))
   // The next step has to wait: for a turn, a bet or the order of the players.
   const wacht = Boolean(lijst?.beurt)
     || (st.f === 'lees' && Boolean(vraag.opdracht) && !betKlaar)
@@ -501,6 +517,8 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
     isA: (id) => Boolean(vraag) && ruw(id) === 'A',
     orde,
     lijst,
+    poll: stemming(q, spelers),
+    reeks: (id) => (reeksen[id] > 1 ? { n: reeksen[id], top: reeksen[id] === langste } : null),
     wacht,
     ronde, vraag, spelers, tv, winnaar,
     fase: st.f || st.s,

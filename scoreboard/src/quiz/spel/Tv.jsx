@@ -7,6 +7,8 @@ import { SPELERS } from '../spelers'
 import { Antwoord, Figuur, Hint, Kop, Mini, lichtVan, Naam, naamVan, teken, Tekening, Thema } from './Beeld'
 import Media, { VraagMedia } from './Media'
 import { haalHoezen, useBestand } from './media'
+import Melding from './Melding'
+import { StemTv } from './SnelStemmen'
 import { GRAPPEN, GRAPTIJD } from './grappen'
 import { useKlok } from './klok'
 import { qrSvg } from './qr'
@@ -223,6 +225,18 @@ function Ronde({ b }) {
 
 /* ---------- question ---------- */
 // Everyone in a row: who is in on the waiting slide, points after the reveal.
+// Momentum: a flame with the number of questions in a row.
+function Reeks({ b, id }) {
+  const reeks = b.reeks(id)
+  if (!reeks) return null
+  return (
+    <i className={`t-reeks ${reeks.top ? 'top' : ''}`}>
+      <svg viewBox="0 0 40 48" aria-hidden="true"><path fill="#ff6a13" d="M21 1c2 9 15 14 15 29a16 16 0 0 1-32 0c0-8 5-11 7-18 3 2 4 5 4 8 5-5 7-11 6-19z" /><path fill="#ffd34d" d="M21 20c1 6 8 8 8 16a9 9 0 0 1-18 0c0-5 3-6 4-10 2 1 3 3 3 5 2-3 4-6 3-11z" /></svg>
+      {reeks.n}
+    </i>
+  )
+}
+
 function Rij({ b }) {
   const goed = b.fase === 'goed'
   return (
@@ -237,6 +251,7 @@ function Rij({ b }) {
               <Naam id={id} breed={Math.min(206, 1700 / b.spelers.length)} hoog={84} />
             </div>
             <b className="t-plus">{n != null && teken(n)}</b>
+            <Reeks b={b} id={id} />
             {n != null && b.bonus(id) > 0 && <i className="t-snel">Snelste +{b.bonus(id)}</i>}
           </div>
         )
@@ -959,6 +974,7 @@ function Lijst({ b, vuur }) {
                 <Naam id={id} breed={Math.min(190, 1700 / b.spelers.length)} hoog={66} />
               </div>
               <b className="t-plus">{n != null && teken(n)}</b>
+              <Reeks b={b} id={id} />
               {lijst.typ && !lijst.klaar && <i className="t-snel">{binnen(id)}</i>}
             </div>
           )
@@ -1110,23 +1126,6 @@ function StandDicht({ b }) {
   )
 }
 
-// Says it out loud when a rule changes in the middle of something.
-function Nieuws({ b }) {
-  const nu = b.regels.map((r) => r.lang).join('|')
-  const vorig = useRef(nu)
-  const [tekst, setTekst] = useState(null)
-  useEffect(() => {
-    const oud = vorig.current.split('|')
-    vorig.current = nu
-    const nieuw = nu.split('|').filter((x) => x && !oud.includes(x))
-    if (!nieuw.length) return setTekst(null)
-    setTekst(nieuw.at(-1))
-    const t = setTimeout(() => setTekst(null), 5000)
-    return () => clearTimeout(t)
-  }, [nu])
-  return tekst && <p className="t-nieuws" key={tekst}><b>Nieuw</b>{tekst}</p>
-}
-
 // An extra from the director, over whatever is on the slide.
 function Grap({ b }) {
   const { grap } = b.data.quiz
@@ -1218,7 +1217,6 @@ function Dia({ b: alles, schaal, className, joinUrl, klein, stand }) {
     <div className={`podium s-${b.st.s} ${kleur ? 'gekleurd' : ''} ${eigen && b.beeld ? 'met-beeld' : ''} ${b.regie.vol ? 'vol' : ''} ${className}`} ref={podium} style={kleur ? { ...schaal, '--accent': kleur.accent, '--op': kleur.op, '--titel': kleur.titel } : schaal} data-f={b.fase}>
       <Soort b={b} vuur={vuur} joinUrl={joinUrl} stil={klein || b.inst.filmStil} rust={stand ? 'stand' : className === 'oud'} />
       <Klok b={b} />
-      {className !== 'oud' && !stand && <Nieuws b={b} />}
     </div>
   )
 }
@@ -1264,7 +1262,7 @@ export default function Tv({ b, joinUrl, klein, stand }) {
       {oud && oud.key !== key && <Dia key={oud.key} b={oud.b} schaal={schaal} className="oud" joinUrl={joinUrl} klein={klein} stand={stand} />}
       <Dia key={key} b={b} schaal={schaal} className={richting ? 'in' : ''} joinUrl={joinUrl} klein={klein} stand={stand} />
       </div>
-      {!stand && <div className="podium t-extra" style={schaal}><Erbij b={b} /><Grap b={b} /></div>}
+      {!stand && <div className="podium t-extra" style={schaal}><StemTv b={b} /><Erbij b={b} /><Grap b={b} /><Melding b={b} className="t-nieuws" /></div>}
     </div>
   )
 }

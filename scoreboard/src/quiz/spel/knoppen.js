@@ -35,13 +35,13 @@ export function knoppen(b, acties) {
   if (fase === 'dicht' && vraag.soort !== 'teken') knop('G', 'Sla over, toon het goede antwoord', acties.slaOver)
   if (fase === 'goed' && b.onthuld) {
     if (!b.nagekeken) knop('P', 'Geef iedereen de voorgestelde punten', () => acties.kijkNa())
-    if (b.spelers.some((id) => b.oordeel(id) != null)) knop('W', 'Haal de punten van deze vraag weer weg', acties.trekIn)
+    if (b.spelers.some((id) => b.oordeel(id) != null)) knop('W', 'Haal deze punten weer weg', acties.trekIn)
   }
   if (fase === 'lijst') {
     if (lijst.beurt) knop('X', `Fout, ${naamVan(lijst.beurt)} ligt eruit`, () => acties.lijstBeurt('x'))
     if (lijst.typ && lijst.dicht) knop('Z', lijst.klaar ? 'Haal de punten weer weg' : lijst.toon ? 'Verberg de lijst weer' : 'Laat ze verder typen', acties.lijstTerug)
     else if (lijst.gedaan.length || lijst.toon) knop('Z', lijst.klaar ? 'Haal de extra punten weer weg' : 'Maak de laatste beurt ongedaan', acties.lijstTerug)
   }
-  if (acties.kanOngedaan()) knop('U', 'Maak de laatste punten ongedaan', acties.ongedaan)
+  if (acties.kanOngedaan()) knop('U', 'Maak ongedaan', acties.ongedaan)
   return rij
 }

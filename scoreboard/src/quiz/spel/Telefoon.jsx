@@ -9,6 +9,7 @@ import { isBrief, maakSlot, opent, schrijfBrief } from './slot'
 import Invullen, { Gezicht, Inzetten, Stemmen, Typen, Wedden } from './Invullen'
 import { useKlok } from './klok'
 import { leesRij, metTijden } from './lijst'
+import { StemTelefoon } from './SnelStemmen'
 import { GRAPPEN, GRAPTIJD } from './grappen'
 
 function toestelId() {
@@ -339,6 +340,8 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
         </div>
       </>
     )
+  } else if (q.poll) {
+    inhoud = <StemTelefoon key={q.poll.id} poll={q.poll} spelers={spelers} ik={ik} v={q.pollstem?.[q.poll.id]?.[ik]} zet={(v) => spel.current.wijzig({ [`quiz/pollstem/${q.poll.id}/${ik}`]: v })} />
   } else inhoud = speel()
 
   function speel() {
