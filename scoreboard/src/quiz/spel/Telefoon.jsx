@@ -72,7 +72,7 @@ function useGeheim({ gameId, q, spel, ik, meedoen }) {
   useEffect(() => {
     if (slot && meedoen && bekend !== slot.publiek) spel.current.wijzig({ [`quiz/slot/${ik}`]: slot.publiek })
   }, [slot, meedoen, bekend, ik, spel])
-  const pakket = q.nu?.geheim && q.geheim?.[q.nu.key]?.[ik]?.pakket
+  const pakket = (q.nu?.geheim || (q.nu?.eigen === 'opdracht' && q.nu.van === ik)) && q.geheim?.[q.nu.key]?.[ik]?.pakket
   useEffect(() => {
     let weg = false
     setTekst(null)
@@ -84,9 +84,19 @@ function useGeheim({ gameId, q, spel, ik, meedoen }) {
   return tekst
 }
 
+// The exercises on this player's card, once this phone opened them.
+const opKaart = (geheim) => {
+  try {
+    const lijst = JSON.parse(geheim)
+    return Array.isArray(lijst) ? lijst : null
+  } catch {
+    return null
+  }
+}
+
 // The turn of the player whose exercise it is. One they made up is typed: the text
 // goes to the director only, and the choice counts once it is sent.
-function Beurt({ gameId, nu, record, brievenbus, stuur, los }) {
+function Beurt({ gameId, nu, record, brievenbus, stuur, los, geheim }) {
   const v = record?.v
   const naam = `boysquiz:${gameId}:zelf`
   const [zelf, setZelf] = useState(() => {
@@ -105,7 +115,7 @@ function Beurt({ gameId, nu, record, brievenbus, stuur, los }) {
   return (
     <>
       <h2 className="vraagje">Jij bent aan de beurt. Welke opdracht heb je gedaan?</h2>
-      <Wedden v={c ? eigen : v} kaart={kaart} metEigen={Boolean(brievenbus)} zet={(k) => (k === eigen && isBrief(v) ? null : stuur(k))} />
+      <Wedden v={c ? eigen : v} kaart={kaart} teksten={opKaart(geheim)} metEigen={Boolean(brievenbus)} zet={(k) => (k === eigen && isBrief(v) ? null : stuur(k))} />
       {c && !doorRegie && <Typen key={nu.key} v={isBrief(v) ? zelf : ''} begin={zelf} zet={verstuur} lengte={90} label="Jouw eigen opdracht" plek="Wat moest je doen?" knop="Verander je opdracht" />}
       <p className="hulp">
         {v == null ? 'Je mocht er één doen. Alleen de opdracht die je kiest, telt.' : v === eigen ? 'Typ je opdracht en verstuur hem. Alleen de spelleider kan hem lezen.' : c && doorRegie ? 'De spelleider vulde je opdracht in.' : los ? 'Bewaard op je telefoon.' : 'Opgeslagen. Je mag nog wisselen.'}
@@ -321,7 +331,7 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
       )
     }
     if (nu.van === ik && nu.eigen === 'opdracht' && nu.f === 'lees') {
-      return <Beurt key={key} gameId={gameId} nu={nu} record={q.antw?.[nu.invoer]?.[ik]} brievenbus={q.brief?.publiek} stuur={stuur} los={los} />
+      return <Beurt geheim={geheim} key={key} gameId={gameId} nu={nu} record={q.antw?.[nu.invoer]?.[ik]} brievenbus={q.brief?.publiek} stuur={stuur} los={los} />
     }
     if (nu.van === ik && nu.f !== 'goed') {
       return nu.eigen === 'opdracht' ? (

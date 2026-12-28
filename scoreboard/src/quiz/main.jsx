@@ -1,16 +1,16 @@
 import { Component, useEffect, useMemo, useRef, useState } from 'react'
 import ReactDOM from 'react-dom/client'
-import { openQuiz, maakQuiz, laatsteQuiz } from './opslag'
+import { openQuiz, maakQuiz } from './opslag'
 import { STIJLEN, stijlVoor } from './stijlen'
 import { zetSpelers } from './spelers'
 import { laadLetters } from './stijl'
 import Scherm from './Scherm'
 import Invoer from './Invoer'
 import Sjablonen from './Sjablonen'
+import Spellen from './Spellen'
 import Bouwer from './bouw/Bouwer'
 import Spel from './spel/Spel'
 import Maker, { Laden } from './Maker'
-import { leesGeheim } from './spel/inhoud'
 import './letters.css'
 import './quiz.css'
 
@@ -27,16 +27,11 @@ const mode = params.get('mode')
 const SPEL = ['speel', 'regie', 'tv']
 
 function Start() {
-  const laatste = laatsteQuiz()
   return (
     <main className="start begin">
       <h1>Pubquiz</h1>
       <a className="knop hoofd" href="?maak">Maak je eigen quiz</a>
-      {laatste && (
-        <a className="knop" href={`?game=${laatste}${leesGeheim(laatste) ? '&mode=regie' : ''}`}>
-          Verder met de laatste quiz
-        </a>
-      )}
+      <Spellen />
       <Sjablonen />
       {Object.entries(STIJLEN).map(([style, s]) => (
         <button
@@ -44,7 +39,7 @@ function Start() {
           className="knop licht"
           onClick={() => window.location.assign(`?game=${maakQuiz({ style })}${s.quiz ? '&mode=regie' : ''}`)}
         >
-          Nieuwe quiz: {s.label}
+          Nieuwe quiz: {s.label}, met voorbeeldvragen
         </button>
       ))}
       <a href="../">Naar het gewone scorebord</a>
