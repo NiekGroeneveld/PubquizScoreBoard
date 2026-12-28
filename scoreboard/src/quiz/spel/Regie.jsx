@@ -188,7 +188,7 @@ function Stuur({ b, acties }) {
       </div>
       <div className="r-extra" hidden={Boolean(b.poll && !b.poll.vormen)}>
         {!b.poll && niemandPunten(b) && <Zeker vraag="Zeker? Tik nog een keer" onZeker={acties.niemandGoed}>Niemand had het goed, ga door</Zeker>}
-        {knoppen(b, acties).map(({ toets, tekst, doe }) => (
+        {knoppen(b, acties).filter((k) => !k.menu).map(({ toets, tekst, doe }) => (
           <button key={toets} type="button" className={{ P: 'r-auto', X: 'r-fout' }[toets]} onClick={doe}><Toets>{toets}</Toets>{tekst}</button>
         ))}
       </div>
@@ -197,6 +197,21 @@ function Stuur({ b, acties }) {
 }
 
 // Small extras for the director: tap one, and then who it is for.
+// What you do now and then with the question that is on.
+function Zelden({ b, acties, onKlaar }) {
+  const rij = b.poll ? [] : knoppen(b, acties).filter((k) => k.menu)
+  return rij.length > 0 && (
+    <section className="r-zelden" aria-label="Nu">
+      <h3>Nu</h3>
+      <div>
+        {rij.map(({ toets, tekst, doe }) => (
+          <button key={toets} type="button" onClick={() => { doe(); onKlaar() }}><Toets>{toets}</Toets>{tekst}</button>
+        ))}
+      </div>
+    </section>
+  )
+}
+
 function Grappen({ b, acties }) {
   const [kies, setKies] = useState(null)
   const doe = (soort) => {
@@ -1101,6 +1116,7 @@ export default function Regie({ b: spelBeeld, acties, spel, offline, links, onBe
         </button>
         {lade === 'extra' && !terug && (
           <div className="r-lade">
+            <Zelden b={b} acties={acties} onKlaar={() => setLade(null)} />
             {b.i > 2 && <Grappen b={b} acties={acties} />}
             <h3>Snel stemmen</h3>
             <SnelStemmen b={b} acties={acties} />

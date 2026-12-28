@@ -70,6 +70,14 @@ export default function Instellingen({ b, acties, geluid, onKlaar }) {
       </p>
       <p className="i-uit">Alles geldt meteen, ook midden in een ronde. Punten die je al gaf, veranderen niet.{vast ? ' De punten van deze vraag zijn al gegeven, dus nieuwe puntenregels gelden vanaf de volgende.' : ''}</p>
 
+      <h3>Antwoorden</h3>
+      <div className="i-vak">
+        {b.quiz.rondes.some((r) => r.voorbeelden.length > 0) && <Aan titel="Voorbeeldvraag bij elke ronde" uitleg="Een oefenvraag zonder punten. Overslaan kan ook per keer, met D." v={inst.voorbeeld} zet={zet('voorbeeld')} />}
+        <Keuze titel="Antwoorden vrijgeven" uitleg="Wat de grote knop doet als iedereen klaar is. Voor één vraag kan het anders, met 1 of A." v={inst.toon} zet={zet('toon')} opties={[['samen', 'Allemaal tegelijk'], ['een', 'Eén voor één']]} />
+        <Keuze titel="Namen bij de antwoorden" uitleg="Verborgen: de groep raadt van wie het is, en jij toont de namen met N." v={inst.anoniem} zet={zet('anoniem')} opties={[[false, 'Zichtbaar'], [true, 'Verborgen']]} />
+        <Keuze titel="Antwoord veranderen" uitleg="Of spelers nog mogen wisselen tot jij sluit." v={inst.vast} zet={zet('vast')} opties={[[false, 'Mag'], [true, 'Mag niet']]} />
+      </div>
+
       <h3>Punten per ronde</h3>
       <div className="i-vak">
         {b.quiz.rondes.map((ronde, r) => {
@@ -133,14 +141,6 @@ export default function Instellingen({ b, acties, geluid, onKlaar }) {
           </div>
         </>
       )}
-
-      <h3>Antwoorden</h3>
-      <div className="i-vak">
-        {b.quiz.rondes.some((r) => r.voorbeelden.length > 0) && <Aan titel="Voorbeeldvraag bij elke ronde" uitleg="Een oefenvraag zonder punten. Overslaan kan ook per keer, met D." v={inst.voorbeeld} zet={zet('voorbeeld')} />}
-        <Keuze titel="Antwoorden vrijgeven" uitleg="Wat Volgende doet als iedereen klaar is. Jij bepaalt altijd wanneer." v={inst.toon} zet={zet('toon')} opties={[['samen', 'Allemaal tegelijk'], ['een', 'Eén voor één']]} />
-        <Keuze titel="Namen bij de antwoorden" uitleg="Zonder namen moet de groep raden van wie het is. Tonen kan daarna met N." v={inst.anoniem} zet={zet('anoniem')} opties={[[false, 'Meteen'], [true, 'Pas als ik het zeg']]} />
-        <Keuze titel="Antwoord veranderen" uitleg="Of spelers nog mogen wisselen tot jij sluit." v={inst.vast} zet={zet('vast')} opties={[[false, 'Mag'], [true, 'Mag niet']]} />
-      </div>
 
       <h3>Tijd</h3>
       <div className="i-vak">
