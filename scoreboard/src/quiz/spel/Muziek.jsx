@@ -32,7 +32,7 @@ function laadSpotify() {
   return api
 }
 
-function Speler({ adres, aan, onStand, online }) {
+function Speler({ adres, aan, opnieuw, onStand, online }) {
   const vak = useRef(null)
   const speler = useRef(null)
   const [klaar, setKlaar] = useState(false)
@@ -81,6 +81,9 @@ function Speler({ adres, aan, onStand, online }) {
       speelde.current = true
     } else c.pause()
   }, [klaar, adres, aan])
+  useEffect(() => {
+    if (opnieuw) speler.current?.seek(0)
+  }, [opnieuw])
 
   return (
     <>
@@ -148,7 +151,10 @@ export default function Muziek({ b, stil }) {
   }).current
 
   useEffect(wekMetKlik, [])
+  const [opnieuw, setOpnieuw] = useState(0)
   const liedKnop = () => setStop(liedAan ? lied.key : null)
+  // The app has the whole song. "spotify:track:..." opens it right there.
+  const app = lied && `spotify:${new URL(lied.spotify).pathname.split('/').filter((x) => x && !x.startsWith('intl-')).join(':')}`
   const kerstKnop = () => zet({ kerst: !keuze.kerst })
   const effectKnop = () => zet({ effecten: !keuze.effecten })
   useEffect(() => {
@@ -182,7 +188,11 @@ export default function Muziek({ b, stil }) {
         <b>{liedAan ? [lied.lied || 'Nummer bij de vraag', lied.artiest].filter(Boolean).join(', ') : keuze.kerst ? 'Kerstmuziek' : 'Uit'}</b>
       </p>
       {lied ? (
-        <button type="button" onClick={liedKnop}><Toets>K</Toets>{liedAan ? 'Stop het nummer' : 'Speel het nummer'}</button>
+        <>
+          <button type="button" onClick={liedKnop}><Toets>K</Toets>{liedAan ? 'Stop het nummer' : 'Speel het nummer'}</button>
+          {liedAan && <button type="button" onClick={() => setOpnieuw((n) => n + 1)}>Begin opnieuw</button>}
+          <a className="m-app" href={app} onClick={() => setStop(lied.key)}>Open in Spotify</a>
+        </>
       ) : (
         <button type="button" onClick={kerstKnop}><Toets>K</Toets>Kerstmuziek {keuze.kerst ? 'uit' : 'aan'}</button>
       )}
@@ -190,7 +200,7 @@ export default function Muziek({ b, stil }) {
       <Proef />
       {eerste && (
         <div className="m-vak">
-          <Speler adres={laatste.current || eerste} aan={liedAan} onStand={stand} online={verbonden} />
+          <Speler adres={laatste.current || eerste} aan={liedAan} opnieuw={opnieuw} onStand={stand} online={verbonden} />
         </div>
       )}
       {kerstOoit && (
@@ -200,7 +210,7 @@ export default function Muziek({ b, stil }) {
       )}
       {fragment && (liedAan || keuze.kerst) && (
         <p className="m-let">
-          Spotify speelt maar 30 seconden. Log in op{' '}
+          Spotify speelt hier maar 30 seconden. Tik op Open in Spotify voor het hele nummer, of log in op{' '}
           <a href="https://open.spotify.com" target="_blank" rel="noreferrer">open.spotify.com</a> in deze browser en druk op play in de speler hierboven.
         </p>
       )}

@@ -7,33 +7,35 @@ import { bestandenVan, bewaarBestanden, isKlank, luister, mediaVan, muziekVan, p
 
 export const plekBal = (vraag, bestand) => (vraag.bal ? (bestand?.bal ?? (vraag.bal === true ? null : vraag.bal)) : null)
 
-function Film({ b, url, antwoord, stil, rust, onVorm }) {
+// With the answer the whole video plays, from start to end and with its sound.
+// Before that, `stop`, `begin` and `stil` keep the answer hidden.
+function Film({ b, url, stil, rust, onVorm }) {
   const el = useRef(null)
-  // `stil`: the sound would give the answer away. It can name music to play
-  // instead. `antwoord: 'opnieuw'` plays the same piece again at the answer.
-  // A video of its own with the answer (`antwoord`) plays from start to end.
-  const stop = antwoord ? null : b.vraag.stop
-  const opnieuw = antwoord || b.vraag.antwoord === 'opnieuw'
+  const { fase } = b
+  const uit = fase === 'goed'
+  const stop = uit ? null : b.vraag.stop
   // `begin`: what comes before it gives the answer away. A little later than
   // asked, because the frame at that moment may have started before it.
-  const begin = b.vraag.begin && !antwoord ? b.vraag.begin + 0.04 : 0
+  const begin = b.vraag.begin && !uit ? b.vraag.begin + 0.04 : 0
   const [klaar, setKlaar] = useState(false)
-  const { fase } = b
   const film = b.regie.film || 0
   const deun = !stil && fase === 'lees' && b.vraag.stil === 'kerst'
   const muziek = useBestand(!stil && fase === 'lees' ? muziekVan(b.vraag) : null)?.url
-  const dempt = Boolean(stil || (b.vraag.stil && fase !== 'goed'))
+  const dempt = Boolean(stil || (b.vraag.stil && !uit))
+  const verder = useRef(() => {})
   useEffect(() => {
     const v = el.current
     if (rust) {
       v.pause()
-      return
+      if (rust !== 'stand') return
+      // The picture of a slide that is still to come.
+      const zet = () => (v.currentTime = uit ? v.duration * 0.4 : begin)
+      if (v.readyState >= 1) zet()
+      else v.addEventListener('loadedmetadata', zet, { once: true })
+      return () => v.removeEventListener('loadedmetadata', zet)
     }
-    // Where it starts and ends on this step. Without `stop` it is one piece.
-    const uit = fase === 'goed'
-    const van = uit && stop && !film && !opnieuw ? stop : begin
-    const tot = uit || !stop ? Infinity : stop
-    const speelt = uit ? Boolean(stop || film || opnieuw) : fase === 'lees' && film > 0
+    const tot = stop || Infinity
+    const speelt = uit || (fase === 'lees' && film > 0)
     let kader
     let weg = false
     let zwijg = null
@@ -60,7 +62,7 @@ function Film({ b, url, antwoord, stil, rust, onVorm }) {
       } else kader = requestAnimationFrame(kijk)
     }
     const start = async () => {
-      v.currentTime = speelt ? van : fase === 'lees' ? begin : Math.min(stop || Infinity, Math.max(0, v.duration - 0.1))
+      v.currentTime = speelt || fase === 'lees' ? begin : Math.min(tot, Math.max(0, v.duration - 0.1))
       if (!speelt) return
       v.muted = dempt
       try {
@@ -77,6 +79,10 @@ function Film({ b, url, antwoord, stil, rust, onVorm }) {
       begeleid()
     }
     v.addEventListener('pause', stilte)
+    verder.current = () => {
+      if (!speelt || v.ended || v.currentTime >= tot) return
+      v.play().then(begeleid, () => {})
+    }
     if (v.readyState >= 1) start()
     else v.addEventListener('loadedmetadata', start, { once: true })
     return () => {
@@ -87,7 +93,15 @@ function Film({ b, url, antwoord, stil, rust, onVorm }) {
       v.removeEventListener('loadedmetadata', start)
       v.pause()
     }
-  }, [url, fase, film, begin, stop, opnieuw, deun, muziek, dempt, rust])
+  }, [url, fase, uit, film, begin, stop, deun, muziek, dempt, rust])
+  const pauze = Boolean(b.regie.pauze)
+  const stond = useRef(pauze)
+  useEffect(() => {
+    if (stond.current === pauze || rust) return
+    stond.current = pauze
+    if (pauze) el.current.pause()
+    else if (el.current.paused) verder.current()
+  }, [pauze, rust])
   useEffect(() => {
     if (stil) return
     const klik = () => {
@@ -150,7 +164,7 @@ function Stuk({ b, naam, i, stil, rust }) {
         <Beeldje bestand={bestand} vorm={vorm} onMaat={setMaat}>
           {(meet) =>
             bestand.film ? (
-              <Film b={b} url={bestand.url} antwoord={antwoord} stil={stil} rust={rust} onVorm={meet} />
+              <Film b={b} url={bestand.url} stil={stil} rust={rust} onVorm={meet} />
             ) : (
               <img src={bestand.url} alt="" onLoad={(e) => meet(e.target.naturalWidth, e.target.naturalHeight)} />
             )

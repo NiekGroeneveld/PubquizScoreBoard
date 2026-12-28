@@ -22,33 +22,45 @@ export function useSchaal(vak) {
     kijker.observe(el)
     return () => kijker.disconnect()
   }, [vak])
-  return { transform: `translate(-50%,-50%) scale(${maat.schaal})`, '--w': `${maat.breed}px` }
+  return { transform: `translate(-50%,-50%) scale(${maat.schaal})`, '--w': `${maat.breed}px`, '--schaal': maat.schaal }
 }
 
 // Returns the canvas in front of the players; `sfeer` falls behind them.
-export function useVuur(podium, stijl, sfeer) {
+// `uit`: a picture that stands still has none.
+export function useVuur(podium, stijl, sfeer, uit = false) {
   const vuur = useRef(null)
   useEffect(() => {
+    if (uit) return
     const plek = podium.current
     const achter = stijl.Vuur(plek, 'achter')
     vuur.current = stijl.Vuur(plek)
     if (!rustig) achter.sfeer = sfeer
     return () => plek.querySelectorAll('canvas').forEach((c) => c.remove())
-  }, [podium, stijl, sfeer])
+  }, [podium, stijl, sfeer, uit])
   return vuur
 }
 
+// Keeps the screen on while the page is open. The system can say no, or take it
+// back (low battery, another app), so every tap asks again when it is gone.
 export function useWakker() {
   useEffect(() => {
-    let slot
-    const vraag = () => {
-      if (document.visibilityState !== 'visible') return
-      navigator.wakeLock?.request('screen').then((s) => (slot = s), () => {})
+    let slot = null
+    let bezig = false
+    let weg = false
+    const vraag = async () => {
+      if (bezig || (slot && !slot.released) || document.visibilityState !== 'visible') return
+      bezig = true
+      slot = await navigator.wakeLock?.request('screen').catch(() => null)
+      bezig = false
+      if (weg) slot?.release()
     }
     vraag()
     document.addEventListener('visibilitychange', vraag)
+    window.addEventListener('pointerup', vraag)
     return () => {
+      weg = true
       document.removeEventListener('visibilitychange', vraag)
+      window.removeEventListener('pointerup', vraag)
       slot?.release()
     }
   }, [])

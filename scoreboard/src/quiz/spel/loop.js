@@ -211,6 +211,44 @@ export function lijktGoed(vraag, tekst) {
   })
 }
 
+// Words that say nothing about what an answer means.
+const VUL = new Set('aan als bij dan dat deze die dit door een elk elke en er ermee geen haar heb heeft hem het hij iemand iets ik in is je jij jouw kan maar met minstens moet moest naar niet nog nu of om ook op over te tegen tot uit van veel voor waar was wat we wel wie worden wordt ze zeg zei zeggen zelf zich zijn zo zonder'.split(' '))
+const woorden = (t) =>
+  String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/)
+    .filter((w) => (w.length > 2 || /\d/.test(w)) && !VUL.has(w))
+// "vraag" and "vragen" both become "vrag".
+const stam = (w) => w.replace(/(aa|ee|oo|uu)/g, (x) => x[0]).replace(/(en|je|e|s|t)$/, '')
+// "boek" and "boeken", or a typo.
+function zelfdeWoord(a, b) {
+  const kort = Math.min(a.length, b.length)
+  if (a === b) return true
+  if (kort < 4) return false
+  if (stam(a) === stam(b)) return true
+  let n = 0
+  while (n < kort && a[n] === b[n]) n++
+  return n >= Math.min(5, kort) || afstand(a, b) <= Math.floor(kort / 5)
+}
+// How good typed words look: 1 is right, a half almost, 0 wrong. People write
+// the same thing in their own words, so what counts is the words that say
+// something. It is a suggestion: the director gives the points.
+export function schatting(vraag, tekst) {
+  if (!tekst) return 0
+  if (lijktGoed(vraag, tekst)) return 1
+  const alles = woorden(tekst)
+  const bekend = woorden(vraag.vraag || '')
+  const nieuw = (rij) => [...new Set(rij)].filter((w) => !bekend.includes(w))
+  const gok = nieuw(alles)
+  return Math.max(0, ...[vraag.goed, ...(vraag.ook || [])].filter(Boolean).map((goed) => {
+    const doel = nieuw(woorden(goed))
+    const raak = doel.filter((w) => gok.some((x) => zelfdeWoord(w, x))).length
+    if (!raak) return 0
+    const eigen = gok.filter((x) => doel.some((w) => zelfdeWoord(w, x))).length / gok.length
+    const deel = raak / doel.length
+    if (deel >= (doel.length > 4 ? 0.6 : 0.75) || (doel.length > 4 && raak > 1 && deel >= 0.2 && eigen >= 0.5)) return 1
+    return 0.5
+  }))
+}
+
 // The same mixed order on every screen, so an order never gives a name away.
 export function hussel(spelers, key) {
   const getal = (s) => {
@@ -228,10 +266,14 @@ export const kiesInzet = (score) => {
 
 export const ordePunten = (aantal, i) => (aantal - i) * 2
 
+// In a list: a line nobody gets the points for.
+export const NIEMAND = '-'
+
 // Everyone names one answer in turn. Right shows it and keeps you in, wrong puts
 // you out, until one is left or the whole list is shown. All that is stored is
 // the list of turns, "ivan=3,thijs=x": who named which line, x is wrong. So
-// undo is taking the last turn off.
+// undo is taking the last turn off. The director can also give a line to
+// someone else, or show one that nobody named.
 export function lijstStand(vraag, ronde, spelers, { beurten = '', beurt, toon = false, klaar = false } = {}) {
   const gedaan = beurten ? beurten.split(',').map((x) => x.split('=')) : []
   const open = {}
@@ -246,7 +288,7 @@ export function lijstStand(vraag, ronde, spelers, { beurten = '', beurt, toon = 
   const nog = rij.filter((id) => !uit.includes(id))
   const alles = vraag.regels.every((_, n) => open[n])
   const af = nog.length < 2 || alles
-  const na = rij.indexOf(gedaan.at(-1)?.[0]) + 1
+  const na = rij.indexOf(gedaan.findLast(([id]) => id !== NIEMAND)?.[0]) + 1
   const volgende = [...rij.slice(na), ...rij.slice(0, na)].find((id) => nog.includes(id))
   const goed = (id) => gedaan.filter(([wie, wat]) => wie === id && wat !== 'x').length
   return {
@@ -300,8 +342,9 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
   // for the owner of an exercise: one point per player who did not guess it,
   // and three extra if nobody did. It moves along with the other judgements.
   const ruw = (id) => q.oordeel?.[vraag.key]?.[id]
-  const eigenPunten = () => {
-    const geraden = raders.filter((id) => ruw(id) >= ronde.punten).length
+  // With "straks" the proposals count too, for a preview before they are given.
+  const eigenPunten = (straks) => {
+    const geraden = raders.filter((id) => (straks ? ruw(id) ?? voorstel(id) : ruw(id)) >= ronde.punten).length
     return geraden ? raders.length - geraden : raders.length + ONGERADEN
   }
   const oordeel = (id) => vraag && (ruw(id) === 'A' ? eigenPunten() : ruw(id))
@@ -346,15 +389,17 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
       return mist === 0 ? ronde.punten : mist === 1 && goed.length > 1 ? half(ronde.punten) : 0
     }
     if (vraag.soort === 'wijs') return meeste().wie.includes(a) ? ronde.punten : 0
-    if (lijktGoed(vraag, a)) return maxPunten(id)
-    return ronde.inzet ? -inzetVan(id) : 0
+    if (ronde.inzet) return lijktGoed(vraag, a) ? inzetVan(id) : -inzetVan(id)
+    const s = schatting(vraag, a)
+    return s === 1 ? ronde.punten : s ? half(ronde.punten) : 0
   }
 
-  // Steps the evening passes by: no drawing, an exercise that was not done, or
-  // a question about someone who is not there.
+  // Steps the evening passes by: no drawing, an exercise that was not done, a
+  // question about someone who is not there, or one the director skips.
   const bezoekbaar = (j) => {
     const stap = quiz.loop[j]
     const v = stap?.q == null ? null : quiz.rondes[stap.r].vragen[stap.q]
+    if (v && q.over?.[v.key]) return false
     if (!v?.van) return true
     if (!spelers.includes(v.van)) return false
     if (v.tekening) return Boolean(record(v.tekening, v.van))
@@ -364,7 +409,7 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
   // "Tekening 2 van 6": only counts what the evening really shows.
   const teller = () => {
     if (!vraag || vraag.geheim) return null
-    const rij = ronde.vragen.filter((v) => !v.geheim && (!v.van || (spelers.includes(v.van) && (!v.tekening || record(v.tekening, v.van)))))
+    const rij = ronde.vragen.filter((v) => !v.geheim && !q.over?.[v.key] && (!v.van || (spelers.includes(v.van) && (!v.tekening || record(v.tekening, v.van)))))
     const n = rij.findIndex((v) => v.key === vraag.key) + 1
     return n && rij.length > 1 ? { soort: vraag.tekening ? 'Tekening' : 'Vraag', n, van: rij.length } : null
   }
@@ -391,7 +436,7 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
     wacht,
     ronde, vraag, spelers, tv, winnaar,
     fase: st.f || st.s,
-    antwoord, inzet, stem, stemmen, oordeel, heeft, meeste, maxPunten, voorstel,
+    antwoord, inzet, stem, stemmen, oordeel, eigenPunten, heeft, meeste, maxPunten, voorstel,
     nagekeken: spelers.length > 0 && spelers.every((id) => oordeel(id) != null),
     // Typed answers are judged one by one, unless the round says otherwise.
     kanNakijken: Boolean(vraag) && (ronde.nakijken || (vraag.soort === 'tekst' ? 'hand' : 'knop')) === 'knop',

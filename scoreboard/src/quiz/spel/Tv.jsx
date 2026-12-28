@@ -2,7 +2,7 @@
 // director chose. Slides are 1920 x 1080 and scaled to the screen.
 import { Fragment, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { rustig, useSchaal, useVuur } from '../podium'
-import { goedeLetters, isDubbel, kandidaten, lees, letter, LETTERS, zoveelStemmen } from './loop'
+import { goedeLetters, isDubbel, kandidaten, lees, letter, LETTERS, NIEMAND, zoveelStemmen } from './loop'
 import { SPELERS } from '../spelers'
 import { Antwoord, Kop, Mini, lichtVan, Naam, naamVan, teken, Tekening, Thema } from './Beeld'
 import Media, { VraagMedia } from './Media'
@@ -519,6 +519,7 @@ function Vraag({ b, vuur, stil, rust }) {
         )}
       </div>
       <Rij b={b} />
+      {b.fase === 'goed' && <Groot b={b} />}
     </>
   )
 }
@@ -713,11 +714,34 @@ function PerSpeler({ b, wat }) {
 }
 const PER = { keuze: PerOptie, meer: PerPersoon, wijs: PerPersoon, wie: PerSpeler, rang: PerSpeler }
 
-function Antwoorden({ b }) {
+// One answer over the whole slide.
+function Groot({ b }) {
   const { namen, groot } = b.regie
+  const v = groot && b.antwoord(groot)
+  if (!v) return null
+  return (
+    <div className="t-groot-antw aan vers" key={groot}>
+      <h2>{b.vraag.vraag}</h2>
+      <Inhoud b={b} v={v} groot />
+      <Stempel b={b} id={groot} />
+      <div className="t-van">
+        {namen ? (
+          <>
+            <Kop id={groot} maat={150} />
+            <Naam id={groot} breed={420} hoog={150} />
+          </>
+        ) : (
+          b.vraag.soort === 'teken' && <b className="nr">{letter(b.volgorde.indexOf(groot))}</b>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function Antwoorden({ b }) {
+  const { namen } = b.regie
   const tekenen = b.vraag.soort === 'teken'
   const nummer = (id) => tekenen && <b className="nr">{letter(b.volgorde.indexOf(id))}</b>
-  const groots = groot && b.antwoord(groot)
   // Without names, and for what people typed or drew, everyone has a card.
   const Per = namen && PER[b.vraag.soort]
   const wat = (id) => b.tv[id] && lees(b.vraag.soort, b.antwoord(id))
@@ -758,23 +782,7 @@ function Antwoorden({ b }) {
         })}
       </div>
       )}
-      {groots && (
-        <div className="t-groot-antw aan vers" key={groot}>
-          <h2>{b.vraag.vraag}</h2>
-          <Inhoud b={b} v={groots} groot />
-          <Stempel b={b} id={groot} />
-          <div className="t-van">
-            {namen ? (
-              <>
-                <Kop id={groot} maat={150} />
-                <Naam id={groot} breed={420} hoog={150} />
-              </>
-            ) : (
-              nummer(groot)
-            )}
-          </div>
-        </div>
-      )}
+      <Groot b={b} />
     </>
   )
 }
@@ -814,13 +822,13 @@ function Lijst({ b, vuur }) {
       <div className="t-lvraag" ref={h2}><h2>{vraag.vraag}</h2></div>
       <div className="t-lijst2" style={{ '--r': hoog }}>
         {regels.map((x, n) => (
-          <Regel key={n} x={x} n={n} wie={lijst.open[n]} toon={lijst.toon} vuur={vuur} plek={{ rij: (n % hoog) + 1, kolom: n < hoog ? 1 : 2, letter: hoog > 8 ? 30 : 34 }} />
+          <Regel key={n} x={x} n={n} wie={lijst.open[n] === NIEMAND ? null : lijst.open[n]} toon={lijst.toon || lijst.open[n] === NIEMAND} vuur={vuur} plek={{ rij: (n % hoog) + 1, kolom: n < hoog ? 1 : 2, letter: hoog > 8 ? 30 : 34 }} />
         ))}
       </div>
       <div className="t-rij" style={{ '--n': b.spelers.length }}>
         {b.spelers.map((id) => {
           const uit = lijst.uit.includes(id)
-          const n = lijst.klaar ? lijst.punten(id) : null
+          const n = lijst.klaar ? lijst.punten(id) : lijst.goed(id) * b.ronde.punten || null
           return (
             <div key={id} className={`t-plek ${uit && !lijst.klaar ? 'af' : ''} ${id === lijst.beurt || (lijst.af && !lijst.klaar && !uit) ? 'beurt' : ''} ${n != null ? 'telt' : ''} ${n > 0 ? '' : 'nul'}`}>
               <div className="t-wie">
@@ -938,7 +946,7 @@ const dia = (b) => {
 // Indoors it does not snow.
 const BINNEN = ['gordijn', 'diner', 'haard', 'comedy']
 
-function Dia({ b: alles, schaal, className, joinUrl, klein }) {
+function Dia({ b: alles, schaal, className, joinUrl, klein, stand }) {
   const beeld = useBeeld(alles)
   const b = { ...alles, beeld }
   const { stijl } = useContext(Thema)
@@ -947,17 +955,27 @@ function Dia({ b: alles, schaal, className, joinUrl, klein }) {
   const eigen = b.ronde && !['stand', 'eind', 'inzet', 'orde'].includes(b.st.s)
   const goud = !eigen || !b.ronde.decor || BINNEN.includes(b.ronde.decor)
   const kleur = eigen && b.ronde.kleur
-  const vuur = useVuur(podium, stijl, goud ? stijl.goud : stijl.sneeuw)
+  const vuur = useVuur(podium, stijl, goud ? stijl.goud : stijl.sneeuw, stand)
   const Soort = DIAS[b.fase]
   return (
-    <div className={`podium s-${b.st.s} ${kleur ? 'gekleurd' : ''} ${eigen && b.beeld ? 'met-beeld' : ''} ${className}`} ref={podium} style={kleur ? { ...schaal, '--accent': kleur.accent, '--op': kleur.op, '--titel': kleur.titel } : schaal} data-f={b.fase}>
-      <Soort b={b} vuur={vuur} joinUrl={joinUrl} stil={klein} rust={className === 'oud'} />
+    <div className={`podium s-${b.st.s} ${kleur ? 'gekleurd' : ''} ${eigen && b.beeld ? 'met-beeld' : ''} ${b.regie.vol ? 'vol' : ''} ${className}`} ref={podium} style={kleur ? { ...schaal, '--accent': kleur.accent, '--op': kleur.op, '--titel': kleur.titel } : schaal} data-f={b.fase}>
+      <Soort b={b} vuur={vuur} joinUrl={joinUrl} stil={klein} rust={stand ? 'stand' : className === 'oud'} />
       <Klok b={b} />
     </div>
   )
 }
 
-export default function Tv({ b, joinUrl, klein }) {
+// Moves the chosen place to the middle, as far as the slide reaches.
+const ZOOM = 2
+function dichtbij(zoom, schaal) {
+  if (!zoom) return undefined
+  const [x, y] = [[zoom.x, 1920], [zoom.y, 1080]].map(([p, lang]) => Math.max(-0.5, Math.min(0.5, (0.5 - p) * ZOOM)) * lang * schaal['--schaal'] * (ZOOM - 1))
+  return { transform: `translate(${x}px, ${y}px) scale(${ZOOM})` }
+}
+
+// `klein`: a preview without sound. `stand`: a slide that is still to come, so
+// it does not move either.
+export default function Tv({ b, joinUrl, klein, stand }) {
   const vak = useRef(null)
   const schaal = useSchaal(vak)
   const key = dia(b)
@@ -982,9 +1000,11 @@ export default function Tv({ b, joinUrl, klein }) {
     return () => clearTimeout(t)
   }, [oud])
   return (
-    <div className={`quiz kerstnacht t-show ${richting} ${klein ? 'klein' : ''} ${b.regie.kalm ? 'rustig' : ''}`} ref={vak} aria-hidden={klein}>
-      {oud && oud.key !== key && <Dia key={oud.key} b={oud.b} schaal={schaal} className="oud" joinUrl={joinUrl} klein={klein} />}
-      <Dia key={key} b={b} schaal={schaal} className={richting ? 'in' : ''} joinUrl={joinUrl} klein={klein} />
+    <div className={`quiz kerstnacht t-show ${richting} ${klein ? 'klein' : ''} ${b.regie.kalm ? 'rustig' : ''} ${stand ? 'stilstaand' : ''}`} ref={vak} aria-hidden={klein}>
+      <div className="t-zoom" style={dichtbij(b.regie.zoom, schaal)}>
+      {oud && oud.key !== key && <Dia key={oud.key} b={oud.b} schaal={schaal} className="oud" joinUrl={joinUrl} klein={klein} stand={stand} />}
+      <Dia key={key} b={b} schaal={schaal} className={richting ? 'in' : ''} joinUrl={joinUrl} klein={klein} stand={stand} />
+      </div>
     </div>
   )
 }

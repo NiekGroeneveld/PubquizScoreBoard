@@ -106,3 +106,20 @@ body:hover .paneelknop:hover,.paneelknop:focus-visible,.paneelknop:has(+.paneel)
 .start>*{max-width:380px}
 .start h1{font:italic 700 40px/1.1 'Bodoni Moda',Didot,serif;font-variation-settings:'opsz' 20;margin-bottom:24px}
 .start .sjabloon small{display:block;font-size:14px;font-weight:500;opacity:.85;margin-top:2px}
+
+/* The maker's sign on a phone, and loading in the quiz's own style. */
+@keyframes balkje{0%{transform:scaleY(.25)}14%{transform:scaleY(1.12)}22%{transform:scaleY(.94)}30%,100%{transform:none}}
+.maker{--s:min(2.7px,.76vw);position:fixed;inset:0;z-index:50;background:#000;display:grid;place-content:center;justify-items:center;gap:calc(var(--s)*8);transition:opacity .35s}
+.maker.gaat{opacity:0}
+.maker small{font:500 11px/1 'Familjen Grotesk',Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#a5a5ab}
+.maker>div{display:flex;align-items:flex-start;gap:calc(var(--s)*4)}
+.maker img{width:calc(var(--s)*85);height:calc(var(--s)*34);display:block}
+.maker span{display:flex;align-items:flex-end;gap:calc(var(--s)*2.7);height:calc(var(--s)*25.5)}
+.maker i{width:calc(var(--s)*3);border-radius:calc(var(--s)*1.5);background:#8cc63f;height:calc(var(--s)*18)}
+.maker i:nth-child(2){background:#39b54a;height:calc(var(--s)*21.1)}.maker i:nth-child(3){background:#009245;height:calc(var(--s)*23.5)}.maker i:nth-child(4){background:#006837;height:calc(var(--s)*25.5)}
+:is(.maker,.laad) i{transform-origin:bottom;animation:balkje 3.6s linear calc(var(--n)*.14s) infinite backwards}
+.laad{flex:none;display:inline-flex;align-items:flex-end;justify-content:center;gap:3px;height:24px}
+.laad i{width:5px;height:68%;border-radius:3px 3px 1px 1px;background:repeating-linear-gradient(-45deg,#c81e35 0 3px,#fffaf0 3px 6px);box-shadow:0 0 0 1px #6b0d1c;animation-duration:1.8s}
+.laad i:nth-child(2){height:80%}.laad i:nth-child(3){height:90%}.laad i:nth-child(4){height:100%}
+.start .laad{height:72px;gap:9px;margin-bottom:14px}.start .laad i{width:15px;border-radius:8px 8px 3px 3px;background:repeating-linear-gradient(-45deg,#c81e35 0 8px,#fffaf0 8px 16px)}
+@media(prefers-reduced-motion:reduce){:is(.maker,.laad) i{animation:none}}

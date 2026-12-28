@@ -1,6 +1,8 @@
 // The phone of a player.
+import { Laden } from '../Maker'
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { bewaarLokaal, leesLokaal } from '../opslag'
+import { useWakker } from '../podium'
 import { compleet, hussel, letter } from './loop'
 import { Antwoord, Kop, Naam, naamVan, teken, Thema } from './Beeld'
 import { isBrief, maakSlot, opent, schrijfBrief } from './slot'
@@ -25,6 +27,35 @@ const Midden = ({ boven, kop, children, className = '' }) => (
     {children}
   </div>
 )
+
+// Points that just came in, over whatever is on the phone.
+function Punten({ score, bekend }) {
+  const vorig = useRef(null)
+  const [bij, setBij] = useState(null)
+  useEffect(() => {
+    if (!bekend) return
+    const n = vorig.current == null ? 0 : score - vorig.current
+    // Everything wiped for a new game is not a loss.
+    if (n && (n > 0 || score)) {
+      setBij((b) => ({ n, key: (b?.key || 0) + 1 }))
+      if (n > 0) navigator.vibrate?.(80)
+    }
+    vorig.current = score
+  }, [score, bekend])
+  useEffect(() => {
+    if (!bij) return
+    const t = setTimeout(() => setBij(null), 2600)
+    return () => clearTimeout(t)
+  }, [bij])
+  if (!bij) return null
+  return (
+    <div className={`t-erbij ${bij.n > 0 ? '' : 'min'}`} key={bij.key} role="status">
+      {bij.n > 0 && Array.from({ length: 14 }, (_, i) => <i key={i} style={{ '--i': i }} />)}
+      <b>{teken(bij.n)}</b>
+      <span>{Math.abs(bij.n) === 1 ? 'punt' : 'punten'}</span>
+    </div>
+  )
+}
 
 // What only this player may read: the director locks it with this phone's key.
 function useGeheim({ gameId, q, spel, ik, meedoen }) {
@@ -86,6 +117,7 @@ function Beurt({ gameId, nu, record, brievenbus, stuur, los }) {
 export default function Telefoon({ gameId, data, quiz: spel }) {
   const { stijl } = useContext(Thema)
   const toestel = useMemo(toestelId, [])
+  useWakker()
   const [ik, setIk] = useState(() => leesLokaal(`boysquiz:${gameId}:ik`))
   const [kiest, setKiest] = useState(false)
   const [bezet, setBezet] = useState(null)
@@ -388,7 +420,7 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
       <div role="status">
         {los && ik ? (
           <div className="strook weg">
-            <i className="laad" />
+            <Laden />
             <span>
               <b>Geen verbinding</b>
               {wachten ? 'Je antwoord is bewaard en gaat straks mee.' : 'We blijven het proberen.'} Duurt het lang? Zeg het tegen de spelleider.
@@ -403,6 +435,7 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
         ) : null}
       </div>
       <div className="ruit">{inhoud}</div>
+      {speelt && eigenaar && <Punten key={ik} score={score} bekend={data.bekend} />}
     </main>
   )
 }
