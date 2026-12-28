@@ -4,7 +4,7 @@ import { pasToe, telPunten } from '../opslag'
 import { instVan, isRondeDubbel, lijstTypt, teken } from './afspraken'
 import { magEmoji } from './Emoji'
 import { GRAPPEN } from './grappen'
-import { metTijden } from './lijst'
+import { metTijden, ookKey } from './lijst'
 import { alleVragen, compleet, goedTekst, heeftFilm, hintsOpen, invoerKey, kandidaten, kanMeteen, lijstStand, maakBeeld, moetPunten, niemandPunten, ordePunten, REGIE, SPANNING, vanzelf, vraagVan as vraagBij } from './loop'
 
 const nu = () => Date.now()
@@ -685,7 +685,8 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
         if (lijst.klaar) return zetTyp({ klaar: null })
         if (lijst.toon) return zetTyp({ toon: null })
         // Everyone can go on typing.
-        return zet(lees(), { [`quiz/gesloten/${vraag.key}`]: null, [`quiz/vast/${vraag.key}`]: null, [`quiz/lijst/${vraag.key}`]: null }, { aftelTot: null })
+        const { ook } = lees().quiz.lijst?.[vraag.key] || {}
+        return zet(lees(), { [`quiz/gesloten/${vraag.key}`]: null, [`quiz/vast/${vraag.key}`]: null, [`quiz/lijst/${vraag.key}`]: ook ? { ook } : null }, { aftelTot: null })
       }
       if (lijst.klaar) zetLijst(lijst.gedaan, { klaar: null })
       else if (lijst.toon) zetLijst(lijst.gedaan, { toon: null })
@@ -705,6 +706,11 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
     lijstKeur(id, i, telt) {
       const { vraag } = beeld()
       zetTyp({ keur: { ...lees().quiz.lijst?.[vraag.key]?.keur, [`${id}_${i}`]: telt } })
+    },
+    // This answer is line n of the list, for everyone who typed it. Null: not after all.
+    lijstIs({ tekst, id, i }, n) {
+      const was = lees().quiz.lijst?.[beeld().vraag.key]
+      zetTyp({ ook: { ...was?.ook, [ookKey(tekst)]: n }, keur: { ...was?.keur, [`${id}_${i}`]: null } })
     },
     // Tells the phones about new guesses: right or wrong, and the lives left.
     lijstMeld() {
