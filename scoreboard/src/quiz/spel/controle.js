@@ -54,6 +54,7 @@ export function controleer(inhoud, { platen = [], figuren = [] } = {}) {
   if (!Array.isArray(inhoud?.rondes) || !inhoud.rondes.length) throw new Error('Er staan geen rondes in')
   const spotify = (link) => link == null || /^https:\/\/open\.spotify\.com\/[\w/-]+/.test(link)
   eis(spotify(inhoud.muziek), 'Muziek', 'geef een link van open.spotify.com')
+  eis(inhoud.gasten == null || (Array.isArray(inhoud.gasten) && inhoud.gasten.every((g) => isTekst(g?.naam) && /^[a-z][a-z0-9]{0,17}$/.test(g.id) && !isSpeler(g.id))), 'Gasten', 'geef iedere gast een naam en een eigen id')
   if (inhoud.spelleider) speler(inhoud.spelleider, 'Spelleider')
   inhoud.rondes.forEach((ronde, r) => {
     const waar = `Ronde ${r + 1}`
@@ -78,22 +79,23 @@ export function controleer(inhoud, { platen = [], figuren = [] } = {}) {
     const keur = (ronde, v, plek) => {
       eis([v.beeld, v.beeldantwoord].every((x) => x == null || isTekst(x)), plek, 'beeld is geen bestandsnaam')
       eis(spotify(v.spotify), plek, 'geef bij spotify een link van open.spotify.com')
+      eis(v.noot == null || isTekst(v.noot), plek, 'noot is geen tekst')
       if (ronde.soort === 'wie') {
         eis(Array.isArray(v.berichten) && v.berichten.length, plek, 'geen berichten')
         eis(v.chat == null || isTekst(v.chat), plek, 'chat is geen naam van een groep')
-        eis(v.noot == null || isTekst(v.noot), plek, 'noot is geen tekst')
         for (const b of v.berichten) {
           eis(Array.isArray(b) && (isTekst(b[1]) || isTekst(b[3])), plek, 'een bericht zonder tekst')
           eis(b[3] == null || isTekst(b[3]), plek, 'de foto bij een bericht is geen bestandsnaam')
           eis(b[2] == null || isTekst(b[2]), plek, 'de tijd van een bericht is geen tekst')
-          speler(b[0], plek)
+          if (!v.namen?.includes(b[0])) speler(b[0], plek)
         }
+        eis(v.namen == null || (Array.isArray(v.namen) && v.namen.length > 1), plek, 'namen is geen lijst')
+        for (const id of v.namen || []) if (!inhoud.gasten?.some((g) => g?.id === id)) speler(id, plek)
         eis(new Set(v.berichten.map((b) => b[0])).size <= MAX_AFZENDERS, plek, `meer dan ${MAX_AFZENDERS} afzenders`)
         return
       }
       if (ronde.soort === 'meer') {
         eis(isTekst(v.lied), plek, 'geen nummer')
-        eis(v.noot == null || isTekst(v.noot), plek, 'noot is geen tekst')
         eis(v.hoes == null || /^https:\/\/[\w.-]+\.(spotifycdn\.com|scdn\.co)\//.test(v.hoes), plek, 'hoes is geen link naar een albumhoes van Spotify')
         eis(v.goed && Object.keys(v.goed).length, plek, 'niemand had dit nummer')
         for (const [id, n] of Object.entries(v.goed)) {
@@ -122,6 +124,7 @@ export function controleer(inhoud, { platen = [], figuren = [] } = {}) {
         eis(Array.isArray(bestanden) && bestanden.every(isTekst), plek, 'geen bestand')
         eis(v.stop == null || v.stop > 0, plek, 'stop is geen aantal seconden')
         eis(v.begin == null || (v.begin >= 0 && (v.stop == null || v.begin < v.stop)), plek, 'begin moet een aantal seconden voor stop zijn')
+        eis([v.antwoordbegin, v.antwoordstop].every((n) => n == null || n >= 0), plek, 'antwoordbegin en antwoordstop zijn seconden')
         const deel = (n) => Number.isFinite(n) && n >= 0 && n <= 1
         eis(v.bal == null || typeof v.bal === 'boolean' || (deel(v.bal.x) && deel(v.bal.y) && deel(v.bal.r)), plek, 'geef bij bal x, y en r tussen 0 en 1')
         eis(v.zoom == null || (typeof v.zoom === 'object' && (v.zoom.maal == null || (deel(v.zoom.x) && deel(v.zoom.y) && v.zoom.maal > 1))), plek, 'geef bij zoom x en y tussen 0 en 1, en maal')
@@ -163,7 +166,7 @@ export function controleer(inhoud, { platen = [], figuren = [] } = {}) {
     for (const [i, v] of (ronde.voorbeeld || []).entries()) {
       const plek = `${waar}, voorbeeld ${i + 1}`
       const soort = v?.soort || ronde.soort
-      eis(['wie', 'meer', 'keuze', 'wijs', 'tekst', 'rang', 'lijst'].includes(soort), plek, `een voorbeeld kan niet van de soort "${soort}" zijn`)
+      eis(['wie', 'meer', 'keuze', 'wijs', 'tekst', 'rang', 'lijst', 'video', 'foto'].includes(soort), plek, `een voorbeeld kan niet van de soort "${soort}" zijn`)
       eis(v.vorm == null || (soort === 'lijst' && ['beurt', 'typ'].includes(v.vorm)), plek, 'vorm is "beurt" of "typ", bij een lijst')
       const los = { ...v, ...(v.iedereen && { goed: { [spelers[0].id]: 1 } }), ...(v.meeste && Array.isArray(v.berichten) && { berichten: v.berichten.map((b) => [spelers[0].id, ...b.slice(1)]) }) }
       keur({ ...ronde, soort }, los, plek)

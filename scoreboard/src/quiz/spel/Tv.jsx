@@ -2,7 +2,7 @@
 // director chose. Slides are 1920 x 1080 and scaled to the screen.
 import { Fragment, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { rustig, useSchaal, useVuur } from '../podium'
-import { goedeLetters, hintsOpen, isDubbel, kandidaten, lees, letter, LETTERS, NIEMAND, zoveelStemmen } from './loop'
+import { alleVragen, goedeLetters, hintsOpen, isDubbel, kandidaten, lees, letter, LETTERS, NIEMAND, zoveelStemmen } from './loop'
 import { SPELERS } from '../spelers'
 import { Antwoord, Figuur, getal, Hint, Kop, Mini, lichtVan, Naam, naamVan, teken, Tekening, Thema } from './Beeld'
 import Media, { VraagMedia } from './Media'
@@ -378,9 +378,10 @@ function VraagWie({ b, vuur }) {
   const plek = CADEAUS[b.vraag.goed.length]
   const aantal = b.vraag.berichten.length
   const lang = aantal > LANG
+  const foto = b.vraag.berichten.filter((x) => x[3]).length > 2
   return (
     <>
-      <div className={`chat t-chat ${lang ? 'lang' : ''}`} style={{ '--rijen': Math.ceil(aantal / 2) }} ref={chat}>
+      <div className={`chat t-chat ${lang ? 'lang' : ''} ${foto ? 'fotos' : ''}`} style={{ '--rijen': Math.ceil(aantal / 2) }} ref={chat}>
         {b.vraag.berichten.map((bericht, i) => (
           <Bel key={i} bericht={bericht} b={b} i={i} onMaat={() => setMaten((n) => n + 1)} />
         ))}
@@ -400,14 +401,13 @@ function VraagWie({ b, vuur }) {
 
 function VraagMeer({ b }) {
   const { stijl } = useContext(Thema)
-  const { lied, artiest, goed, plek, hoes, noot } = b.vraag
+  const { lied, artiest, goed, plek, hoes } = b.vraag
   const [mis, setMis] = useState(null)
   const titel = usePassend(130, 60, [lied])
   return (
     <>
       <h1 className="titel t-lied" ref={titel}>{lied}</h1>
       <p className="t-artiest">{artiest}</p>
-      {noot && b.onthuld && <p className="t-noot bij-lied">{noot}</p>}
       {!b.beeld && (hoes && mis !== hoes ? <img className="t-hoes" src={hoes} alt="" onError={() => setMis(hoes)} /> : !stijl.kaal && <Plaat naam={stijl.plaat} className="t-plaat" />)}
       <div className={`t-had ${goed.length > 4 ? 'veel' : ''}`}>
         {goed.map((id, i) => (
@@ -963,6 +963,7 @@ function Lijst({ b, vuur }) {
       <Decor naam={b.ronde.decor} ver />
       <Kopje b={b} />
       <div className="t-lvraag" ref={h2}><h2>{vraag.vraag}</h2></div>
+      {vraag.noot && <p className="t-noot">{vraag.noot}</p>}
       <div className="t-lijst2" style={{ '--r': hoog }}>
         {regels.map((x, n) => (
           <Regel key={n} x={x} n={n} {...opTv(n)} toonWie={lijst.toonWie} vuur={vuur} plek={{ rij: (n % hoog) + 1, kolom: n < hoog ? 1 : 2, letter: hoog > 8 ? 30 : 34 }} />
@@ -1229,7 +1230,7 @@ export default function Tv({ b, joinUrl, klein, stand }) {
   const schaal = useSchaal(vak)
   const key = dia(b)
   const { rondes } = b.quiz
-  useEffect(() => haalHoezen(rondes.flatMap((r) => r.vragen.map((v) => v.hoes)).filter(Boolean)), [rondes])
+  useEffect(() => haalHoezen(alleVragen({ rondes }).map((v) => v.hoes).filter(Boolean)), [rondes])
   // The slide that is leaving stays as it was until the transition is over.
   const [oud, setOud] = useState(null)
   const vorig = useRef({ key, b })

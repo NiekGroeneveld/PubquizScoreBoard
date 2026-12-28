@@ -2,9 +2,9 @@
 // portraits and the particle canvas. Taken over from the Kerstnacht and
 // Vuurwerknacht design files, so the scoreboard and the quiz look the same.
 import { naamplaat } from './naamplaat'
-import { eigenLijst, SPELERS } from './spelers'
+import { eigenLijst, SPELERS, wieIs } from './spelers'
 
-const van = (id) => SPELERS.find((p) => p.id === id) || { id, naam: id, kleur: '#999999', licht: '#999999' }
+const van = (id) => wieIs(id) || { id, naam: id, kleur: '#999999', licht: '#999999' }
 const stil = matchMedia('(prefers-reduced-motion: reduce)')
 
 const FONTS = [

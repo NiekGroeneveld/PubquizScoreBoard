@@ -39,6 +39,8 @@ function Wie({ id, kleur }) {
 export default function Gesprek({ vraag, v, zet, chat }) {
   const { stijl } = useContext(Thema)
   const { slots } = vraag
+  // Who it can be: everyone who plays, unless the question has its own names.
+  const kan = vraag.kandidaten || SPELERS.map((s) => s.id)
   const waarde = lees('wie', v) || Array(slots.length).fill(null)
   const [slot, setSlot] = useState(() => Math.max(0, waarde.findIndex((x) => !x)))
   const vak = useRef(null)
@@ -96,8 +98,9 @@ export default function Gesprek({ vraag, v, zet, chat }) {
             </button>
           ))}
         </div>
-        <div className={`raster g-gez ${stijl.kaal ? 'kaal' : ''}`} style={{ '--per': Math.ceil(SPELERS.length / 2) }}>
-          {SPELERS.map(({ id, naam }) => {
+        <div className={`raster g-gez ${stijl.kaal ? 'kaal' : ''}`} style={{ '--per': Math.ceil(kan.length / (kan.length > 5 ? 2 : 1)) }}>
+          {kan.map((id) => {
+            const naam = naamVan(id)
             const op = waarde.indexOf(id)
             return (
               <button key={id} type="button" aria-label={naam} aria-pressed={op === slot} className={op < 0 ? '' : `op slot-${slots[op]}`} onClick={() => kies(id)}>

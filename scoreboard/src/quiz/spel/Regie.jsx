@@ -264,7 +264,7 @@ const voorInvoer = (vraag) => ({
   opties: vraag.opties || vraag.woorden,
   balken: vraag.balken,
   slots: vraag.slots?.map((s) => s[0]),
-  kandidaten: vraag.soort === 'rang' ? kandidaten(vraag) : undefined,
+  kandidaten: vraag.soort === 'rang' || vraag.namen ? kandidaten(vraag) : undefined,
   aantal: Array.isArray(vraag.goed) ? vraag.goed.length : null,
 })
 

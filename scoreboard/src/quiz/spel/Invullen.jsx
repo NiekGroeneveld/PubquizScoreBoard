@@ -59,7 +59,7 @@ function Wie({ vraag, v, zet }) {
           </button>
         ))}
       </div>
-      <Raster gekozen={(id) => waarde[slot] === id} onKies={kies} />
+      <Raster wie={vraag.kandidaten || undefined} gekozen={(id) => waarde[slot] === id} onKies={kies} />
     </>
   )
 }

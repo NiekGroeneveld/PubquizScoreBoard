@@ -1,15 +1,15 @@
 // Small pictures every screen uses: names, faces, drawings and answers.
 import { leesRij } from './lijst'
 import { createContext, useContext, useMemo } from 'react'
-import { SPELERS } from '../spelers'
+import { wieIs } from '../spelers'
 import { useBestand } from './media'
 import { isEmoji } from '../emoji'
 import { LETTERS, lees } from './loop'
 
 export const Thema = createContext(null)
 
-export const naamVan = (id) => SPELERS.find((s) => s.id === id)?.naam || id
-export const lichtVan = (id) => SPELERS.find((s) => s.id === id)?.licht
+export const naamVan = (id) => wieIs(id)?.naam || id
+export const lichtVan = (id) => wieIs(id)?.licht
 export { getal, teken } from './afspraken'
 
 export function Naam({ id, breed, hoog }) {
