@@ -111,7 +111,8 @@ export async function verwijderSpel(gameId) {
 // Works offline too: the game is created on this device and sent later.
 // `spelers`: the group's own list of players, if it has one.
 // `iconen`: false for a quiz without icons.
-export function maakQuiz({ name, isPublic = true, style, spelers, iconen }) {
+// `inst`: the settings this quiz starts with, if it has any.
+export function maakQuiz({ name, isPublic = true, style, spelers, iconen, inst }) {
   const gameId = nieuwId()
   const nu = Date.now()
   bewaarLokaal(opBegin(gameId) + opId(), {
@@ -122,6 +123,7 @@ export function maakQuiz({ name, isPublic = true, style, spelers, iconen }) {
     lastUpdated: nu,
     ...(spelers && { 'quiz/spelers': spelers }),
     ...(iconen === false && { 'quiz/iconen': false }),
+    ...(inst && { 'quiz/regie/inst': inst }),
   })
   return gameId
 }

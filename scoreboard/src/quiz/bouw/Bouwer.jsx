@@ -12,6 +12,8 @@ import { maakQuiz } from '../spel/loop'
 import { mediaVan, useStatus } from '../spel/media'
 import { bewaarSjabloon, maakPakket, sjablonen } from '../spel/pakket'
 import { metVersie } from '../spel/versie'
+import { keurInstellingen } from '../spel/vooraf'
+import { HeleQuiz } from './Instellingen'
 import Hulp from './Hulp'
 import { maakFiguur } from './figuur'
 import Rondes from './Rondes'
@@ -66,6 +68,7 @@ function DeQuiz({ q, zet }) {
         ))}
       </fieldset>
       <Tekst label="Achtergrondmuziek" hulp="Een link van een afspeellijst op open.spotify.com. Mag leeg blijven." v={q.muziek} zet={(muziek) => zet({ muziek })} plek="https://open.spotify.com/playlist/..." />
+      <HeleQuiz q={q} zet={zet} />
     </section>
   )
 }
@@ -272,7 +275,7 @@ export default function Bouwer() {
     const net = schoon(q)
     try {
       if (!net.naam) throw new Error('De quiz: heeft nog geen naam')
-      return { inhoud: check(net) }
+      return { inhoud: keurInstellingen(check(net)) }
     } catch (err) {
       return { inhoud: net, fout: err }
     }

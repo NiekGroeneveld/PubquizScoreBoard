@@ -69,11 +69,17 @@ Stel een avond voor en laat de spelleider schuiven. Een goede mix voor oud en ni
 
 Wissel zitten en doen af. Begin makkelijk. Zet de moeilijkste ronde niet als laatste.
 
-### 5. Schrijven en laten zien
+### 5. De spelregels
+
+Zonder keuze werkt alles al goed. Vraag dus alleen: **"Wil je de gewone spelregels, of iets bijzonders?"** en noem er een paar die passen bij de avond: een bonus voor wie als eerste bevestigt, minpunten voor een fout antwoord, een vaste tijd per vraag, een ronde met dubbele punten, of de stand geheim tot het einde. Is er een ronde `lijst`, vraag dan ook of ze om de beurt hardop spelen of samen raden op de telefoon. Zet wat ze kiezen in `instellingen` (zie De spelregels als JSON). Tijdens de avond kan de spelleider alles nog veranderen.
+
+Stel ook voor om bij elke ronde één grappige voorbeeldvraag te zetten (`voorbeeld`). Zo snapt iedereen de ronde voordat het om punten gaat.
+
+### 6. Schrijven en laten zien
 
 Schrijf de vragen per ronde en laat ze lezen. Verander wat niet past. Geef pas aan het eind de hele quiz als één blok JSON.
 
-### 6. Afronden
+### 7. Afronden
 
 Zeg wat de spelleider nog doet:
 
@@ -100,7 +106,7 @@ Zeg wat de spelleider nog doet:
 ```
 
 - `id` is de naam in kleine letters, zonder spaties, accenten of leestekens. In de vragen verwijs je naar een speler met die `id`.
-- `titel`, `ondertitel`, `spelleider`, `figuur` en `muziek` (een link van open.spotify.com) mogen weg.
+- `titel`, `ondertitel`, `spelleider`, `figuur`, `gasten`, `instellingen` en `muziek` (een link van open.spotify.com) mogen weg.
 - `"iconen": false` geeft naamplaten in plaats van figuren, met per speler `"letter": "neon"` (zie stap 3). Laat allebei weg voor een quiz met figuren.
 - `"teams": true` spreekt de telefoons aan als team. Laat het weg als iedereen voor zichzelf speelt.
 - Staat de spelleider niet bij de spelers, laat `spelleider` dan weg.
@@ -113,11 +119,37 @@ Zeg wat de spelleider nog doet:
 
 - `prop` is het grote plaatje bij de titel. Oud en nieuw: `klok`, `loep`, `ballonnen`, `plaat`, `beker`, `microfoon`, `film`, `klapbord`, `vraag`, `knaller`, `fles`, `tekenen`. Kerst: `boom`, `ronde-1` tot en met `ronde-5`.
 - `decor` is de achtergrond. Oud en nieuw: `dak`, `club`, `kamer`, `gracht`, `skyline`. Kerst: `gordijn`, `takken`, `dorp`, `haard`, `kanaal`, `diner`, `bergtop`, `ijs`, `comedy`.
-- Mag op één vraag: `maal`, bijvoorbeeld 2 voor dubbele punten op alleen die vraag.
-- Mag erbij: `punten` (gewoon 2), `alles` (extra als iemand alles goed heeft, bij `wie`, `meer` en `rang`), `naast` (bij `rang`, voor één plek ernaast), `beurt` (bij `lijst`, per goed antwoord als je om de beurt speelt) en `kleur`, een eigen kleur voor de ronde: `{ "accent": "#4FA8FF", "op": "#04162B", "titel": "#D5EAFF" }`. `op` is de tekst op het accent, `titel` is licht.
+- `kleur` geeft de ronde een eigen kleur: `{ "accent": "#4FA8FF", "op": "#04162B", "titel": "#D5EAFF" }`. `op` is de tekst op het accent, `titel` is licht.
+- `instellingen` geeft de ronde eigen spelregels (zie hieronder).
 
-- Mag op elke vraag: `plaatje`, een klein plaatje in een kerstbal bij de vraag, als `data:image/...`.
-- Mag erbij: `voorbeeld`, een lijst met een of meer oefenvragen aan het begin van de ronde. Ze geven geen punten en de spelleider kan ze overslaan. Een voorbeeld ziet eruit als een gewone vraag en mag een eigen `soort` hebben (`wie`, `meer`, `keuze`, `wijs`, `tekst`, `rang` of `lijst`). Zonder namen kan ook: `"iedereen": true` bij `meer` (iedereen is goed) en `"meeste": true` bij `wie`, met `"1"` en `"2"` als afzenders (goed is wie de meesten kiezen). Bij `wie` kan `"namen": ["niek", "piet"]` bepalen uit wie je kiest. Iemand die niet meespeelt, zet je dan bovenaan in het bestand: `"gasten": [{ "id": "piet", "naam": "Piet" }]`. Bij `lijst` zegt `"vorm"` hoe je het voorbeeld speelt: `"beurt"` of `"typ"`. Staan ze er allebei in, dan stemmen de spelers daarna hoe ze de ronde spelen.
+De punten van een ronde, alleen als je iets anders wilt dan gewoon:
+
+- `punten`: per goed antwoord. Gewoon 2, bij `teken` en `lijst` 1. Bij `lijst` geldt dit als ze samen raden op de telefoon.
+- `alles`: extra als iemand alles goed heeft, bij `wie`, `meer` en `rang`.
+- `naast`: voor één plek ernaast, bij `rang`.
+- `beurt`: per goed antwoord als ze om de beurt spelen, en `bonus`: extra voor wie overblijft. Allebei bij `lijst`.
+
+### Een voorbeeldvraag
+
+`voorbeeld` op de ronde is een lijst met een of meer oefenvragen. Ze geven geen punten en de spelleider kan ze overslaan. Een voorbeeld ziet eruit als een gewone vraag en mag een eigen `soort` hebben: `keuze`, `tekst`, `wie`, `meer`, `rang`, `lijst`, `wijs`, `foto` of `video`.
+
+```json
+{ "soort": "keuze", "naam": "Warmlopen", "voorbeeld": [{ "vraag": "Wat zegt een oliebol tegen een appelflap?", "opties": ["Niets", "Jij bent plat", "Tot volgend jaar"], "goed": "A" }], "vragen": [] }
+```
+
+- Zonder iemand uit de groep kan ook: `"iedereen": true` bij `meer` (iedereen is goed), en `"meeste": true` bij `wie`, met `"1"` en `"2"` als afzenders (goed is wie de meesten kiezen).
+- Bij `lijst` zegt `"vorm"` hoe je het voorbeeld speelt: `"beurt"` of `"typ"`. Staan ze er allebei in, dan stemmen de spelers daarna hoe ze de ronde spelen.
+
+### Wat er bij een vraag kan
+
+Dit mag allemaal weg. Gebruik het alleen als het iets toevoegt.
+
+- `maal`: 2 voor dubbele punten op alleen die vraag.
+- `uitleg`: een kleine regel onder de vraag. Niet bij `wie`, `meer` en `lijst`.
+- `noot`: een regel bij het antwoord van `wie`, of de bron bij een `lijst`.
+- `beeld`: een foto bij de vraag, en `beeldantwoord`: een andere foto bij het antwoord. Bij `keuze`, `tekst`, `meer`, `wijs`, `rang` en `lijst`. Dit is de naam van een eigen foto of van een plaatje van het programma.
+- `plaatje`: een klein plaatje in de hoek. Dat kan niet in JSON van jou: de spelleider kiest het in de quizmaker, bij Meer opties. Staat er in een quiz die je krijgt al een `plaatje`, laat het dan precies zo staan.
+- `spotify`: een link van een nummer dat de spelleider bij de vraag start.
 
 ### De soorten rondes
 
@@ -139,7 +171,7 @@ Een hint is een plaatje van het programma, één of meer emoji, of de naam van e
 { "vraag": "In welk land eet je om middernacht twaalf druiven?", "opties": ["Spanje", "Zweden", "Ierland"], "goed": "A" }
 ```
 
-**`tekst`: typ het antwoord.** `ook` zijn andere goede antwoorden. Kleine tikfouten herkent het programma. In een ronde `keuze` of `tekst` kun je mengen door bij een vraag `"soort": "tekst"` of `"soort": "keuze"` te zetten.
+**`tekst`: typ het antwoord.** `ook` zijn andere goede antwoorden. Kleine tikfouten herkent het programma. De spelleider kan ook een deel van de punten geven als iemand het half goed heeft. In een ronde `keuze` of `tekst` kun je mengen door bij een vraag `"soort": "tekst"` of `"soort": "keuze"` te zetten.
 
 ```json
 { "vraag": "Wat gooien Denen op oudejaarsavond stuk tegen de deur van hun vrienden?", "goed": "Borden", "ook": ["Servies"] }
@@ -153,7 +185,10 @@ Met `"inzet": true` op de ronde zet iedereen eerst punten in, en ziet daarna pas
 { "chat": "Oud en nieuw plannen", "berichten": [["kim", "Hoeveel oliebollen is normaal?", "16:40"], ["lot", "Twee", "16:41"]], "noot": "Het werden er elf." }
 ```
 
-**`meer`: wie had dit nummer?** Achter elke speler staat de plek in zijn of haar toplijst. Plek 1 tot en met 3 telt dubbel.
+- Een foto of sticker in het gesprek is het vierde stukje van een bericht: `["lot", "", "16:42", "oliebol.jpg"]`. De tekst mag dan leeg zijn. De spelleider kiest de foto in de quizmaker.
+- Zit er iemand in het gesprek die niet meespeelt, zet die dan bovenaan in de quiz bij `"gasten": [{ "id": "piet", "naam": "Piet" }]`, en zet in de vraag met `"namen": ["kim", "lot", "piet"]` uit wie je kunt kiezen. `namen` mag ook zonder gasten, om de keuze kleiner te maken.
+
+**`meer`: wie had dit nummer?** Achter elke speler staat de plek in zijn of haar toplijst. Plek 1 tot en met 3 telt dubbel. Met `spotify` (de link van het nummer) kan de spelleider het laten horen. De hoes komt erbij als de spelleider de link in de quizmaker plakt.
 
 ```json
 { "lied": "Happy New Year", "artiest": "ABBA", "goed": { "kim": 2, "lot": 11 } }
@@ -165,10 +200,14 @@ Met `"inzet": true` op de ronde zet iedereen eerst punten in, en ziet daarna pas
 { "vraag": "Hoe hoog zijn deze torens?", "volgorde": ["Burj Khalifa", "Eiffeltoren", "Euromast", "Domtoren"], "waarden": [828, 330, 185, 112], "balken": true, "ongeveer": true }
 ```
 
-**`lijst`: maak de lijst af.** Om de beurt noemt iemand er één, fout is eruit. 2 tot 20 antwoorden, met een hint als je wilt.
+**`lijst`: maak de lijst af.** 2 tot 20 antwoorden, nummer 1 eerst. Je speelt hem om de beurt hardop (fout is eruit) of samen op de telefoon, waarbij iedereen typt met een paar levens. Nummer 1 telt dubbel. Een `hint` staat vanaf het begin op tv, een `getal` komt erbij als de lijst opengaat, en `ook` zijn andere goede schrijfwijzen. Zet bij een ranglijst de bron in `noot`.
 
 ```json
 { "vraag": "Wat zijn de planeten van ons zonnestelsel?", "lijst": ["Mercurius", "Venus", { "naam": "Aarde", "hint": "Hier wonen wij" }] }
+```
+
+```json
+{ "vraag": "Top 3 hoogste bergen ter wereld", "lijst": [{ "naam": "Mount Everest", "getal": "8849 meter", "ook": ["Everest"] }, { "naam": "K2", "getal": "8611 meter" }, { "naam": "Kangchenjunga", "getal": "8586 meter", "ook": ["Kanchenjunga"] }], "noot": "Hoogte boven zee" }
 ```
 
 **`wijs`: wie past het best?** Iedereen kiest een speler, de meeste stemmen winnen.
@@ -195,13 +234,15 @@ Met `"inzet": true` op de ronde zet iedereen eerst punten in, en ziet daarna pas
 { "speler": "kim", "opdrachten": ["Begin drie keer over het weer", "Proost twee keer met iedereen", "Zeg niet één keer ja"] }
 ```
 
-Een `bestand` mag ook een link van YouTube zijn: `https://www.youtube.com/watch?v=...`. Dat werkt alleen met internet, en niet bij elk filmpje. Met `begin` en `stop` kies je het stuk bij de vraag, met `antwoordbegin` en `antwoordstop` het stuk bij het antwoord, in seconden.
-
-**`foto`: een vraag bij een foto.** `bestand` is de naam van een eigen foto of een plaatje van het programma. Met `zoom` zie je eerst een klein stukje (`x` en `y` van 0 tot 1, `maal` is hoe dichtbij). Antwoord met `goed` en `ook`, of met `opties`.
+**`foto`: een vraag bij een foto.** `bestand` is de naam van een eigen foto of een plaatje van het programma. Met `zoom` zie je eerst een klein stukje (`x` en `y` van 0 tot 1, `maal` is hoe dichtbij). Antwoord met `goed` en `ook`, met `opties`, of met een lijst spelers in `goed` (`["kim", "lot"]`): dan wijst iedereen aan wie het zijn.
 
 ```json
 { "bestand": "oliebollen", "vraag": "Wat is dit?", "zoom": { "x": 0.5, "y": 0.3, "maal": 6 }, "goed": "Oliebollen", "ook": ["Oliebol"] }
 ```
+
+- Kiezen uit 2 tot 4 foto's: zet `"bestanden": ["a.jpg", "b.jpg", "c.jpg"]` in plaats van `bestand`, met in `goed` de letter van de goede.
+- `antwoordfoto`: een andere foto of een filmpje bij het antwoord.
+- `bal`: `{ "x": 0.5, "y": 0.4, "r": 0.08 }` verbergt een plek achter een kerstbal tot het antwoord. Zeg de spelleider dat aanwijzen in de quizmaker makkelijker gaat, bij Meer opties.
 
 **`video`: een filmpje dat stopt.** `stop` is het aantal seconden waarop het stopt. Bij het antwoord speelt het hele filmpje.
 
@@ -209,17 +250,61 @@ Een `bestand` mag ook een link van YouTube zijn: `https://www.youtube.com/watch?
 { "bestand": "sprong.mp4", "vraag": "Haalt hij de overkant?", "stop": 4.5, "opties": ["Ja", "Nee"], "goed": "B" }
 ```
 
+- `begin`: het aantal seconden waarop het begint.
+- `bestand` mag een link van YouTube zijn: `https://www.youtube.com/watch?v=...`. Met `begin` en `stop` kies je dan het stuk bij de vraag, met `antwoordbegin` en `antwoordstop` het stuk bij het antwoord. Dat werkt alleen met internet, en niet bij elk filmpje. Verzin nooit een link: vraag de spelleider erom, en laat die het stuk bekijken in de quizmaker.
+- `stil`: `true` voor geen geluid tot het antwoord, of de naam van eigen muziek (`"spanning.mp3"`) die dan speelt.
+- `antwoordfoto`, `bal`, `zoom` en spelers in `goed` werken hier net als bij `foto`. `bal` en `zoom` niet bij YouTube.
+
 **`orde`: een spel aan tafel**, zoals oliebolhappen. Geen vragen. De spelleider tikt na afloop de volgorde aan.
 
 ```json
 { "soort": "orde", "naam": "Oliebolhappen", "uitleg": "Handen op je rug. Wie heeft zijn oliebol het eerst op?" }
 ```
 
+### De spelregels als JSON
+
+`instellingen` bovenaan in de quiz geldt voor de hele avond, `instellingen` op een ronde alleen voor die ronde. Schrijf alleen op wat anders is dan gewoon.
+
+```json
+{ "instellingen": { "zeker": 1, "min": 1, "standDicht": true } }
+```
+
+| Naam | Wat | Waarden | Gewoon |
+|---|---|---|---|
+| `meteen` | Antwoorden zodra de vraag op tv staat | `true`, `false` (de spelleider start het) | `true` |
+| `toon` | Antwoorden op tv | `"samen"`, `"een"` (één voor één) | `"samen"` |
+| `anoniem` | Namen bij de antwoorden eerst verborgen | `true`, `false` | `false` |
+| `vast` | Antwoord veranderen mag niet | `true`, `false` | `false` |
+| `voorbeeld` | Voorbeeldvragen spelen | `true`, `false` | `true` |
+| `geven` | Punten geven | `"vanzelf"`, `"zelf"` (de spelleider) | `"vanzelf"` |
+| `zeker` | Extra voor wie als eerste bevestigt, bij `keuze` en `tekst` | getal | `0.5` |
+| `zekerGoed` | Die bonus alleen bij een goed antwoord | `true`, `false` | `true` |
+| `zekerTerug` | Een bevestigd antwoord terugnemen mag | `true`, `false` | `true` |
+| `zekerStraf` | Wat terugnemen kost | getal | `0.5` |
+| `snel` | Bonus voor de snelste, bij de andere rondes | getal | `0` |
+| `min` | Punten eraf bij een fout antwoord | getal | `0` |
+| `standDicht` | Stand geheim tot het einde | `true`, `false` | `false` |
+| `poort` | Pas door als de punten zijn gegeven | `true`, `false` | `true` |
+| `auto` | Seconden per vraag, 0 is geen vaste tijd | getal | `0` |
+| `tel` | Seconden aftellen bij het sluiten | getal | `10` |
+| `emoji` | Emoji sturen naar de tv | `true`, `false` | `true` |
+| `reeks` | Vlammetje bij wie op dreef is | `true`, `false` | `false` |
+| `filmStil` | Filmpjes zonder geluid | `true`, `false` | `false` |
+| `lijst` | Zo speel je een lijst | `"beurt"`, `"typ"` (samen, op de telefoon) | `"beurt"` |
+| `lijstEen` | Nummer 1 van de lijst telt dubbel | `true`, `false` | `true` |
+| `lijstLevens` | Levens bij samen raden, 0 is onbeperkt | getal | `3` |
+| `lijstClaim` | Alleen wie een antwoord het eerst raadt, krijgt punten | `true`, `false` | `false` |
+| `lijstLive` | Op tv tijdens samen raden | `"vink"` (dat het geraden is), `"naam"` (ook het antwoord) | `"vink"` |
+| `lijstTijd` | Seconden om samen te raden, 0 is geen vaste tijd | getal | `0` |
+| `lijstWie` | Op tv wie iets goed had | `true`, `"eind"`, `false` | `true` |
+
+Op een ronde mag `"dubbel": true` voor dubbele punten (niet bij `orde` en `inzet`), en verder alleen wat bij die ronde past: `meteen`, `auto`, `toon`, `anoniem` en `vast`, en waar iets goed of fout kan zijn ook `snel` en `min`. Bij `teken` kan alleen `toon`, bij `lijst` alleen `dubbel`, en bij `orde` niets.
+
 ## Voor je de JSON geeft
 
 Loop dit na:
 
-- Elke `id` in een vraag staat bij `spelers`.
+- Elke `id` in een vraag staat bij `spelers`, of bij `gasten` als die persoon niet meespeelt.
 - Elke ronde heeft een `naam`, en `vragen` met minstens één vraag (behalve `orde` en `schets`).
 - Bij `keuze` klopt de letter in `goed` met de optie. Het goede antwoord staat niet steeds op dezelfde plek.
 - Elk weetje is gecontroleerd.

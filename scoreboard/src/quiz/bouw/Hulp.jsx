@@ -2,6 +2,21 @@
 import { useState } from 'react'
 import uitleg from '../../../MAAK-EEN-QUIZ.md?raw'
 import { leesBestand } from '../spel/inhoud'
+import { keurInstellingen } from '../spel/vooraf'
+
+// The small pictures in a quiz are far too long for a talk with an AI. It gets
+// a short name for each, and the picture comes back when the quiz does.
+const PRENT = /data:image\/[^"\\]{200,}/g
+const naamVan = (prent) => {
+  let h = 0
+  for (let i = 0; i < prent.length; i++) h = (Math.imul(h, 31) + prent.charCodeAt(i)) | 0
+  return `data:image/webp;eigen,${(h >>> 0).toString(36)}`
+}
+const zonderPrenten = (tekst) => tekst.replace(PRENT, naamVan)
+const metPrenten = (nieuw, inhoud) => {
+  const hier = Object.fromEntries((JSON.stringify(inhoud).match(PRENT) || []).map((p) => [naamVan(p), p]))
+  return JSON.parse(JSON.stringify(nieuw), (k, x) => (typeof x === 'string' && x.startsWith('data:image/webp;eigen,') ? hier[x] : x))
+}
 
 const kopieer = (tekst) => navigator.clipboard.writeText(tekst)
 
@@ -12,7 +27,7 @@ export default function Hulp({ inhoud, onQuiz }) {
   const opdracht = () => {
     // Pictures of people never go along, and they would be far too long.
     const spelers = inhoud.spelers?.map(({ figuur, ...s }) => (figuur && !figuur.startsWith('data:') ? { ...s, figuur } : s))
-    const nu = inhoud.rondes?.length || spelers?.length ? `\n\n---\n\nDit heb ik al. Ga hiermee verder:\n\n${JSON.stringify({ ...inhoud, ...(spelers && { spelers }) }, null, 1)}` : ''
+    const nu = inhoud.rondes?.length || spelers?.length ? `\n\n---\n\nDit heb ik al. Ga hiermee verder:\n\n${zonderPrenten(JSON.stringify({ ...inhoud, ...(spelers && { spelers }) }, null, 1))}` : ''
     kopieer(`Help mij een pubquiz te maken. Volg de uitleg hieronder en stel me nu je eerste vraag.\n\n${uitleg}${nu}`).then(
       () => setMelding('Gekopieerd. Plak het in een nieuw gesprek met je AI.'),
       () => setMelding('Kopiëren mag niet in deze browser. Open de uitleg hieronder en kopieer hem zelf.')
@@ -20,7 +35,7 @@ export default function Hulp({ inhoud, onQuiz }) {
   }
   const lees = () => {
     try {
-      onQuiz(leesBestand(tekst))
+      onQuiz(metPrenten(keurInstellingen(leesBestand(tekst)), inhoud))
     } catch (err) {
       setFout(err.message)
     }
