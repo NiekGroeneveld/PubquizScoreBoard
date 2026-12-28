@@ -10,6 +10,8 @@
 //
 // The list of the game that is open is in SPELERS. main.jsx sets it before
 // anything is drawn, so read it while drawing and never keep a copy.
+import { LETTERNAMEN } from './lettertypes'
+
 export const VRIENDEN = [
   { id: 'niek', naam: 'Niek', kleur: '#FF2D3A' },
   { id: 'ivan', naam: 'Ivan', kleur: '#1F3F8F', licht: '#7FA2FF' },
@@ -21,7 +23,6 @@ export const VRIENDEN = [
   { id: 'folker', naam: 'Folker', kleur: '#D9BE8C' },
   { id: 'elise', naam: 'Elise', kleur: '#A45CFF', licht: '#BE8CFF' },
 ].map((s, i) => ({ ...s, letter: LETTERNAMEN[i], licht: s.licht || s.kleur }))
-import { LETTERNAMEN } from './lettertypes'
 
 export const MIN_SPELERS = 2
 export const MAX_SPELERS = 12
