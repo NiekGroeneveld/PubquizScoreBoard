@@ -65,11 +65,15 @@ export function regelVan(regels, tekst) {
   return rij.filter((x) => x === beste).length > 1 ? -2 : rij.indexOf(beste)
 }
 
-// The state of such a list. `keur` is what the director decided by hand, as
+// The director can say which line an answer is ("cr7" is Ronaldo). That is kept
+// by its letters, so it holds for everyone who types the same, also later on.
+export const ookKey = (tekst) => (kaal(tekst) ? `a${kaal(tekst)}` : null)
+
+// The state of such a list. `ook` is what the director recognised, `keur` is what the director decided by hand, as
 // "player_number": true or false. `claim`: a line is only for who was first.
 // `max`: how many wrong guesses put someone out, 0 for no limit. The same line
 // again, or a guess that fits two lines, costs nothing.
-export function typStand(vraag, ronde, spelers, { toon = false, klaar = false, keur = {} } = {}, record, dicht, { claim, max = 0, een = 1 } = {}) {
+export function typStand(vraag, ronde, spelers, { toon = false, klaar = false, keur = {}, ook = {} } = {}, record, dicht, { claim, max = 0, een = 1 } = {}) {
   const van = {}
   const levens = {}
   for (const id of spelers) {
@@ -77,7 +81,8 @@ export function typStand(vraag, ronde, spelers, { toon = false, klaar = false, k
     const tijden = tijdenVan(record(id))
     levens[id] = max
     van[id] = leesRij(record(id)?.v).map((tekst, i) => {
-      const gok = regelVan(vraag.regels, tekst)
+      const eigen = ook?.[ookKey(tekst)]
+      const gok = eigen ?? regelVan(vraag.regels, tekst)
       const n = Math.max(-1, gok)
       const op = max > 0 && !levens[id]
       const dubbel = n >= 0 && gehad.has(n)
@@ -87,7 +92,7 @@ export function typStand(vraag, ronde, spelers, { toon = false, klaar = false, k
       const twijfel = gok === -2 && hand == null
       const mis = !telt && !dubbel && !twijfel && !op
       if (mis && max) levens[id]--
-      return { tekst, n, dubbel, twijfel, op, t: tijden[i], hand, telt }
+      return { tekst, n, dubbel, twijfel, op, t: tijden[i], hand, telt, ook: eigen != null }
     })
   }
   if (claim) {

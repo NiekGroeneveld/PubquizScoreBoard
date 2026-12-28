@@ -4,6 +4,7 @@
 import { useContext, useEffect, useState } from 'react'
 import { Mini, Naam, naamVan, teken, Thema } from './Beeld'
 import { knoppen } from './knoppen'
+import { ookKey } from './lijst'
 import { goedeLetters, half, lees, letter, LETTERS } from './loop'
 import { kaal } from './tekst'
 import { Toets } from './Toets'
@@ -181,30 +182,64 @@ export default function Groepen({ b, acties, onVul, missie }) {
 export function TypLijst({ b, acties, onVul }) {
   const { lijst, vraag } = b
   const alle = b.spelers.flatMap((id) => lijst.van[id].map((x, i) => ({ ...x, id, i })))
-  const kijk = alle.filter((x) => x.n < 0 || (!x.telt && !x.dubbel))
+  // In the order they came in, so nothing moves under the mouse.
+  const kijk = alle.filter((x) => x.n < 0 || (!x.telt && !x.dubbel)).sort((x, y) => x.t - y.t)
   // With lives a mistake of the quiz has to be put right while they go on.
   const mag = lijst.dicht || lijst.max > 0
-  const wissel = (x) => acties.lijstKeur(x.id, x.i, !x.telt)
+  const wissel = (x) => (x.ook && x.telt ? acties.lijstIs(x, null) : acties.lijstKeur(x.id, x.i, !x.telt))
+  // The answer that is waiting for its line in the list.
+  const [kies, setKies] = useState(null)
+  const nu = kies && kijk.find((x) => x.id === kies.id && x.i === kies.i && x.tekst === kies.tekst)
+  const is = (n) => {
+    acties.lijstIs(nu, n)
+    setKies(null)
+  }
+  const tik = (x) => {
+    if (x.n >= 0 || x.telt) return mag && wissel(x)
+    // Without a letter in it there is nothing to remember it by.
+    if (!ookKey(x.tekst)) return mag && wissel(x)
+    setKies(nu && x.id === nu.id && x.i === nu.i ? null : x)
+  }
+  useEffect(() => {
+    if (!nu) return
+    const toets = (e) => {
+      if (e.key !== 'Escape') return
+      e.preventDefault()
+      e.stopPropagation()
+      setKies(null)
+    }
+    window.addEventListener('keydown', toets, true)
+    return () => window.removeEventListener('keydown', toets, true)
+  })
   return (
     <>
       {kijk.length > 0 && (
         <div className="r-typ">
-          <b>Niet goedgekeurd{mag ? '. Tik aan wat toch telt' : ''}</b>
+          <b>Niet herkend. Klopt er toch een? Tik het aan</b>
           {kijk.map((x) => (
-            <button key={`${x.id}${x.i}`} type="button" disabled={!mag} aria-pressed={x.telt} className={x.telt ? 'aan' : x.laat || x.op ? 'laat' : ''} onClick={() => wissel(x)}>
+            <button key={`${x.id}${x.i}`} type="button" disabled={!mag && (x.n >= 0 || x.telt)} aria-pressed={x.telt || x === nu} className={x === nu ? 'kies' : x.telt ? 'aan' : x.laat || x.op ? 'laat' : ''} onClick={() => tik(x)}>
               <Gezichtje id={x.id} />{x.tekst}{x.laat && <small>te laat</small>}{x.op && !x.telt && <small>was al af</small>}{x.twijfel && <small>onduidelijk</small>}{x.telt && <small>goed</small>}
             </button>
           ))}
         </div>
       )}
-      <ol className="r-regels r-gevonden">
+      {nu && (
+        <div className="r-welk" role="status">
+          <p>Welk antwoord is <b>{nu.tekst}</b>? Tik het aan in de lijst.</p>
+          {mag && <button type="button" onClick={() => { wissel(nu); setKies(null) }}>Staat er niet bij, telt toch</button>}
+          <button type="button" onClick={() => setKies(null)}>Laat maar</button>
+        </div>
+      )}
+      <ol className={`r-regels r-gevonden ${nu ? 'kiest' : ''}`}>
         {vraag.regels.map((r, n) => {
           const wie = alle.filter((x) => x.n === n && x.telt)
+          const tekst = <span>{r.naam}{(r.hint || r.getal) && <small>{[r.hint, r.getal].filter(Boolean).join(', ')}</small>}</span>
+          if (nu) return <li key={n} className={wie.length ? 'aan' : ''}><button type="button" className="is" onClick={() => is(n)}><b>{n + 1}</b>{tekst}{wie.map((x) => <Gezichtje key={x.id} id={x.id} />)}</button></li>
           return (
             <li key={n} className={wie.length ? 'aan' : ''}>
               <b>{n + 1}</b>
-              <span>{r.naam}{(r.hint || r.getal) && <small>{[r.hint, r.getal].filter(Boolean).join(', ')}</small>}</span>
-              {wie.map((x) => <button key={x.id} type="button" disabled={!mag} aria-label={`${naamVan(x.id)}: ${r.naam} telt niet`} title={`${naamVan(x.id)}. Tik om dit niet te laten tellen`} onClick={() => wissel(x)}><Gezichtje id={x.id} /></button>)}
+              {tekst}
+              {wie.map((x) => <button key={x.id} type="button" disabled={!mag && !x.ook} aria-label={`${naamVan(x.id)}: ${r.naam} telt niet`} title={`${naamVan(x.id)}${x.ook ? ` typte ${x.tekst}` : ''}. Tik om dit niet te laten tellen`} onClick={() => wissel(x)}><Gezichtje id={x.id} /></button>)}
             </li>
           )
         })}

@@ -672,8 +672,8 @@ function taak(b) {
   if (b.poll?.vormen) return ['Ze kiezen hoe jullie spelen', `${b.poll.n} van ${b.spelers.length} stemden. Jij mag ook zelf kiezen, met de knoppen hierboven.`]
   const pijl = LAPTOP ? 'Daarna: de pijl naar rechts.' : 'Daarna: de grote knop.'
   if (lijst?.typ) {
-    if (!lijst.dicht) return [lijst.max ? 'Samen raden' : 'Iedereen typt', `${lijst.gevonden.size} van de ${vraag.regels.length} gevonden. ${lijst.claim ? 'Wie het eerst is, krijgt het punt.' : lijst.max ? 'Tik een antwoord aan als het toch goed of fout is.' : 'Elk goed antwoord telt.'}`]
-    return lijst.klaar ? ['De punten zijn gegeven', 'Klopt er iets niet? Tik een antwoord aan.'] : ['Kijk de lijst na', 'Tik een gezicht aan om dat antwoord niet te laten tellen.']
+    if (!lijst.dicht) return [lijst.max ? 'Samen raden' : 'Iedereen typt', `${lijst.gevonden.size} van de ${vraag.regels.length} gevonden. ${lijst.claim ? 'Wie het eerst is, krijgt het punt.' : lijst.max ? 'Klopt een antwoord toch? Tik het aan, en dan wat het is in de lijst.' : 'Elk goed antwoord telt.'}`]
+    return lijst.klaar ? ['De punten zijn gegeven', 'Klopt er iets niet? Tik een antwoord aan.'] : ['Kijk de lijst na', 'Klopt een antwoord toch? Tik het aan, en dan wat het is in de lijst. Tik een gezicht aan als het juist niet telt.']
   }
   if (lijst) return lijst.klaar ? ['De lijst is klaar', 'Aanpassen kan nog: tik een antwoord aan.'] : ['Wie noemt wat?', 'Tik het antwoord aan, en dan wie het noemde.']
   switch (fase) {
