@@ -11,7 +11,7 @@
 // other's changes through the "storage" event, also without internet. Only one
 // window at a time sends them, in the order they were made, and only while it
 // is connected. Otherwise a late one could put an old step over a newer one.
-import { ref, push, update, onValue, remove, onDisconnect, set, goOffline, goOnline } from 'firebase/database'
+import { get, ref, push, update, onValue, remove, onDisconnect, set, goOffline, goOnline } from 'firebase/database'
 import { database } from '../firebase/config'
 
 const sleutel = (gameId) => `boysquiz:${gameId}`
@@ -72,6 +72,40 @@ export function laatsteQuiz() {
   } catch {
     return null
   }
+}
+
+// The games this browser is the director of, or saw last, newest first. First
+// what this browser knows, then the same list with the news from the database.
+export function openSpellen(meld) {
+  const ids = new Set([laatsteQuiz()].filter(Boolean))
+  for (let i = 0; i < localStorage.length; i++) {
+    const m = /^boysquiz:(.+):geheim$/.exec(localStorage.key(i))
+    if (m) ids.add(m[1])
+  }
+  const maak = (id, server) => {
+    const spel = leesWachtrij(id).reduce((s, op) => pasToe(s, op.data), server || {})
+    const quiz = spel.quiz || {}
+    return spel.createdAt && { id, naam: spel.name || 'Quiz', begonnen: spel.createdAt, nu: quiz.nu, spelers: Object.keys(quiz.wie || {}).length }
+  }
+  const toon = (lijst) => meld(lijst.filter(Boolean).sort((a, b) => b.begonnen - a.begonnen))
+  let weg = false
+  const hier = [...ids].map((id) => maak(id, leesLokaal(serverSleutel(id))))
+  toon(hier)
+  Promise.all([...ids].map((id, i) => get(ref(database, `games/${id}`)).then((snap) => maak(id, snap.val()), () => hier[i]))).then((lijst) => !weg && toon(lijst))
+  return () => {
+    weg = true
+  }
+}
+
+// Ends a game for everyone, and forgets it here.
+export async function verwijderSpel(gameId) {
+  await Promise.race([
+    remove(ref(database, `games/${gameId}`)),
+    new Promise((_, mis) => setTimeout(() => mis(new Error('no connection')), 6000)),
+  ])
+  const begin = `${sleutel(gameId)}:`
+  for (const naam of Object.keys(localStorage)) if (naam.startsWith(begin)) localStorage.removeItem(naam)
+  if (laatsteQuiz() === gameId) localStorage.removeItem(LAATSTE)
 }
 
 // Works offline too: the game is created on this device and sent later.
@@ -312,10 +346,7 @@ export function openQuiz(gameId, opWijziging, { volgt = false } = {}) {
       wijzig({ [`quiz/nietMee/${speler}`]: mee ? null : true })
     },
     async verwijderQuiz() {
-      await remove(pad())
-      for (const op of leesWachtrij(gameId)) bewaarLokaal(opBegin(gameId) + op.id, null)
-      bewaarLokaal(serverSleutel(gameId), null)
-      localStorage.removeItem(LAATSTE)
+      await verwijderSpel(gameId)
     },
     stop() {
       gestopt = true

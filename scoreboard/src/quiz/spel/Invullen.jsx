@@ -217,18 +217,19 @@ function Rang({ vraag, v, zet }) {
 
 const PLEK = ['eerste', 'tweede', 'derde']
 // What a player can choose, for a card with `kaart` exercises on it.
-export const opdrachtKeuzes = (kaart) => [
-  ...PLEK.slice(0, kaart).map((p, i) => [letter(i), `De ${p} op je kaartje`]),
+// `teksten`: what is on it, for whoever may read that.
+export const opdrachtKeuzes = (kaart, teksten) => [
+  ...PLEK.slice(0, kaart).map((p, i) => [letter(i), teksten?.[i] || `De ${p} op je kaartje`]),
   [letter(kaart), 'Zelf bedacht, in overleg met de spelleider'],
   ['geen', 'Ik heb niets gedaan'],
 ]
-export function Wedden({ v, zet, kaart, metEigen }) {
+export function Wedden({ v, zet, kaart, metEigen, teksten }) {
   return (
-    <div className="keuzes inz">
-      {opdrachtKeuzes(kaart).filter(([k]) => k !== letter(kaart) || metEigen).map(([k, tekst]) => (
+    <div className="keuzes missies">
+      {opdrachtKeuzes(kaart, teksten).filter(([k]) => k !== letter(kaart) || metEigen).map(([k, tekst]) => (
         <button key={k} type="button" className={v === k ? 'kies' : ''} aria-pressed={v === k} onClick={() => zet(k)}>
-          <b>{k === 'geen' ? 'Geen' : k}</b>
-          {tekst}
+          <b>{k === 'geen' ? '–' : k}</b>
+          <span>{tekst}</span>
         </button>
       ))}
     </div>

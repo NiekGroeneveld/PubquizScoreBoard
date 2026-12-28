@@ -16,6 +16,7 @@ import { TvKnoppen, useToetsen, useTv } from './Schermen'
 import Spelers, { Telefoons, useControle } from './Spelers'
 import Tv from './Tv'
 import Vragen from './Vragen'
+import { Zeker } from './Zeker'
 
 const FASE = {
   lees: 'De vraag staat op tv',
@@ -85,21 +86,6 @@ function volgendeNaam(b) {
 const HIERNA = {
   join: 'Meedoen', spelers: 'De spelers', ronde: 'De titel van de ronde', inzet: 'Inzetten', lees: 'De volgende vraag', open: 'Het wachtscherm', dicht: 'Het wachtscherm',
   antw: 'Alle antwoorden', stem: 'Stemmen', goed: 'Het goede antwoord', stand: 'De tussenstand', orde: 'De stand', lijst: 'De lijst', eind: 'De einduitslag',
-}
-
-// Asks for a second tap before something that cannot be undone.
-export function Zeker({ children, vraag, className = '', onZeker }) {
-  const [open, setOpen] = useState(false)
-  useEffect(() => {
-    if (!open) return
-    const t = setTimeout(() => setOpen(false), 4000)
-    return () => clearTimeout(t)
-  }, [open])
-  return (
-    <button type="button" className={`${className} ${open ? 'pas-op' : ''}`} onClick={() => (open ? (setOpen(false), onZeker()) : setOpen(true))}>
-      {open ? vraag : children}
-    </button>
-  )
 }
 
 const Wie = ({ id, maat = 42 }) => (

@@ -157,13 +157,15 @@ function Leiding({ gameId, data, stijl, spel, offline, mode }) {
     if (mode === 'regie' && acties && !heeftNu) acties.ververs()
   }, [mode, acties, heeftNu])
 
-  // Everyone's own drawing subject, locked for the phone it is meant for.
+  // Everyone's own drawing subject, and the exercises on their own card, locked
+  // for the phone they are meant for.
   const { slot, geheim: verstuurd } = data.quiz
   const bezig = useRef(new Set())
   useEffect(() => {
     if (mode !== 'regie' || !quiz || !slot) return
     for (const vraag of quiz.rondes.flatMap((r) => r.vragen)) {
-      for (const [id, tekst] of Object.entries(vraag.geheim || {})) {
+      const geheimen = vraag.opdracht ? { [vraag.van]: JSON.stringify(vraag.opdrachten) } : vraag.geheim || {}
+      for (const [id, tekst] of Object.entries(geheimen)) {
         const wat = `${vraag.key}/${id}`
         if (!slot[id] || verstuurd?.[vraag.key]?.[id]?.voor === slot[id] || bezig.current.has(wat)) continue
         bezig.current.add(wat)
