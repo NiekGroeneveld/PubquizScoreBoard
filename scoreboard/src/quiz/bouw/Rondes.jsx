@@ -1,5 +1,5 @@
 // The rounds with their questions: a list to order, one round open at a time.
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { STIJLEN } from '../stijlen'
 import { spelersVan } from '../spelers'
 import { letter } from '../spel/soorten'
@@ -210,6 +210,11 @@ function Vraag({ soort, v, zet, spelers }) {
 
 function Ronde({ r, i, aantal, zet, weg, verplaats, open, onOpen, spelers, thema, fout }) {
   const soort = SOORT[r.soort] || { naam: r.soort, wat: '' }
+  // The round above closes when this one opens, which would push it out of sight.
+  const kaart = useRef(null)
+  useEffect(() => {
+    if (open && kaart.current.getBoundingClientRect().top < 60) kaart.current.scrollIntoView()
+  }, [open])
   const pas = (w) => zet({ ...r, ...w })
   const vragen = r.vragen || []
   const mix = r.soort === 'tekst' || r.soort === 'keuze'
@@ -217,7 +222,7 @@ function Ronde({ r, i, aantal, zet, weg, verplaats, open, onOpen, spelers, thema
   const decors = thema === 'vuurwerknacht' ? [['dak', 'Dak met vuurwerk'], ['club', 'Zaal met gordijn'], ['kamer', 'Huiskamer'], ['gracht', 'Gracht'], ['skyline', 'Huisjes']] : [['gordijn', 'Gordijn'], ['takken', 'Takken'], ['dorp', 'Dorp'], ['haard', 'Haard'], ['kanaal', 'Kanaal'], ['diner', 'Diner'], ['bergtop', 'Bergtop'], ['ijs', 'IJs'], ['comedy', 'Podium']]
   const props = beelden.filter((n) => !decors.some(([d]) => d === n) && !n.startsWith('cadeau'))
   return (
-    <li className={fout ? 'mist' : ''}>
+    <li ref={kaart} className={fout ? 'mist' : ''}>
       <div className="bw-kop">
         <button type="button" className="bw-open" aria-expanded={open} onClick={onOpen}><i>{i + 1}</i><b>{r.naam || soort.naam}</b><small>{soort.naam}{vragen.length ? `, ${vragen.length} ${vragen.length === 1 ? 'vraag' : 'vragen'}` : ''}</small></button>
         <button type="button" disabled={!i} aria-label="Eerder" onClick={() => verplaats(-1)}>↑</button>
