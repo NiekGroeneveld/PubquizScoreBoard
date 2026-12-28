@@ -5,6 +5,7 @@ import { SPELERS } from '../spelers'
 import { openPakket } from './pakket'
 import { FILM, goedeLetters, goedTekst, half, heeftFilm, hintsOpen, kandidaten, lees, letter, moetPunten, niemandPunten, NIEMAND, ordePunten, WINNAAR } from './loop'
 import { GRAPPEN, zoveel } from './grappen'
+import SnelStemmen from './SnelStemmen'
 import Instellingen, { samenvatting } from './Instellingen'
 import { useWakker } from '../podium'
 import { Antwoord, Kop, Naam, naamVan, teken, Tekening, Thema } from './Beeld'
@@ -41,6 +42,7 @@ const FASE = {
 
 function volgendeNaam(b) {
   const { fase, vraag, quiz, i } = b
+  if (b.poll) return b.poll.toon ? 'Klaar met stemmen, terug naar de quiz' : 'Toon de uitslag van de stemming'
   let j = i + 1
   while (!b.bezoekbaar(j)) j++
   const straks = quiz.loop[j]
@@ -123,7 +125,7 @@ function status(b, id) {
 // Where the evening is, and what only the director may know.
 const watVraag = (vraag) => (vraag.geheim ? 'Iedereen tekent' : vraag.lied ? `${vraag.lied}, ${vraag.artiest}` : vraag.vraag)
 function Waar({ b, antwoord, live, terug, children }) {
-  const invoer = b.invoer || ['dicht', 'inzet'].includes(b.fase) || Boolean(b.lijst?.typ)
+  const invoer = !b.poll && (b.invoer || ['dicht', 'inzet'].includes(b.fase) || Boolean(b.lijst?.typ))
   const wie = b.vraag && b.st.s === 'vraag' ? b.raders : b.spelers
   const n = wie.filter(b.heeft).length
   return (
@@ -134,7 +136,7 @@ function Waar({ b, antwoord, live, terug, children }) {
         <em className={live === 'Live' ? 'ja' : ''}>{live}</em>
       </p>
       <div className="r-fase">
-        <p role="status">{terug ? 'Je kijkt terug' : b.fase === 'join' ? `${b.spelers.filter(b.binnen).length} van ${b.spelers.length} doen mee` : FASE[b.fase]}</p>
+        <p role="status">{terug ? 'Je kijkt terug' : b.poll ? 'De stemming staat op tv' : b.fase === 'join' ? `${b.spelers.filter(b.binnen).length} van ${b.spelers.length} doen mee` : FASE[b.fase]}</p>
         {children}
       </div>
       {b.vraag && <p className="r-vraagt">{watVraag(b.vraag)}</p>}
@@ -156,14 +158,14 @@ function Stuur({ b, acties }) {
   return (
     <div className="r-stuur">
       <div className="r-knop">
-        <button type="button" className="r-terug" disabled={!b.i && !b.regie.groot} onClick={acties.terug}><Toets>←</Toets>Terug</button>
+        <button type="button" className="r-terug" disabled={!b.i && !b.regie.groot && !b.poll} onClick={acties.terug}><Toets>←</Toets>Terug</button>
         {b.fase === 'eind' ? (
           <Zeker className="r-hoofd" vraag="Ja, wis alle punten" onZeker={acties.opnieuw}>Opnieuw beginnen</Zeker>
         ) : (
-          <button type="button" className="r-hoofd" disabled={b.wacht || niemandPunten(b)} onClick={acties.verder}>{verder}<Toets>→</Toets></button>
+          <button type="button" className="r-hoofd" disabled={!b.poll && (b.wacht || niemandPunten(b))} onClick={acties.verder}>{verder}<Toets>→</Toets></button>
         )}
       </div>
-      <div className="r-extra">
+      <div className="r-extra" hidden={Boolean(b.poll)}>
         {niemandPunten(b) && <Zeker vraag="Zeker? Tik nog een keer" onZeker={acties.niemandGoed}>Niemand had het goed, ga door</Zeker>}
         {knoppen(b, acties).map(({ toets, tekst, doe }) => (
           <button key={toets} type="button" className={{ P: 'r-auto', X: 'r-fout' }[toets]} onClick={doe}><Toets>{toets}</Toets>{tekst}</button>
@@ -1058,12 +1060,18 @@ export default function Regie({ b: spelBeeld, acties, spel, offline, links, onBe
           ))}
         </div>
         <Muziek b={b} stil={Boolean(terug)} geluid={geluid} open={lade === 'geluid'} onOpen={() => setLade(lade === 'geluid' ? null : 'geluid')} />
-        {b.i > 2 && !terug && <button type="button" aria-expanded={lade === 'extra'} onClick={() => setLade(lade === 'extra' ? null : 'extra')}>Extra’s</button>}
+        {b.i > 1 && !terug && <button type="button" className={b.poll ? 'loopt' : ''} aria-expanded={lade === 'extra'} onClick={() => setLade(lade === 'extra' ? null : 'extra')}>{b.poll ? 'Stemming loopt' : 'Extra’s'}</button>}
         <button type="button" className="r-instel" aria-expanded={instel} title={afspraken || 'Alles staat op gewoon'} onClick={() => { setLade(null); setInstel(!instel) }}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="2.6" /><circle cx="8" cy="17" r="2.6" /></svg>
           <b>Instellingen</b>
         </button>
-        {lade === 'extra' && !terug && <div className="r-lade"><Grappen b={b} acties={acties} /></div>}
+        {lade === 'extra' && !terug && (
+          <div className="r-lade">
+            {b.i > 2 && <Grappen b={b} acties={acties} />}
+            <h3>Snel stemmen</h3>
+            <SnelStemmen b={b} acties={acties} />
+          </div>
+        )}
       </footer>
     </main>
   )

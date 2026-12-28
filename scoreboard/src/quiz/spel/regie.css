@@ -80,9 +80,9 @@
 .r-muziek{display:flex;border-inline:var(--lijntje)}.r-muziek>button.aan{color:#7be0ae}.regie .r-onder [aria-expanded=true]{color:#2a1404;background:var(--goud)}
 .r-instel svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}.regie .r-onder>.r-instel{border-left:var(--lijntje)}
 .r-let{width:9px;height:9px;border-radius:50%;background:#ff8a6b}
-.r-lade{position:absolute;right:12px;bottom:calc(100% + 10px);z-index:20;width:min(620px,calc(100vw - 24px));padding:14px;border:var(--lijntje);border-radius:12px;background:var(--balk,#2c0309);box-shadow:0 16px 50px rgba(0,0,0,.6);display:flex;flex-wrap:wrap;align-items:center;gap:10px}.r-lade.weg{opacity:0;pointer-events:none;z-index:-1}
+.r-lade{position:absolute;right:12px;bottom:calc(100% + 10px);z-index:20;width:min(760px,calc(100vw - 24px));padding:14px;border:var(--lijntje);border-radius:12px;background:var(--balk,#2c0309);box-shadow:0 16px 50px rgba(0,0,0,.6);display:flex;flex-wrap:wrap;align-items:center;gap:10px}.r-lade.weg{opacity:0;pointer-events:none;z-index:-1}
 .r-lade>p{flex:1 1 180px;margin:0;display:grid}.r-lade>p span{font-size:13px;color:var(--zacht,#ecd9c8)}.r-lade a{color:#ffe39a}.regie .r-lade>button{min-height:42px;padding:0 12px;border:1.5px solid var(--rust);border-radius:8px;background:none;font-weight:700}.r-lade .m-let a{color:var(--link,#7a1626)}
-.r-lade>.r-grap{flex:1;margin:0;padding:0;background:none}
+.r-lade>.r-grap{flex:1;margin:0;padding:0;background:none}.r-lade>h3{flex:1 0 100%;margin:6px 0 0;padding-top:12px;border-top:var(--lijntje);font-size:16px}.r-lade>h3:first-child{margin:0;padding:0;border:0}.r-lade>.ss{flex:1 0 100%}.regie .r-lade .r-grap button{padding-inline:2px;font-size:12.5px}.regie .r-lade .ss .ss-start{background:var(--goud);border-color:var(--goud);color:#2a1404}.regie .r-lade .ss .ss-start:disabled{opacity:.45}.regie .r-onder>.loopt[aria-expanded=false]{color:var(--goud);font-weight:700}.r-lade{max-height:calc(100dvh - 90px);overflow-y:auto}
 
 /* a narrow laptop */
 @media(min-width:981px) and (max-width:1330px){.regie .r-onder>button,.regie .r-muziek>button,.reg-tabs button{padding-inline:9px;font-size:14px}.r-knop{grid-template-columns:auto minmax(240px,340px)}.r-kknop{gap:4px}.regie .r-kknop button{min-width:64px;padding-inline:6px}}
@@ -112,3 +112,4 @@
 .r-typ{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 0 10px}.r-typ>b{flex:1 0 100%;font-size:15px}.regie .r-typ button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:2px 12px 2px 4px;border:1.5px solid var(--lijn,#b89a7a);border-radius:18px;background:var(--papier,#fffaf0);font-weight:700;opacity:1}.regie .r-typ .aan{background:var(--groen,#0c5438);border-color:var(--groen,#0c5438);color:#fff}.r-typ img{width:28px;height:28px}
 .r-gevonden li{display:flex;align-items:center;gap:6px;min-height:42px;padding:3px 8px;border:1.5px solid var(--lijn2,#dfcfb0);border-radius:8px;font-weight:700}.regie .r-gevonden button{flex:none;width:auto;height:auto;min-height:0;padding:0;border:0;background:none;opacity:1}.r-gevonden img{width:28px;height:28px}
 .r-tvknop:empty{display:none}
+.regie .r-extra[hidden]{display:none}

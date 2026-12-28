@@ -9,6 +9,7 @@ export const INST = {
   snel: 0, // extra points for the first one who is right
   min: 0, // points off for a wrong answer
   per: null, // { r2: { punten: 1, alles: 2 } }: other points than the quiz says, for one round
+  reeks: false, // the TV shows how many questions in a row someone got points for
   dubbel: null, // { r2: true }: rounds that count double
   auto: 0, // seconds per question, 0: the director closes it
   tel: 10, // seconds of the last countdown

@@ -18,6 +18,7 @@ export function samenvatting(b) {
     inst.auto && `${inst.auto} tellen per vraag`,
     inst.toon === 'een' && 'antwoorden één voor één',
     inst.anoniem && 'zonder namen',
+    inst.reeks && 'vlammetjes',
     inst.vast && 'antwoord definitief',
     inst.standDicht && 'stand geheim',
     inst.lijst === 'typ' && (inst.lijstClaim ? 'lijst typen en claimen' : 'lijst typen'),
@@ -143,6 +144,7 @@ export default function Instellingen({ b, acties, geluid, onKlaar }) {
       <h3>Tv en telefoons</h3>
       <div className="i-vak">
         <Keuze titel="Weergave" uitleg="Op de tv en op alle telefoons." v={!stijl.kaal} zet={acties.iconen} opties={[[true, 'Figuren'], [false, 'Alleen namen']]} />
+        <Aan titel="Vlammetje bij wie op dreef is" uitleg="Onderin de tv: hoeveel vragen achter elkaar iemand punten kreeg, vanaf twee. De langste reeks krijgt de grootste vlam." v={inst.reeks} zet={zet('reeks')} />
         <Keuze titel="Tussenstand" uitleg="Geheim: niemand ziet de stand, tot de einduitslag." v={inst.standDicht} zet={zet('standDicht')} opties={[[false, 'Na elke ronde'], [true, 'Geheim tot het einde']]} />
         <Keuze titel="Bewegende achtergrond" uitleg="Zet dit uit als de tv hapert." v={!b.regie.kalm} zet={acties.kalm} opties={[[true, 'Aan'], [false, 'Uit']]} />
       </div>

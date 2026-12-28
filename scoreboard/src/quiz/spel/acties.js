@@ -257,6 +257,15 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
       if (b.lijst) acties.lijstGeef(true)
       else acties.kijkNa()
     },
+    // A quick vote over the slide. A running countdown stops, so the question
+    // underneath does not close meanwhile.
+    pollStart(vraag, opties) {
+      const data = lees()
+      const t = nu() + data.verschil
+      zet(data, { 'quiz/poll': { id: `p${t}`, vraag, opties, t }, 'quiz/pollstem': null }, { aftelTot: null })
+    },
+    pollToon: () => wijzig({ 'quiz/poll/toon': true }),
+    pollWeg: () => wijzig({ 'quiz/poll': null, 'quiz/pollstem': null }),
     // A little extra from the director: something to see and hear on every
     // screen, with or without points for one player.
     grap(soort, id = null, punten = 0) {
@@ -275,6 +284,7 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
       const data = lees()
       const b = beeld(data)
       if (b.regie.kijk != null) return zet(data, {}, {})
+      if (b.poll) return b.poll.toon ? acties.pollWeg() : acties.pollToon()
       if (b.fase === 'dicht') return b.inst.toon === 'een' && eerstvolgende(b) ? acties.volgende() : opTv(iedereen(b))
       if (b.fase === 'antw' && b.inst.toon === 'een' && eerstvolgende(b)) return acties.volgende()
       if (b.invoer && !b.telt && !b.allesBinnen) return acties.aftellen(b.inst.tel)
@@ -304,6 +314,7 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
       const data = lees()
       const b = beeld(data)
       if (b.regie.kijk != null) return zet(data, {}, {})
+      if (b.poll) return b.poll.toon ? wijzig({ 'quiz/poll/toon': null }) : acties.pollWeg()
       if (b.regie.zoom) return zet(data, {}, { zoom: null })
       if (b.regie.groot || b.regie.vol) return zet(data, {}, { groot: null, vol: false })
       if (b.regie.onth > 1 && (b.fase === 'goed' || (b.fase === 'lees' && b.vraag.hints))) {
@@ -623,7 +634,7 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
     opnieuw() {
       const data = lees()
       const wijziging = {}
-      for (const k of ['antw', 'vast', 'gesloten', 'geweigerd', 'oordeel', 'winnaar', 'missie', 'orde', 'lijst', 'telt', 'over', 'geheim', 'punten', 'oud', 'getoond', 'grap', 'niemand']) {
+      for (const k of ['antw', 'vast', 'gesloten', 'geweigerd', 'oordeel', 'winnaar', 'missie', 'orde', 'lijst', 'telt', 'over', 'geheim', 'punten', 'oud', 'getoond', 'grap', 'niemand', 'poll', 'pollstem']) {
         wijziging[`quiz/${k}`] = null
       }
       zet(data, wijziging, { i: 0, onth: 0, ...GEWOON, tv: null, aftelTot: null, namen: true })
