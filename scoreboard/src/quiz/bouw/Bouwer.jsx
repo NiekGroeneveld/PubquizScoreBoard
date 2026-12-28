@@ -15,7 +15,7 @@ import Hulp from './Hulp'
 import { maakFiguur } from './figuur'
 import Rondes from './Rondes'
 import { schoon } from './schoon'
-import { Kies, Tekst } from './velden'
+import { Kies, Tekst, Vink } from './velden'
 import '../spel/nieuw.css'
 import './bouw.css'
 
@@ -62,13 +62,14 @@ function DeQuiz({ q, zet }) {
           <button key={id} type="button" aria-pressed={q.thema === id} style={{ backgroundImage: `url(${s.quiz.dak || s.decor})` }} onClick={() => zet({ thema: id })}>{id === 'vuurwerknacht' ? 'Oud en nieuw' : 'Kerst'}</button>
         ))}
       </fieldset>
+      <Vink label="Zonder iconen: alleen namen en woorden, geen figuren of plaatjes op de dia's" v={q.iconen === false} zet={(zonder) => zet({ iconen: zonder ? false : undefined })} />
       <Tekst label="Achtergrondmuziek" hulp="Een link van een afspeellijst op open.spotify.com. Mag leeg blijven." v={q.muziek} zet={(muziek) => zet({ muziek })} plek="https://open.spotify.com/playlist/..." />
     </section>
   )
 }
 
 /* ---------- 2: players ---------- */
-function Speler({ s, i, zet, weg }) {
+function Speler({ s, i, zet, weg, kaal }) {
   const [open, setOpen] = useState(false)
   const [melding, setMelding] = useState('')
   const eigen = s.figuur?.startsWith('data:')
@@ -86,14 +87,14 @@ function Speler({ s, i, zet, weg }) {
   }
   return (
     <li>
-      <img className="bw-fig" src={figuurVan({ ...s, naam: s.naam || String(i + 1) })} alt="" style={{ '--k': s.kleur }} />
+      {!kaal && <img className="bw-fig" src={figuurVan({ ...s, naam: s.naam || String(i + 1) })} alt="" style={{ '--k': s.kleur }} />}
       <div className="bw-speler">
         <input aria-label={`Naam van speler ${i + 1}`} placeholder={`Speler ${i + 1}`} maxLength={MAX_NAAM} value={s.naam} onChange={(e) => zet({ naam: e.target.value })} />
         <input type="color" aria-label={`Kleur van ${s.naam || `speler ${i + 1}`}`} value={s.kleur} onChange={(e) => zet({ kleur: e.target.value })} />
-        <button type="button" onClick={() => setOpen(!open)}>{s.figuur ? 'Ander figuur' : 'Kies een figuur'}</button>
+        {!kaal && <button type="button" onClick={() => setOpen(!open)}>{s.figuur ? 'Ander figuur' : 'Kies een figuur'}</button>}
         <button type="button" className="bw-weg" aria-label={`Haal ${s.naam || `speler ${i + 1}`} weg`} onClick={weg}>Weg</button>
       </div>
-      {open && (
+      {open && !kaal && (
         <div className="bw-figuren">
           <div className="bw-raster">
             {Object.entries(FIGUREN).map(([naam, url]) => (
@@ -122,6 +123,7 @@ function Spelers({ q, zet, onHulp }) {
     )
   }
   const lijst = q.spelers
+  const kaal = q.iconen === false
   const pas = (i, w) => zet({ spelers: lijst.map((s, n) => (n === i ? { ...s, ...w } : s)) })
   const erbij = () => {
     const vrij = KLEUREN.find((k) => !lijst.some((s) => s.kleur.toLowerCase() === k.toLowerCase())) || KLEUREN[lijst.length % KLEUREN.length]
@@ -135,18 +137,18 @@ function Spelers({ q, zet, onHulp }) {
     <section>
       <h2>De spelers</h2>
       <p>Wie doen er mee? Namen van teams mogen ook. Vragen over iemand gaan vanzelf mee als je een naam verandert.</p>
-      <ul className="bw-spelers">
+      <ul className={`bw-spelers ${kaal ? 'kaal' : ''}`}>
         {lijst.map((s, i) => (
-          <Speler key={s.id} s={s} i={i} zet={(w) => pas(i, w)} weg={() => zet({ spelers: lijst.filter((_, n) => n !== i), ...(q.spelleider === s.id && { spelleider: undefined }) })} />
+          <Speler key={s.id} s={s} i={i} kaal={kaal} zet={(w) => pas(i, w)} weg={() => zet({ spelers: lijst.filter((_, n) => n !== i), ...(q.spelleider === s.id && { spelleider: undefined }) })} />
         ))}
       </ul>
       <div className="bw-rij">
         {lijst.length < MAX_SPELERS && <button type="button" onClick={erbij}>Speler erbij</button>}
-        {lijst.some((s) => !s.figuur) && <button type="button" onClick={verdeel}>Geef iedereen een figuur</button>}
-        {lijst.some((s) => s.figuur) && <button type="button" onClick={() => zet({ spelers: lijst.map(({ figuur, ...s }) => s) })}>Speel zonder figuren</button>}
+        {!kaal && lijst.some((s) => !s.figuur) && <button type="button" onClick={verdeel}>Geef iedereen een figuur</button>}
+        {!kaal && lijst.some((s) => s.figuur) && <button type="button" onClick={() => zet({ spelers: lijst.map(({ figuur, ...s }) => s) })}>Speel zonder figuren</button>}
       </div>
       <Kies label="Spelleider" hulp="Staat de spelleider hierboven? Kies die persoon, dan speelt die niet mee." v={q.spelleider} zet={(spelleider) => zet({ spelleider })} opties={[['', 'Staat er niet bij'], ...lijst.map((s, i) => [s.id, s.naam || `Speler ${i + 1}`])]} />
-      <p className="bw-hulp">Figuren hoeven niet. Zonder figuur krijgt iemand een ballon met zijn letter. Wil je figuren die op jullie lijken? <button type="button" className="bw-link" onClick={onHulp}>Een AI kan je daarbij helpen</button>.</p>
+      {kaal ? <p className="bw-hulp">Deze quiz is zonder iconen. Wil je toch figuren, zet dat dan uit bij stap 1.</p> : <p className="bw-hulp">Figuren hoeven niet. Zonder figuur krijgt iemand een ballon met zijn letter. Wil je figuren die op jullie lijken? <button type="button" className="bw-link" onClick={onHulp}>Een AI kan je daarbij helpen</button>.</p>}
       {lijst.length < MIN_SPELERS && <p className="bw-fout">Er zijn minstens {MIN_SPELERS} spelers nodig.</p>}
     </section>
   )

@@ -1,0 +1,56 @@
+/* A quiz without icons: only names, words and bars, in both editions. The
+   pictures of a question itself (a photo, a hint) stay. */
+.mini-naam{display:inline-block;color:var(--pk);font-weight:700;line-height:1.1;overflow-wrap:anywhere}
+/* the title in the middle, names under it */
+.kaal .s-omslag .titel.groot.groot{top:270px}
+.kaal .s-omslag .onder.onder{top:560px}
+.kaal .lidnaam{bottom:150px}
+.k-naam{position:absolute;translate:-50% -50%;z-index:5;animation:naam .6s cubic-bezier(.2,1.7,.4,1) both;animation-delay:calc(.6s + var(--i)*420ms)}
+
+/* joining */
+.kaal .t-boom.t-boom{zoom:1;left:670px;right:70px;top:330px;grid-template-columns:repeat(3,1fr);gap:22px}
+.kaal .t-gast{height:150px;place-items:center}
+.kaal .t-leeg{inset:0;width:auto;height:auto;border-radius:24px}
+.kaal .t-in .naam{margin:0}
+
+/* rounds and questions */
+.kaal .rt.rt{width:1700px}
+.kaal.kaal .rt .ronde{font-size:190px}
+.kaal .laag.links{background:rgb(var(--diep,18 0 5)/.5)}
+.k-kaart{position:absolute;display:grid;place-items:center;border-radius:36px;background:rgb(var(--diep,18 0 5)/.8);box-shadow:0 0 0 7px var(--b);z-index:5}
+.k-kaart>b{font-size:calc(var(--s)*.36);line-height:1;color:var(--b)}
+.k-kaart .naam{animation:hap .6s cubic-bezier(.2,1.5,.4,1) both}
+.kaal .ver-rood{--b:#ff6b80}.kaal .ver-groen{--b:#35d58a}.kaal .ver-ivoor{--b:#ffe9b8}.kaal .ver-blauw{--b:#6cb0ff}
+.kaal .a-nr .k-kleur{font-size:32px;color:var(--b)}
+.kaal .t-dader.t-dader,.kaal .t-basic.t-basic{height:500px;align-content:center}
+.kaal :is(.t-dader,.t-basic,.t-had,.t-wie,.t-op,.a-wie) .naam{margin-top:0}
+.kaal .a-personen li>.naam{margin-top:0}
+.kaal.kaal .t-rij .naam{height:84px!important}
+.kaal .a-wie{width:auto}.kaal .a-opties .a-rij{gap:26px}.kaal .rt .uitleg{max-width:none}
+.kaal .t-rij .t-wie{height:90px;align-content:center}
+.kaal .t-plek.klaar::before{right:auto;left:50%;top:-56px;translate:-50%}
+.kaal .t-plek.beurt::before{top:-50px}
+.kaal .a-cel .mini-naam{font-size:min(44px,calc(300px/var(--n)));text-align:center;padding:0 6px}
+.kaal .t-inh .mini-naam{font-size:56px}.kaal .t-doek .mini-naam{font-size:120px}
+.kaal .zie .mini-naam,.kaal .t-doek .mini-naam{color:color-mix(in srgb,var(--pk) 55%,#000)}
+.kaal .a-rest .mini-naam+.mini-naam::before{content:'· ';color:#fff}
+.k-dicht{font-size:120px;line-height:1;color:var(--goud)}
+.kaal .t-regel2 .mini-naam{font-size:30px}
+
+/* many names under one name: one below the other */
+.kaal .a-personen .veel{grid-template-columns:1fr}.kaal .a-personen .veel .a-wie{width:auto;height:48px;align-content:center}.kaal .a-personen .veel .naam{scale:.8}
+
+/* scores: bars, with the title above them */
+.kaal.kaal .titel.stand{left:70px;right:auto;bottom:auto;top:34px;font-size:96px;text-align:left}
+.kaal.kaal:not(.nieuw) .titel.stand{left:0;right:0;top:170px;text-align:center}
+.k-staaf{position:absolute;top:0;left:50%;translate:-50%;height:1000px;border-radius:16px 16px 0 0;background:linear-gradient(var(--pk),color-mix(in srgb,var(--pk) 35%,#000) 460px)}
+.t-show .k-score{position:absolute;left:50%;bottom:100%;translate:-50%;padding-bottom:8px;font-size:72px;font-weight:700;line-height:1;color:#fff}
+.kaal .t-win .k-staaf{box-shadow:0 0 0 8px #fff,0 0 90px var(--pk)}
+.kaal .grond.grond{position:absolute;bottom:20px;z-index:7;translate:-50%;transform:none;filter:drop-shadow(0 3px 6px #000)}
+
+/* phones and the director */
+.kaal .gez{min-height:68px;justify-content:center}
+.kaal .slots .mini-naam{color:inherit}
+.regie.kaal .mini-naam,.tel.kaal .mini-naam{color:inherit;font-size:16px}
+.regie.kaal .mini-naam:has(+.mini-naam)::after,.tel.kaal .mini-naam:has(+.mini-naam)::after{content:','}
+.kaal .r-tel i{flex-wrap:wrap;justify-content:center}.kaal .r-tel em{width:auto;height:auto;border-radius:8px;padding:2px 9px;font-style:normal;font-size:14px;font-weight:700;color:#fff}

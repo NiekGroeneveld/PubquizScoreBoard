@@ -33,7 +33,7 @@ export const half = (n) => Math.round(n / 2)
 
 const regels = {
   wie: (p) => `${p} punten per goede persoon`,
-  meer: (p) => `${p} punten per goed icoon. In iemands top ${DUBBEL}? Dan ${2 * p}`,
+  meer: (p, { kaal }) => `${p} punten per ${kaal ? 'goede naam' : 'goed icoon'}. In iemands top ${DUBBEL}? Dan ${2 * p}`,
   keuze: (p) => `${p} punten voor het goede antwoord`,
   wijs: (p) => `${p} punten als je met de meesten meestemt`,
   tekst: (p) => `${p} punten voor het goede antwoord`,
@@ -124,7 +124,7 @@ export function maakQuiz(inhoud, naam = (id) => id) {
       punten,
       bonus,
       nummer: ++nummer,
-      regel: ronde.inzet ? 'Goed: je inzet erbij. Fout: je inzet eraf' : regels[ronde.soort](punten, { bonus, raders }),
+      regel: ronde.inzet ? 'Goed: je inzet erbij. Fout: je inzet eraf' : regels[ronde.soort](punten, { bonus, raders, kaal: inhoud.iconen === false }),
       vragen: vragen.map((v, i) => maakVraag(ronde, v, r, i, naam, isSpeler)),
     }
   })

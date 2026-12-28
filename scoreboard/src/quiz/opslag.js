@@ -76,7 +76,8 @@ export function laatsteQuiz() {
 
 // Works offline too: the game is created on this device and sent later.
 // `spelers`: the group's own list of players, if it has one.
-export function maakQuiz({ name, isPublic = true, style, spelers }) {
+// `iconen`: false for a quiz without icons.
+export function maakQuiz({ name, isPublic = true, style, spelers, iconen }) {
   const gameId = nieuwId()
   const nu = Date.now()
   bewaarLokaal(opBegin(gameId) + opId(), {
@@ -86,6 +87,7 @@ export function maakQuiz({ name, isPublic = true, style, spelers }) {
     createdAt: nu,
     lastUpdated: nu,
     ...(spelers && { 'quiz/spelers': spelers }),
+    ...(iconen === false && { 'quiz/iconen': false }),
   })
   return gameId
 }

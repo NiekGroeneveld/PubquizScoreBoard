@@ -14,14 +14,14 @@ const KLEUREN = [
   ['#2F7BFF', 'Blauw'],
   [PAPIERWIT, 'Gum'],
 ]
-const KLEURNAAM = { rood: 'Rood', groen: 'Groen', ivoor: 'Wit', blauw: 'Blauw' }
+export const KLEURNAAM = { rood: 'Rood', groen: 'Groen', ivoor: 'Wit', blauw: 'Blauw' }
 
 export function Gezicht({ id, gekozen, bezet, plek, disabled, onClick, children }) {
   const { stijl } = useContext(Thema)
   return (
     <button type="button" className={`gez ${gekozen ? 'kies' : ''} ${bezet ? 'bezet' : ''}`} aria-pressed={gekozen} aria-label={plek ? `${naamVan(id)}, plek ${plek}` : naamVan(id)} disabled={disabled} onClick={onClick}>
-      <img alt="" src={stijl.beeld[id]} />
-      <Naam id={id} breed={88} hoog={34} />
+      {!stijl.kaal && <img alt="" src={stijl.beeld[id]} />}
+      <Naam id={id} breed={88} hoog={stijl.kaal ? 50 : 34} />
       {plek > 0 && <i className="plek">{plek}</i>}
       {children}
     </button>
@@ -177,7 +177,7 @@ function Balken({ vraag, v, zet }) {
         vraag.opties[LETTERS.indexOf(x)]
       ) : (
         <>
-          <Mini id={x} />
+          <Mini id={x} bij />
           {naamVan(x)}
         </>
       )}

@@ -51,3 +51,5 @@
 .start.begin h1{font:400 64px/1.1 'Tilt Neon',sans-serif;color:#fff6da;text-shadow:0 0 5px #ffd98a,0 0 18px #f2b13c,0 0 60px rgba(242,177,60,.6)}
 .start.begin .hoofd{background:linear-gradient(#ffe7a3,#f2c14e 45%,#d59b2f);color:#2a1404}
 .sjabloon-rij{width:100%;display:grid;grid-template-columns:1fr auto;align-items:center;gap:14px}
+
+.bw-spelers.kaal>li{grid-template-columns:1fr}

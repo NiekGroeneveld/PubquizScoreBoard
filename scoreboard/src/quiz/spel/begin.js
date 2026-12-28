@@ -6,7 +6,7 @@ import { titelVan } from './loop'
 
 export function begin(inhoud) {
   const style = STIJLEN[inhoud.thema]?.quiz ? inhoud.thema : 'kerstnacht'
-  const id = maakQuiz({ style, name: titelVan(inhoud), spelers: inhoud.spelers })
+  const id = maakQuiz({ style, name: titelVan(inhoud), spelers: inhoud.spelers, iconen: inhoud.iconen })
   bewaarInhoud(id, inhoud)
   window.location.assign(`?game=${id}&mode=regie`)
 }

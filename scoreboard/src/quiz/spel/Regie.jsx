@@ -70,7 +70,7 @@ function volgendeNaam(b) {
     case 'inzet':
       return 'Sluit de inzet, toon de vraag'
     case 'goed':
-      if (!b.onthuld) return vraag.soort === 'rang' ? `Toon plek ${vraag.goed.length - b.regie.onth}` : b.data.stijl === 'vuurwerknacht' ? 'Steek de volgende vuurpijl af' : 'Open het volgende cadeau'
+      if (!b.onthuld) return vraag.soort === 'rang' ? `Toon plek ${vraag.goed.length - b.regie.onth}` : b.data.quiz.iconen === false ? 'Toon de volgende naam' : b.data.stijl === 'vuurwerknacht' ? 'Steek de volgende vuurpijl af' : 'Open het volgende cadeau'
       return daarna[straks.f || straks.s]
     case 'ronde':
       if (straks.s === 'orde') return 'Begin'
@@ -174,7 +174,7 @@ function Stuur({ b, acties }) {
 
 function Gezichtje({ id }) {
   const { stijl } = useContext(Thema)
-  return <img alt={naamVan(id)} src={stijl.beeld[id]} />
+  return stijl.kaal ? <span>{naamVan(id)}</span> : <img alt={naamVan(id)} src={stijl.beeld[id]} />
 }
 
 function Meldingen({ b, acties, laat, offline }) {

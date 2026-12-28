@@ -15,6 +15,7 @@ import Tv from './Tv'
 import './spel.css'
 import './tv.css'
 import './nieuw.css'
+import './kaal.css'
 
 const alle = () => SPELERS.map((s) => s.id)
 
@@ -133,7 +134,7 @@ function Leiding({ gameId, data, stijl, spel, offline, mode }) {
       setGeheim(sleutel)
       // The phones have to know who can play, so the names are not secret.
       zetSpelers(nieuw.spelers)
-      spel.current.wijzig({ 'quiz/inhoud': await versleutel(nieuw, sleutel), 'quiz/spelers': nieuw.spelers || null, ...(nieuw.spelers && { name: titelVan(nieuw) }) })
+      spel.current.wijzig({ 'quiz/inhoud': await versleutel(nieuw, sleutel), 'quiz/spelers': nieuw.spelers || null, 'quiz/iconen': nieuw.iconen === false ? false : null, ...(nieuw.spelers && { name: titelVan(nieuw) }) })
     },
     [gameId, geheim, setInhoud, setGeheim, spel]
   )

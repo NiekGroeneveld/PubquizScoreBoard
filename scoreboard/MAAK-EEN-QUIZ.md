@@ -30,11 +30,13 @@ Vraag de namen van iedereen die meespeelt, 2 tot 12. Teams mogen ook, dan is elk
 
 Geef iedereen een eigen kleur die duidelijk anders is dan die van de rest.
 
-### 3. De figuren: vraag dit altijd
+### 3. De figuren en iconen: vraag dit altijd
 
-Vraag letterlijk: **"Wil je figuren van de spelers in de quiz?"** Leg uit dat elk figuur groot op tv staat, bij de punten en op de telefoons, en dat de quiz zonder figuren ook af is. Er zijn drie manieren:
+Vraag letterlijk: **"Wil je figuren van de spelers in de quiz, of liever een ontwerp zonder iconen?"** Leg uit dat elk figuur groot op tv staat, bij de punten en op de telefoons. Er zijn vier manieren, en de quiz is met alle vier af:
 
-**A. Zonder figuren.** Iedereen krijgt een glimmende ballon in de eigen kleur met de eerste letter. Laat `figuur` weg.
+**Zonder iconen.** Strak en rustig: alleen namen, woorden en balken voor de punten. Geen figuren, geen ballonnen en geen plaatje bij een ronde, op tv, telefoon en laptop. Zet `"iconen": false` bovenaan in de quiz en laat `figuur` en `prop` weg. De achtergrond blijft, en foto's en hints die bij een vraag horen ook. Vraag dan niet verder naar figuren.
+
+**A. Een ballon met een letter.** Geen figuren, wel vrolijk: iedereen krijgt een glimmende ballon in de eigen kleur met de eerste letter. Laat `figuur` weg.
 
 **B. Kant-en-klare figuren.** Snel en leuk. Laat de spelleider voor iedereen een figuur kiezen, of verdeel ze zelf en laat dat goedkeuren. Dit zijn verzonnen figuren; zeg dus niet dat iemand erop lijkt.
 - Dieren: `vos`, `panda`, `leeuw`, `pinguin`, `tijger`, `koala`, `kikker`, `uil`, `beer`, `konijn`, `krokodil`, `flamingo`
@@ -96,6 +98,7 @@ Zeg wat de spelleider nog doet:
 
 - `id` is de naam in kleine letters, zonder spaties, accenten of leestekens. In de vragen verwijs je naar een speler met die `id`.
 - `titel`, `ondertitel`, `spelleider`, `figuur` en `muziek` (een link van open.spotify.com) mogen weg.
+- `"iconen": false` maakt een ontwerp zonder iconen. Laat het weg voor een quiz met iconen.
 - Staat de spelleider niet bij de spelers, laat `spelleider` dan weg.
 
 ### Elke ronde

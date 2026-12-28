@@ -4,12 +4,13 @@ import { Fragment, useContext, useEffect, useLayoutEffect, useRef, useState } fr
 import { rustig, useSchaal, useVuur } from '../podium'
 import { goedeLetters, hintsOpen, isDubbel, kandidaten, lees, letter, LETTERS, NIEMAND, zoveelStemmen } from './loop'
 import { SPELERS } from '../spelers'
-import { Antwoord, Hint, Kop, Mini, lichtVan, Naam, naamVan, teken, Tekening, Thema } from './Beeld'
+import { Antwoord, Figuur, Hint, Kop, Mini, lichtVan, Naam, naamVan, teken, Tekening, Thema } from './Beeld'
 import Media, { VraagMedia } from './Media'
 import { haalHoezen, useBestand } from './media'
 import { useKlok } from './klok'
 import { qrSvg } from './qr'
 import { SOORT } from '../bouw/soorten'
+import { KLEURNAAM } from './Invullen'
 
 // True `ms` after `aan` turns true, and at once when the slide opens that way.
 function useNa(aan, ms) {
@@ -93,10 +94,10 @@ function Omslag({ b }) {
       <p className="onder">{b.quiz.ondertitel || stijl.editie}</p>
       {alle.map((id, i) => (
         <div key={id} className="lid" style={{ left: plek(i) - maat / 2, width: maat, height: maat, top: (i % 2 ? 512 : 604) + (480 - maat) * (i % 2 ? 0 : 0.8), zIndex: i % 2 ? 1 : 2, '--i': i }}>
-          <img className="speler" src={stijl.beeld[id]} alt={naamVan(id)} width={maat} height={maat} />
+          <Figuur id={id} maat={maat} />
         </div>
       ))}
-      <div className="vloer" />
+      {!stijl.kaal && <div className="vloer" />}
       {alle.map((id, i) => (
         <div key={id} className="lidnaam" style={{ left: plek(i), '--i': i }}>
           <Naam id={id} breed={Math.min(stap - 6, 200)} hoog={116} />
@@ -107,6 +108,7 @@ function Omslag({ b }) {
 }
 
 function Join({ b, joinUrl }) {
+  const { stijl } = useContext(Thema)
   return (
     <>
       <Decor />
@@ -114,7 +116,7 @@ function Join({ b, joinUrl }) {
       <QuizTitel b={b} className="t-groot" maat={150} />
       <div className="t-qr">
         <img src={qrSvg(joinUrl)} alt="QR-code om mee te doen" />
-        <p>Scan en kies je icoon</p>
+        <p>{stijl.kaal ? 'Scan en kies je naam' : 'Scan en kies je icoon'}</p>
       </div>
       <div className={`t-boom ${b.spelers.length > 10 ? 'vol heel' : b.spelers.length > 8 ? 'vol' : ''}`}>
         {b.spelers.map((id) => (
@@ -131,6 +133,21 @@ function Join({ b, joinUrl }) {
   )
 }
 
+// Without icons: only the names, over the whole slide.
+function naamplek(i, n) {
+  const rij = n > 9 ? 4 : n < 5 ? 2 : 3
+  const rijen = Math.ceil(n / rij)
+  const r = Math.floor(i / rij)
+  const inRij = Math.min(rij, n - r * rij)
+  return { x: 960 + ((i % rij) - (inRij - 1) / 2) * (1740 / rij), y: 540 + (r - (rijen - 1) / 2) * Math.min(300, 960 / rijen) }
+}
+const Namen = ({ wie }) =>
+  wie.map((id, i) => (
+    <div key={id} className="k-naam" style={{ left: naamplek(i, wie.length).x, top: naamplek(i, wie.length).y, '--i': i }}>
+      <Naam id={id} breed={wie.length > 9 ? 390 : 500} hoog={wie.length > 6 ? 200 : 260} />
+    </div>
+  ))
+
 function Spelers({ b, vuur }) {
   const { stijl } = useContext(Thema)
   const alle = b.quiz.spelleider ? [b.quiz.spelleider, ...b.spelers] : b.spelers
@@ -140,22 +157,30 @@ function Spelers({ b, vuur }) {
   const maat = n > 9 ? 0.75 : 1
   const links = (1920 - rij * 610 * maat) / 2 + 15
   const boven = b.quiz.spelers ? (1080 - Math.ceil(n / rij) * 340 * maat) / 2 : 24
-  const plek = (i) => ({ x: links + (i % rij) * 610 * maat, y: boven + Math.floor(i / rij) * 340 * maat })
+  const plek = stijl.kaal ? (i) => naamplek(i, n) : (i) => ({ x: links + (i % rij) * 610 * maat, y: boven + Math.floor(i / rij) * 340 * maat })
   useEffect(() => {
     if (rustig) return
     const klokken = alle.map((id, i) =>
-      setTimeout(() => vuur.current?.knal(plek(i).x + 150 * maat, plek(i).y + 126 * maat, lichtVan(id), 70, 4), 900 + i * 420)
+      setTimeout(() => vuur.current?.knal(plek(i).x + (stijl.kaal ? 0 : 150 * maat), plek(i).y + (stijl.kaal ? 0 : 126 * maat), lichtVan(id), 70, 4), 900 + i * 420)
     )
     return () => klokken.forEach(clearTimeout)
     // Once, when the slide opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  if (stijl.kaal) {
+    return (
+      <>
+        <Decor ver />
+        <Namen wie={alle} />
+      </>
+    )
+  }
   return (
     <>
       <Decor ver />
       {alle.map((id, i) => (
         <div key={id} className="kaart" style={{ left: plek(i).x / maat, top: plek(i).y / maat, zoom: maat === 1 ? undefined : maat, '--i': i }}>
-          <img className="speler" src={stijl.beeld[id]} alt={naamVan(id)} width="300" height="300" />
+          <Figuur id={id} maat={300} />
           <Naam id={id} breed={350} hoog={190} />
         </div>
       ))}
@@ -169,9 +194,11 @@ function Ronde({ b }) {
     <>
       <Decor naam={b.ronde.decor} />
       <div className="laag links" />
-      <div className="rek">
-        <Plaat naam={[b.ronde.prop, SOORT[b.ronde.soort]?.prop].find((p) => stijl.quiz[p]) || stijl.prop} />
-      </div>
+      {!stijl.kaal && (
+        <div className="rek">
+          <Plaat naam={[b.ronde.prop, SOORT[b.ronde.soort]?.prop].find((p) => stijl.quiz[p]) || stijl.prop} />
+        </div>
+      )}
       <div className="rt">
         <p className="nr">Ronde {b.ronde.nummer}</p>
         <Titel className={`ronde ${b.ronde.naam.length > 20 ? 'lang' : ''}`}>{b.ronde.naam}</Titel>
@@ -217,6 +244,13 @@ function Cadeau({ id, papier, x, y, maat, open, wacht = 0, vuur }) {
     }
     eerder.current = uit
   }, [uit, id, x, y, maat, vuur])
+  if (stijl.kaal) {
+    return (
+      <div className={`k-kaart ver-${papier} ${uit ? 'uit' : ''}`} style={{ left: x - maat * 0.37, top: y - maat * 0.7, width: maat * 0.74, height: maat * 0.6, '--s': `${maat}px` }}>
+        {uit ? <Naam id={id} breed={maat * 0.66} hoog={maat * 0.4} /> : <b>?</b>}
+      </div>
+    )
+  }
   if (stijl.raket) {
     // A rocket that goes up, and then the person is there.
     return (
@@ -330,7 +364,7 @@ function VraagMeer({ b }) {
     <>
       <h1 className="titel t-lied" ref={titel}>{lied}</h1>
       <p className="t-artiest">{artiest}</p>
-      {!b.beeld && (hoes && mis !== hoes ? <img className="t-hoes" src={hoes} alt="" onError={() => setMis(hoes)} /> : <Plaat naam={stijl.plaat} className="t-plaat" />)}
+      {!b.beeld && (hoes && mis !== hoes ? <img className="t-hoes" src={hoes} alt="" onError={() => setMis(hoes)} /> : !stijl.kaal && <Plaat naam={stijl.plaat} className="t-plaat" />)}
       <div className={`t-had ${goed.length > 4 ? 'veel' : ''}`}>
         {goed.map((id, i) => (
           <div key={id} style={{ '--i': i }}>
@@ -355,7 +389,7 @@ function VraagKeuze({ b }) {
       {wie && top ? (
         <>
           <div className="t-basic">
-            <img className="speler" src={stijl.beeld[wie]} alt={naamVan(wie)} width="430" height="430" />
+            <Figuur id={wie} maat={430} />
             <Naam id={wie} breed={330} hoog={130} />
           </div>
           <ol className="t-top">
@@ -392,7 +426,7 @@ function Hints({ b, klein }) {
       {hints.map((h, i) => (
         <figure key={i} className={i < open ? 'open' : ''}>
           <b className="nr">{i + 1}</b>
-          <div>{i < open ? <Hint naam={h} /> : stijl.quiz.vraag ? <img className="dichte" src={stijl.quiz.vraag} alt="" /> : <span className="dichte">?</span>}</div>
+          <div>{i < open ? <Hint naam={h} /> : stijl.quiz.vraag && !stijl.kaal ? <img className="dichte" src={stijl.quiz.vraag} alt="" /> : <span className="dichte">?</span>}</div>
           {b.fase === 'goed' && hintnamen && <figcaption>{hintnamen[i]}</figcaption>}
         </figure>
       ))}
@@ -430,7 +464,7 @@ function VraagRang({ b, vuur }) {
               <i />
               {i >= vanaf && (
                 <strong>
-                  {woorden ? <em>{x}</em> : <><Mini id={x} /><Naam id={x} breed={170} hoog={56} /></>}
+                  {woorden ? <em>{x}</em> : <><Mini id={x} bij /><Naam id={x} breed={170} hoog={56} /></>}
                   {getal(i)}
                 </strong>
               )}
@@ -439,7 +473,7 @@ function VraagRang({ b, vuur }) {
         </ol>
         {b.fase !== 'goed' && (
           <div className={`t-los ${woorden && woorden.every((x) => /^\p{Extended_Pictographic}/u.test(x)) ? 'emoji' : ''}`}>
-            {woorden ? woorden.map((x) => <span key={x}>{x}</span>) : kandidaten(b.vraag).map((id) => <span key={id}><Mini id={id} /><Naam id={id} breed={190} hoog={60} /></span>)}
+            {woorden ? woorden.map((x) => <span key={x}>{x}</span>) : kandidaten(b.vraag).map((id) => <span key={id}><Mini id={id} bij /><Naam id={id} breed={190} hoog={60} /></span>)}
           </div>
         )}
       </>
@@ -475,7 +509,7 @@ function VraagVan({ b }) {
     <div className="t-opd">
       {opdracht ? (
         <div className="t-dader">
-          <img className="speler" src={stijl.beeld[van]} alt={naamVan(van)} width="500" height="500" />
+          <Figuur id={van} maat={500} />
           <Naam id={van} breed={430} hoog={160} />
         </div>
       ) : (
@@ -684,11 +718,12 @@ const Inhoud = ({ b, v, groot }) =>
 /* ---------- everyone's answers, by kind of question ---------- */
 // A person who answered, with the points once they are given.
 function Wie({ b, id, i }) {
+  const { stijl } = useContext(Thema)
   const n = b.oordeel(id)
   return (
     <span className="a-wie" style={{ '--i': i }}>
-      <Mini id={id} />
-      <Naam id={id} breed={130} hoog={42} />
+      <Mini id={id} bij />
+      <Naam id={id} breed={stijl.kaal ? Math.min(180, 1500 / b.spelers.length) : 130} hoog={stijl.kaal ? 70 : 42} />
       {n != null && <b className={n > 0 ? '' : 'mis'}>{teken(n)}</b>}
     </span>
   )
@@ -752,7 +787,7 @@ function PerSpeler({ b, wat }) {
       {b.spelers.map((id, i) => <Wie key={id} b={b} id={id} i={i} />)}
       {rijen.map((rij, r) => (
         <Fragment key={rij}>
-          <span className="a-nr">{soort === 'wie' ? (stijl.raket ? <img className={`ver-${rij} t-pijl`} src={stijl.raket} alt="" /> : <Plaat naam={`cadeau-${rij}-dicht`} />) : <b>{rij}</b>}</span>
+          <span className="a-nr">{soort === 'wie' ? (stijl.kaal ? <b className={`k-kleur ver-${rij}`}>{KLEURNAAM[rij]}</b> : stijl.raket ? <img className={`ver-${rij} t-pijl`} src={stijl.raket} alt="" /> : <Plaat naam={`cadeau-${rij}-dicht`} />) : <b>{rij}</b>}</span>
           {b.spelers.map((id, i) => {
             const x = wat(id)?.[r]
             return (
@@ -824,6 +859,8 @@ function Antwoorden({ b }) {
                   <Inhoud b={b} v={v} />
                   {!tekenen && <Stempel b={b} id={id} />}
                 </>
+              ) : stijl.kaal ? (
+                <b className="k-dicht">?</b>
               ) : (
                 <Plaat naam={stijl.raket ? 'vraag' : `cadeau-${i % 2 ? 'groen' : 'rood'}-dicht`} className="t-pakje" />
               )}
@@ -951,7 +988,7 @@ function Stand({ b, vuur }) {
   const max = Math.max(...alle)
   const y = (n) => {
     const deel = max === min ? 0.5 : (n - min) / (max - min)
-    return stijl.raket ? stijl.hoogte(deel) : max === min ? 540 : 570 - deel * 400
+    return stijl.kaal ? 760 - deel * (stijl.raket ? 440 : 340) : stijl.raket ? stijl.hoogte(deel) : max === min ? 540 : 570 - deel * 400
   }
 
   const eind = b.st.s === 'eind'
@@ -981,7 +1018,12 @@ function Stand({ b, vuur }) {
           className={`kolom t-kolom ${winst && top.includes(id) ? 't-win' : ''}`}
           style={{ left: 960 + (i - (b.spelers.length - 1) / 2) * stap, top: y(waarde(id)), '--i': i, '--pk': lichtVan(id) }}
         >
-          {stijl.raket ? (
+          {stijl.kaal ? (
+            <>
+              <i className="k-staaf" style={{ width: Math.min(150, stap - 24) }} />
+              <b className="k-score"><Getal van={oud[id] || 0} naar={waarde(id)} /></b>
+            </>
+          ) : stijl.raket ? (
             <>
               <i className="spoor" />
               <img className="raket" src={stijl.raket} alt="" />
@@ -1000,7 +1042,7 @@ function Stand({ b, vuur }) {
           )}
         </div>
       ))}
-      {stijl.raket && b.spelers.map((id, i) => (
+      {(stijl.raket || stijl.kaal) && b.spelers.map((id, i) => (
         <div key={id} className="grond" style={{ left: 960 + (i - (b.spelers.length - 1) / 2) * stap }}>
           <Naam id={id} breed={Math.min(200, stap - 8)} hoog={96} />
         </div>

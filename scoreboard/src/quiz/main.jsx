@@ -106,10 +106,11 @@ function Quiz() {
 
   // The players of this game, before anything of it is drawn.
   const lijst = JSON.stringify(data?.quiz?.spelers || null)
+  const kaal = data?.quiz?.iconen === false
   const stijl = useMemo(() => {
     zetSpelers(JSON.parse(lijst))
-    return stijlVoor(data?.stijl)
-  }, [lijst, data?.stijl])
+    return stijlVoor(data?.stijl, kaal)
+  }, [lijst, data?.stijl, kaal])
   const naam = data?.naam
   useEffect(() => {
     if (naam) document.title = naam

@@ -46,6 +46,7 @@ export function controleer(inhoud, { platen = [], figuren = [] } = {}) {
   const speler = (id, waar) => eis(isSpeler(id), waar, `"${id}" is geen speler. Kies uit: ${spelers.map((s) => s.id).join(', ')}`)
   // A picture is a file on the computer, or one that comes with the program.
   const plaatje = (x) => isTekst(x) && (isBestand(x) || platen.includes(x))
+  eis(inhoud?.iconen == null || typeof inhoud.iconen === 'boolean', 'Iconen', 'geef true of false')
   eis(inhoud?.titel == null || isTekst(inhoud.titel), 'Titel', 'is geen tekst')
   if (!Array.isArray(inhoud?.rondes) || !inhoud.rondes.length) throw new Error('Er staan geen rondes in')
   const spotify = (link) => link == null || /^https:\/\/open\.spotify\.com\/[\w/-]+/.test(link)

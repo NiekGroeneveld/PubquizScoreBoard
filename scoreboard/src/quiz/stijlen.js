@@ -43,9 +43,17 @@ export const STIJLEN = {
 }
 
 // The style with the players of the game that is open.
-export function stijlVoor(thema) {
+// `kaal`: a quiz without icons (`"iconen": false`). Then names stand alone and the
+// slides have no figures, gifts, rockets or other pictures (see spel/kaal.css).
+export function stijlVoor(thema, kaal) {
   const stijl = STIJLEN[thema] || STIJLEN.kerstnacht
-  if (!eigenLijst()) return stijl
-  const beeld = Object.fromEntries(SPELERS.map((s) => [s.id, figuurVan(s)]))
-  return { ...stijl, beeld, ...maakStijl(!stijl.raket, beeld), ...(stijl.raket && { sneeuw: stijl.sneeuw }) }
+  if (!eigenLijst() && !kaal) return stijl
+  const beeld = eigenLijst() ? Object.fromEntries(SPELERS.map((s) => [s.id, figuurVan(s)])) : stijl.beeld
+  return {
+    ...stijl,
+    beeld,
+    ...maakStijl(!stijl.raket, beeld, kaal),
+    ...(stijl.raket && { sneeuw: stijl.sneeuw }),
+    ...(kaal && { kaal, klasse: `${stijl.klasse || ''} kaal`.trim() }),
+  }
 }
