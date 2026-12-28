@@ -5,6 +5,7 @@ import { SPELERS } from '../spelers'
 import { openPakket } from './pakket'
 import { FILM, goedeLetters, goedTekst, half, heeftFilm, hintsOpen, kandidaten, lees, letter, moetPunten, niemandPunten, NIEMAND, ordePunten, WINNAAR } from './loop'
 import { GRAPPEN, zoveel } from './grappen'
+import Melding from './Melding'
 import SnelStemmen from './SnelStemmen'
 import Instellingen, { samenvatting } from './Instellingen'
 import { useWakker } from '../podium'
@@ -1013,6 +1014,7 @@ export default function Regie({ b: spelBeeld, acties, spel, offline, links, onBe
   const antwoord = toon.vraag && HEEFT_GOED(toon.vraag) && goedTekst(toon, naamVan)
   return (
     <main className={`regie kerstnacht ${stijl.klasse || ''}`}>
+      <Melding b={b} geluid={geluid.keuze} className="r-nieuws" />
       <header className="r-boven">
         {breed && (
           <figure className="r-nu">

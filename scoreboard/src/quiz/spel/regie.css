@@ -113,3 +113,5 @@
 .r-gevonden li{display:flex;align-items:center;gap:6px;min-height:42px;padding:3px 8px;border:1.5px solid var(--lijn2,#dfcfb0);border-radius:8px;font-weight:700}.regie .r-gevonden button{flex:none;width:auto;height:auto;min-height:0;padding:0;border:0;background:none;opacity:1}.r-gevonden img{width:28px;height:28px}
 .r-tvknop:empty{display:none}
 .regie .r-extra[hidden]{display:none}
+/* What was just switched, at the top in the middle. */
+.r-nieuws{position:fixed;left:50%;top:0;translate:-50% 0;z-index:40;width:max-content;max-width:calc(100vw - 24px);pointer-events:none}.r-nieuws p{margin:0;padding:11px 26px 13px;border-radius:0 0 14px 14px;background:var(--groen,#0c5438);color:#fff;font-size:19px;font-weight:700;text-align:center;box-shadow:0 0 0 2px var(--goud),0 12px 34px rgba(0,0,0,.5);animation:t-nieuws 4s both}

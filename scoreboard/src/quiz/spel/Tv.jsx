@@ -7,6 +7,7 @@ import { SPELERS } from '../spelers'
 import { Antwoord, Figuur, Hint, Kop, Mini, lichtVan, Naam, naamVan, teken, Tekening, Thema } from './Beeld'
 import Media, { VraagMedia } from './Media'
 import { haalHoezen, useBestand } from './media'
+import Melding from './Melding'
 import { StemTv } from './SnelStemmen'
 import { GRAPPEN, GRAPTIJD } from './grappen'
 import { useKlok } from './klok'
@@ -1125,23 +1126,6 @@ function StandDicht({ b }) {
   )
 }
 
-// Says it out loud when a rule changes in the middle of something.
-function Nieuws({ b }) {
-  const nu = b.regels.map((r) => r.lang).join('|')
-  const vorig = useRef(nu)
-  const [tekst, setTekst] = useState(null)
-  useEffect(() => {
-    const oud = vorig.current.split('|')
-    vorig.current = nu
-    const nieuw = nu.split('|').filter((x) => x && !oud.includes(x))
-    if (!nieuw.length) return setTekst(null)
-    setTekst(nieuw.at(-1))
-    const t = setTimeout(() => setTekst(null), 5000)
-    return () => clearTimeout(t)
-  }, [nu])
-  return tekst && <p className="t-nieuws" key={tekst}><b>Nieuw</b>{tekst}</p>
-}
-
 // An extra from the director, over whatever is on the slide.
 function Grap({ b }) {
   const { grap } = b.data.quiz
@@ -1233,7 +1217,6 @@ function Dia({ b: alles, schaal, className, joinUrl, klein, stand }) {
     <div className={`podium s-${b.st.s} ${kleur ? 'gekleurd' : ''} ${eigen && b.beeld ? 'met-beeld' : ''} ${b.regie.vol ? 'vol' : ''} ${className}`} ref={podium} style={kleur ? { ...schaal, '--accent': kleur.accent, '--op': kleur.op, '--titel': kleur.titel } : schaal} data-f={b.fase}>
       <Soort b={b} vuur={vuur} joinUrl={joinUrl} stil={klein || b.inst.filmStil} rust={stand ? 'stand' : className === 'oud'} />
       <Klok b={b} />
-      {className !== 'oud' && !stand && <Nieuws b={b} />}
     </div>
   )
 }
@@ -1279,7 +1262,7 @@ export default function Tv({ b, joinUrl, klein, stand }) {
       {oud && oud.key !== key && <Dia key={oud.key} b={oud.b} schaal={schaal} className="oud" joinUrl={joinUrl} klein={klein} stand={stand} />}
       <Dia key={key} b={b} schaal={schaal} className={richting ? 'in' : ''} joinUrl={joinUrl} klein={klein} stand={stand} />
       </div>
-      {!stand && <div className="podium t-extra" style={schaal}><StemTv b={b} /><Erbij b={b} /><Grap b={b} /></div>}
+      {!stand && <div className="podium t-extra" style={schaal}><StemTv b={b} /><Erbij b={b} /><Grap b={b} /><Melding b={b} className="t-nieuws" /></div>}
     </div>
   )
 }
