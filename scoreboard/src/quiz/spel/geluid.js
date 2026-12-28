@@ -166,7 +166,7 @@ export const moment = (b) => ({
   klaar: b.onthuld,
   optv: Object.values(b.tv).filter(Boolean).length,
   punten: b.data.regels.length,
-  genoemd: Object.keys(b.lijst?.open || {}).length,
+  genoemd: b.lijst?.gevonden?.size || Object.keys(b.lijst?.open || {}).length,
   uit: b.lijst?.uit.length || 0,
 })
 export function klankVoor(van, naar) {
@@ -180,4 +180,37 @@ export function klankVoor(van, naar) {
   if (naar.genoemd > van.genoemd) return 'goed'
   if (naar.uit > van.uit) return 'dicht'
   return naar.punten > van.punten ? 'punten' : null
+}
+
+// The sound of a video file, read once. Gives a function that plays it from a
+// moment on: { begin(): where it is now, stop() }. The last three stay, for a
+// video that is played again and its answer.
+const sporen = new Map()
+export function geluidspoor(naam, blob) {
+  const oud = sporen.get(naam)
+  if (oud?.maat === blob.size) return oud.klaar
+  maakWakker()
+  const lees = async () => {
+    const klank = await ctx.decodeAudioData(await blob.arrayBuffer())
+    return (plek) => {
+      if (ctx.state !== 'running' || plek >= klank.duration) return {}
+      const bron = ctx.createBufferSource()
+      bron.buffer = klank
+      bron.connect(ctx.destination)
+      const van = ctx.currentTime
+      bron.start(0, Math.max(0, plek))
+      return {
+        begin: () => plek + ctx.currentTime - van,
+        stop: () => {
+          bron.stop()
+          bron.disconnect()
+        },
+      }
+    }
+  }
+  const klaar = lees()
+  klaar.catch(() => sporen.delete(naam))
+  sporen.set(naam, { maat: blob.size, klaar })
+  while (sporen.size > 3) sporen.delete(sporen.keys().next().value)
+  return klaar
 }

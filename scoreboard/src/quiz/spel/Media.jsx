@@ -2,14 +2,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { letter } from './loop'
 import { Kop, Naam } from './Beeld'
-import { kerstdeun } from './geluid'
+import { kerstdeun, magGeluid } from './geluid'
+import { geefDeun, geefSpoor } from './spoor'
 import { bestandenVan, bewaarBestanden, isKlank, luister, mediaVan, muziekVan, pasAan, roep, useBestand, useStatus } from './media'
 
 export const plekBal = (vraag, bestand) => (vraag.bal ? (bestand?.bal ?? (vraag.bal === true ? null : vraag.bal)) : null)
 
 // With the answer the whole video plays, from start to end and with its sound.
 // Before that, `stop`, `begin` and `stil` keep the answer hidden.
-function Film({ b, url, stil, rust, onVorm }) {
+function Film({ b, naam, url, stil, rust, onVorm }) {
   const el = useRef(null)
   const { fase } = b
   const uit = fase === 'goed'
@@ -23,6 +24,8 @@ function Film({ b, url, stil, rust, onVorm }) {
   const muziek = useBestand(!stil && fase === 'lees' ? muziekVan(b.vraag) : null)?.url
   const dempt = Boolean(stil || (b.vraag.stil && !uit))
   const verder = useRef(() => {})
+  // Ends the sound from another window, while that plays.
+  const elders = useRef(null)
   useEffect(() => {
     const v = el.current
     if (rust) {
@@ -39,13 +42,17 @@ function Film({ b, url, stil, rust, onVorm }) {
     let kader
     let weg = false
     let zwijg = null
+    const stilElders = () => {
+      elders.current?.()
+      elders.current = null
+    }
     const stilte = () => {
       zwijg?.()
       zwijg = null
     }
     const begeleid = async () => {
       let uitzetten = null
-      if (deun) uitzetten = await kerstdeun()
+      if (deun) uitzetten = (await kerstdeun()) || geefDeun()
       else if (muziek) {
         const plaat = new Audio(muziek)
         plaat.loop = true
@@ -63,14 +70,20 @@ function Film({ b, url, stil, rust, onVorm }) {
     }
     const start = async () => {
       v.currentTime = speelt || fase === 'lees' ? begin : Math.min(tot, Math.max(0, v.duration - 0.1))
-      if (!speelt) return
+      if (!speelt) {
+        // Another window may have to give the sound, so it reads that beforehand.
+        if (!dempt) [naam, b.vraag.antwoordfoto].filter(Boolean).forEach((x) => roep({ soort: 'spoor?', naam: x }))
+        return
+      }
       v.muted = dempt
       try {
         await v.play()
       } catch (err) {
-        // Sound needs one click in this window. The picture can go on.
+        // Sound needs one click in this window. The picture can go on, and
+        // another window plays the sound.
         if (weg || err.name !== 'NotAllowedError') return
         v.muted = true
+        elders.current ??= geefSpoor(naam, v)
         roep({ soort: 'stil' })
         await v.play().catch(() => {})
       }
@@ -87,6 +100,7 @@ function Film({ b, url, stil, rust, onVorm }) {
     else v.addEventListener('loadedmetadata', start, { once: true })
     return () => {
       weg = true
+      stilElders()
       stilte()
       v.removeEventListener('pause', stilte)
       cancelAnimationFrame(kader)
@@ -107,6 +121,9 @@ function Film({ b, url, stil, rust, onVorm }) {
     const klik = () => {
       const v = el.current
       const speelde = !v.paused
+      // From here on it has its own sound.
+      elders.current?.()
+      elders.current = null
       v.muted = dempt
       // Safari stops a video that gets its sound back.
       if (speelde && v.paused) v.play().catch(() => {})
@@ -164,7 +181,7 @@ function Stuk({ b, naam, i, stil, rust }) {
         <Beeldje bestand={bestand} vorm={vorm} onMaat={setMaat}>
           {(meet) =>
             bestand.film ? (
-              <Film b={b} url={bestand.url} stil={stil} rust={rust} onVorm={meet} />
+              <Film b={b} naam={naam} url={bestand.url} stil={stil} rust={rust} onVorm={meet} />
             ) : (
               <img src={bestand.url} alt="" onLoad={(e) => meet(e.target.naturalWidth, e.target.naturalHeight)} />
             )
@@ -350,6 +367,7 @@ export function MediaMelding({ b }) {
   const stand = useStatus(namen)
   const bestand = useBestand(b.vraag?.media?.[0])
   const plek = b.fase === 'lees' && bestand && mistPlek(b.vraag, bestand)
+  const hier = magGeluid()
   // A blocked video, or a TV window that says beforehand it may not make sound.
   const [stil, setStil] = useState(false)
   const [blok, setBlok] = useState(false)
@@ -365,7 +383,7 @@ export function MediaMelding({ b }) {
     <>
       {mis.length > 0 && <div className="r-meld"><b>Kan niet op tv:</b> {mis.join(', ')}. Kies de bestanden bij Quiz.</div>}
       {plek && <div className="r-meld"><b>Dit staat nog niet op tv.</b> Wijs eerst {plek} aan, bij Quiz.</div>}
-      {(stil || blok) && <div className="r-meld"><b>De tv mag nog geen geluid maken.</b> Klik één keer op het venster van de tv.</div>}
+      {(stil || blok) && <div className="r-meld"><b>De tv mag nog geen geluid maken.</b> {hier ? 'Het geluid van filmpjes komt daarom uit dit venster. Liever uit de tv? Klik één keer op het venster van de tv.' : 'Klik één keer op dit scherm, of op het venster van de tv.'}</div>}
     </>
   )
 }

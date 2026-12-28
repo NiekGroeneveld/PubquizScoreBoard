@@ -11,6 +11,7 @@ import { useKlok } from './klok'
 import { knoppen } from './knoppen'
 import { LAPTOP, Toets } from './Toets'
 import { Bestanden, MediaMelding } from './Media'
+import { useSpoor } from './spoor'
 import Muziek from './Muziek'
 import { TvKnoppen, useToetsen, useTv } from './Schermen'
 import Spelers, { Telefoons, useControle } from './Spelers'
@@ -797,6 +798,7 @@ export default function Regie({ b: spelBeeld, acties, spel, offline, links, onBe
   const controle = useControle(spelBeeld, spel)
   const b = { ...spelBeeld, ...controle }
   const laat = acties.teLaat()
+  useSpoor(false)
 
   // Looking back moves this screen only. The step kept here is the right answer
   // of that question; "antw" is one step before it.

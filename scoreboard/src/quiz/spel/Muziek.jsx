@@ -116,7 +116,7 @@ function Proef() {
       {uitslag && (
         <p className="m-let" role="status">
           Dit scherm: {uitslag.hier == null ? 'even wachten' : uitslag.hier ? 'speelt' : 'geblokkeerd door de browser'}.{' '}
-          Tv: {uitslag.tv == null ? 'even wachten' : uitslag.tv === 'weg' ? 'niet open' : uitslag.tv ? 'speelt' : 'geblokkeerd. Klik één keer op het venster van de tv'}.{' '}
+          Tv: {uitslag.tv == null ? 'even wachten' : uitslag.tv === 'weg' ? 'niet open' : uitslag.tv ? 'speelt' : 'geblokkeerd. Filmpjes klinken nu via dit scherm. Klik één keer op het venster van de tv voor geluid daar'}.{' '}
           {uitslag.hier && uitslag.tv === true && 'Hoor je niets? Kijk bij Geluid op je Mac welke uitvoer is gekozen.'}
         </p>
       )}
