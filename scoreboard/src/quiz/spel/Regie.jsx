@@ -3,7 +3,7 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { SPELERS } from '../spelers'
 import { openPakket } from './pakket'
-import { FILM, goedeLetters, goedTekst, half, heeftFilm, hintsOpen, kandidaten, lees, letter, moetPunten, niemandPunten, NIEMAND, ordePunten, WINNAAR } from './loop'
+import { FILM, goedeLetters, goedTekst, half, heeftFilm, hintsOpen, kandidaten, lees, letter, moetPunten, niemandPunten, NIEMAND, ordePunten, vraagVan, WINNAAR } from './loop'
 import { GRAPPEN, zoveel } from './grappen'
 import Melding from './Melding'
 import SnelStemmen from './SnelStemmen'
@@ -45,12 +45,15 @@ const FASE = {
 
 function volgendeNaam(b) {
   const { fase, vraag, quiz, i } = b
+  if (b.poll?.toon && b.poll.vormen) return b.poll.winnaars.length === 1 ? `Zo spelen we: ${b.poll.winnaars[0].tekst}` : 'Gelijk. Kies zelf hoe jullie spelen'
   if (b.poll) return b.poll.toon ? 'Klaar met stemmen, terug naar de quiz' : 'Toon de uitslag van de stemming'
   let j = i + 1
   while (!b.bezoekbaar(j)) j++
   const straks = quiz.loop[j]
-  const wie = straks?.f === 'lees' && quiz.rondes[straks.r].vragen[straks.q].van
+  const wie = straks?.f === 'lees' && vraagVan(quiz, straks).van
   const daarna = { ronde: 'Volgende ronde', stand: 'Toon de tussenstand', eind: 'Toon de einduitslag', lees: wie ? `Volgende: ${naamVan(wie)}` : 'Volgende vraag', inzet: 'Laat ze inzetten', lijst: 'Volgende lijst' }
+  // After an example: another one, a vote, or the real questions.
+  const naVoorbeeld = straks?.x != null ? 'Volgende voorbeeld' : b.ronde?.voorbeelden.some((v) => v.vorm) ? 'Laat ze kiezen hoe jullie spelen' : 'Nu voor het echt'
   switch (fase) {
     case 'omslag':
       return 'Laat iedereen meedoen'
@@ -80,6 +83,7 @@ function volgendeNaam(b) {
     case 'orde':
       return b.orde.klaar ? daarna[straks.s] : 'Geef de punten'
     case 'lijst':
+      if (b.vb && b.lijst.toon) return naVoorbeeld
       if (b.lijst.klaar) return daarna[straks.f || straks.s]
       if (b.lijst.typ) return !b.lijst.dicht ? `Nog ${b.inst.tel} tellen` : !b.lijst.toon ? 'Toon de hele lijst' : b.inst.poort ? 'Geef de punten en ga door' : 'Geef de punten'
       return b.lijst.toon ? 'Geef de punten' : b.lijst.af ? 'Toon de hele lijst' : `${naamVan(b.lijst.beurt)} is aan de beurt`
@@ -94,11 +98,13 @@ function volgendeNaam(b) {
       return 'Sluit de inzet, toon de vraag'
     case 'goed':
       if (!b.onthuld) return vraag.soort === 'rang' ? `Toon plek ${vraag.goed.length - b.regie.onth}` : b.data.quiz.iconen === false ? 'Toon de volgende naam' : b.data.stijl === 'vuurwerknacht' ? 'Steek de volgende vuurpijl af' : 'Open het volgende cadeau'
+      if (b.vb) return naVoorbeeld
       if (niemandPunten(b)) return 'Nog niemand heeft punten'
       if (moetPunten(b)) return 'Geef de punten en ga door'
       return daarna[straks.f || straks.s]
     case 'ronde':
       if (straks.s === 'orde') return 'Begin'
+      if (straks.x != null) return 'Begin met een voorbeeld'
       if (straks.f === 'lijst') return 'Toon de lijst'
       return straks.s === 'inzet' ? 'Laat ze inzetten' : wie ? `Begin met ${naamVan(wie)}` : 'Toon de vraag'
     default:
@@ -146,6 +152,7 @@ function Waar({ b, antwoord, live, terug, children }) {
     <div className="r-waar">
       <p className="r-ronde">
         <b>{b.ronde?.naam || b.quiz.titel}</b>
+        {b.vb && <span>Voorbeeld, telt niet mee</span>}
         {b.teller && <span>{b.teller.soort} {b.teller.n} van {b.teller.van}</span>}
         <em className={live === 'Live' ? 'ja' : ''}>{live}</em>
       </p>
@@ -176,11 +183,11 @@ function Stuur({ b, acties }) {
         {b.finale && !b.finale.volgende ? (
           <Zeker className="r-hoofd" vraag="Ja, wis alle punten" onZeker={acties.opnieuw}>Opnieuw beginnen</Zeker>
         ) : (
-          <button type="button" className="r-hoofd" disabled={!b.poll && (b.wacht || niemandPunten(b))} onClick={acties.verder}>{verder}<Toets>→</Toets></button>
+          <button type="button" className="r-hoofd" disabled={b.poll ? Boolean(b.poll.toon && b.poll.vormen && b.poll.winnaars.length !== 1) : b.wacht || niemandPunten(b)} onClick={acties.verder}>{verder}<Toets>→</Toets></button>
         )}
       </div>
-      <div className="r-extra" hidden={Boolean(b.poll)}>
-        {niemandPunten(b) && <Zeker vraag="Zeker? Tik nog een keer" onZeker={acties.niemandGoed}>Niemand had het goed, ga door</Zeker>}
+      <div className="r-extra" hidden={Boolean(b.poll && !b.poll.vormen)}>
+        {!b.poll && niemandPunten(b) && <Zeker vraag="Zeker? Tik nog een keer" onZeker={acties.niemandGoed}>Niemand had het goed, ga door</Zeker>}
         {knoppen(b, acties).map(({ toets, tekst, doe }) => (
           <button key={toets} type="button" className={{ P: 'r-auto', X: 'r-fout' }[toets]} onClick={doe}><Toets>{toets}</Toets>{tekst}</button>
         ))}
@@ -352,7 +359,7 @@ function Zij({ b, acties, onOpen }) {
         {rij.map((id) => {
           const [soort, tekst] = nu(id)
           const uit = beurt && lijst.uit.includes(id)
-          const n = !b.vraag || b.st.s !== 'vraag' ? null : beurt ? lijst.klaar ? lijst.punten(id) : lijst.genoemd(id) : lijst ? lijst.punten(id) : b.oordeel(id)
+          const n = !b.vraag || b.vb || b.st.s !== 'vraag' ? null : beurt ? lijst.klaar ? lijst.punten(id) : lijst.genoemd(id) : lijst ? lijst.punten(id) : b.oordeel(id)
           return (
             <li key={id} className={beurt && id === lijst.beurt ? 'nu' : uit ? 'uit' : ''}>
               <i className={`r-stip ${verbinding(b, id)[0]}`} title={verbinding(b, id)[1]} />
@@ -501,7 +508,7 @@ function Orde({ b, acties }) {
 function LijstVorm({ b, acties }) {
   const { lijst } = b
   const bezig = lijst.typ ? lijst.dicht || b.spelers.some((id) => lijst.van[id].length) : lijst.gedaan.length || lijst.toon
-  if (bezig) return null
+  if (bezig || b.vb) return null
   return (
     <div className="r-vorm" role="group" aria-label="Zo speel je deze lijst">
       <span>Deze lijst:</span>
@@ -605,6 +612,7 @@ function Voorlezen({ vraag }) {
 // What the director has to do now, in one line, and how it works.
 function taak(b) {
   const { fase, vraag, lijst } = b
+  if (b.poll?.vormen) return ['Ze kiezen hoe jullie spelen', `${b.poll.n} van ${b.spelers.length} stemden. Jij mag ook zelf kiezen, met de knoppen hierboven.`]
   const pijl = LAPTOP ? 'Daarna: de pijl naar rechts.' : 'Daarna: de grote knop.'
   if (lijst?.typ) {
     if (!lijst.dicht) return [lijst.max ? 'Samen raden' : 'Iedereen typt', `${lijst.gevonden.size} van de ${vraag.regels.length} gevonden. ${lijst.claim ? 'Wie het eerst is, krijgt het punt.' : lijst.max ? 'Tik een antwoord aan als het toch goed of fout is.' : 'Elk goed antwoord telt.'}`]
@@ -625,9 +633,10 @@ function taak(b) {
     case 'open': return ['Wacht op de antwoorden', 'Gelijke antwoorden staan bij elkaar.']
     case 'stem': return ['Ze stemmen', '']
     case 'dicht': return ['Alle antwoorden zijn binnen', 'Op tv staat nog niets. Jij ziet ze al.']
-    case 'antw': return vraag.soort === 'tekst' ? ['Kijk de antwoorden na', 'De quiz deed al een voorstel. Tik om te wijzigen.'] : ['Bekijk de antwoorden', 'Hierna komt het goede antwoord.']
+    case 'antw': return vraag.soort === 'tekst' && !b.vb ? ['Kijk de antwoorden na', 'De quiz deed al een voorstel. Tik om te wijzigen.'] : ['Bekijk de antwoorden', 'Hierna komt het goede antwoord.']
     default:
       if (!b.onthuld) return ['Onthul het antwoord', pijl]
+      if (b.vb) return ['Dit was het voorbeeld', 'Niemand krijgt hier punten voor.']
       if (niemandPunten(b)) return ['Nog niemand heeft punten', 'Keur een antwoord goed, of tik boven op Niemand had het goed.']
       if (b.nagekeken) return ['De punten zijn gegeven', 'Klopt er iets niet? Wijzig het hier, of gebruik − en + rechts.']
       return b.kanNakijken ? ['De quiz telt de punten', b.regie.geef ? 'Ze komen vanzelf.' : pijl] : ['Kijk de antwoorden na', 'De quiz deed al een voorstel. Tik om te wijzigen.']
@@ -635,7 +644,7 @@ function taak(b) {
 }
 
 // How the marks look: a suggestion, and points that are given.
-const nakijkt = (b) => b.st.s === 'vraag' && !b.lijst && (b.fase === 'goed' || (b.vraag.soort === 'tekst' && b.fase !== 'lees' && !b.invoer && b.fase !== 'stem'))
+const nakijkt = (b) => b.st.s === 'vraag' && !b.vb && !b.lijst && (b.fase === 'goed' || (b.vraag.soort === 'tekst' && b.fase !== 'lees' && !b.invoer && b.fase !== 'stem'))
 function Taak({ b, tab, terug }) {
   if (tab !== 'antw') return null
   // Whose turn it is stands right above the players.

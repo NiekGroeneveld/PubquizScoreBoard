@@ -108,3 +108,4 @@
 .zeker .hoofd{display:grid;justify-items:center;gap:2px;padding:9px 12px}.zeker .hoofd small{font-size:14px;font-weight:600;line-height:1.2;opacity:.9}
 .tel .keuzes:has(~.zeker) button,.tel :has(~.zeker) .keuzes button{min-height:62px}
 @media(max-height:600px){.tel .keuzes:has(~.zeker),.tel :has(~.zeker) .keuzes{gap:7px}.tel .keuzes:has(~.zeker) button,.tel :has(~.zeker) .keuzes button{min-height:52px;font-size:20px}.zeker.vast{padding:6px 12px}}
+.tel .ruit>.t-vb{width:fit-content;margin:0 auto 10px;padding:4px 14px;border-radius:99px;font-weight:700;font-size:14px;color:#2a1a08;background:var(--goud,#f2c14e)}

@@ -33,6 +33,13 @@ export default function SnelStemmen({ b, acties }) {
     )
   }
   const winnaars = poll.winnaars.filter((x) => x.speler)
+  // How to play a round: the players vote, the director can always decide.
+  const vormen = poll.vormen && (
+    <>
+      {poll.toon && poll.winnaars.length !== 1 && <p>{poll.n ? 'Gelijk. Kies jij?' : 'Niemand stemde. Kies jij?'}</p>}
+      {poll.vormen.map((vorm, i) => <button key={vorm} type="button" className={poll.toon && poll.winnaars.length === 1 && poll.winnaars[0].k === `${i}` ? 'ss-start' : ''} onClick={() => acties.kiesVorm(vorm)}>Speel: {poll.opties[i]}</button>)}
+    </>
+  )
   return (
     <section className="ss" aria-label="Snel stemmen">
       <p className="ss-nu"><b>{poll.vraag}</b><span role="status">{poll.n} van {b.spelers.length} stemden</span></p>
@@ -44,7 +51,7 @@ export default function SnelStemmen({ b, acties }) {
       <div className="ss-knop">
         {!poll.toon && <button type="button" className="ss-start" onClick={acties.pollToon}>Toon de uitslag</button>}
         {poll.toon && winnaars.map((x) => <button key={x.k} type="button" onClick={() => acties.erbij(x.speler, 1)}>+1 voor {naamVan(x.speler)}</button>)}
-        <button type="button" className={poll.toon ? 'ss-start' : ''} onClick={acties.pollWeg}>{poll.toon ? 'Klaar, terug naar de quiz' : 'Stop zonder uitslag'}</button>
+        {vormen || <button type="button" className={poll.toon ? 'ss-start' : ''} onClick={acties.pollWeg}>{poll.toon ? 'Klaar, terug naar de quiz' : 'Stop zonder uitslag'}</button>}
       </div>
     </section>
   )
@@ -88,7 +95,7 @@ export function StemTv({ b }) {
       <p className="t-pollkop">Snel stemmen</p>
       <h2 className={poll.vraag.length > 40 ? 'lang' : ''}>{poll.vraag}</h2>
       {poll.toon ? (
-        <ul className={poll.opties ? 'groot' : ''}>
+        <ul className={!poll.opties ? '' : poll.opties.some((o) => o.length > 6) ? 'groot breed' : 'groot'}>
           {[...poll.alle].filter((x) => !x.speler || x.wie.length).sort((x, y) => y.wie.length - x.wie.length).map((x, i) => (
             <li key={x.k} className={x.wie.length === poll.meest ? 'wint' : ''} style={{ '--i': i, '--deel': x.wie.length / poll.meest }}>
               {x.speler ? <Kop id={x.speler} maat={84} /> : <b>{x.tekst}</b>}
@@ -98,6 +105,7 @@ export function StemTv({ b }) {
             </li>
           ))}
           {!poll.n && <li className="niemand">Niemand stemde</li>}
+          {poll.vormen && poll.n > 0 && poll.winnaars.length > 1 && <li className="niemand">Gelijk! De quizmaster kiest</li>}
         </ul>
       ) : (
         <div className="t-pollwie" style={{ '--n': b.spelers.length }}>

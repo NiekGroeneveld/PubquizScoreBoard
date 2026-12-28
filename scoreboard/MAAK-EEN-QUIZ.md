@@ -116,6 +116,9 @@ Zeg wat de spelleider nog doet:
 - Mag op één vraag: `maal`, bijvoorbeeld 2 voor dubbele punten op alleen die vraag.
 - Mag erbij: `punten` (gewoon 2), `alles` (extra als iemand alles goed heeft, bij `wie`, `meer` en `rang`), `naast` (bij `rang`, voor één plek ernaast), `beurt` (bij `lijst`, per goed antwoord als je om de beurt speelt) en `kleur`, een eigen kleur voor de ronde: `{ "accent": "#4FA8FF", "op": "#04162B", "titel": "#D5EAFF" }`. `op` is de tekst op het accent, `titel` is licht.
 
+- Mag op elke vraag: `plaatje`, een klein plaatje in een kerstbal bij de vraag, als `data:image/...`.
+- Mag erbij: `voorbeeld`, een lijst met een of meer oefenvragen aan het begin van de ronde. Ze geven geen punten en de spelleider kan ze overslaan. Een voorbeeld ziet eruit als een gewone vraag en mag een eigen `soort` hebben (`wie`, `meer`, `keuze`, `wijs`, `tekst`, `rang` of `lijst`). Zonder namen kan ook: `"iedereen": true` bij `meer` (iedereen is goed) en `"meeste": true` bij `wie`, met `"1"` en `"2"` als afzenders (goed is wie de meesten kiezen). Bij `lijst` zegt `"vorm"` hoe je het voorbeeld speelt: `"beurt"` of `"typ"`. Staan ze er allebei in, dan stemmen de spelers daarna hoe ze de ronde spelen.
+
 ### De soorten rondes
 
 **`hints`: drie plaatjes wijzen naar één woord.** De plaatjes gaan één voor één open, daarna typt iedereen het woord.

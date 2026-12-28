@@ -92,6 +92,8 @@ const sleutel = (soort, v) => (soort === 'tekst' ? kaal(v) || v : ['meer', 'keuz
 export default function Groepen({ b, acties, onVul, missie }) {
   const { fase, vraag } = b
   const typ = vraag.soort === 'tekst'
+  // An example is not judged.
+  const keurt = !b.vb
   const na = ['dicht', 'antw', 'goed'].includes(fase)
   const max = b.ronde.punten
   const fout = b.fout(b.raders[0])
@@ -113,7 +115,7 @@ export default function Groepen({ b, acties, onVul, missie }) {
   const keur = (ids, n) => acties.keurAlle(ids, n)
   const nu = (ids) => b.oordeel(ids[0]) ?? b.voorstel(ids[0])
   // The number keys, unless "1" does something else on this step.
-  const cijfer = typ && ['antw', 'goed'].includes(fase) && !knoppen(b, acties).some((k) => k.toets === '1')
+  const cijfer = typ && keurt && ['antw', 'goed'].includes(fase) && !knoppen(b, acties).some((k) => k.toets === '1')
   useEffect(() => {
     if (!cijfer) return
     const toets = (e) => {
@@ -145,12 +147,12 @@ export default function Groepen({ b, acties, onVul, missie }) {
                 <Mensen b={b} ids={ids} onVul={vul} />
               </div>
               <span className="r-act">
-                {fase === 'goed' && !typ && <Opbouw b={b} id={ids[0]} />}
+                {fase === 'goed' && !typ && keurt && <Opbouw b={b} id={ids[0]} />}
                 {som && <button type="button" onClick={() => setLos(true)}>Los bekijken</button>}
                 {fase === 'antw' && <button type="button" className={optv ? 'aan' : ''} aria-pressed={optv} onClick={() => ids.filter((id) => Boolean(b.tv[id]) === optv).forEach((id) => acties.wissel(id))}>Op tv</button>}
                 {na && !som && <button type="button" onClick={() => acties.groot(ids[0])}>Groot op tv</button>}
               </span>
-              {typ && na ? <Oordelen keuzes={keuzes} nu={n >= max ? 'goed' : n <= 0 ? 'fout' : 'bijna'} klaar={klaar} geef={(x) => keur(ids, x)} />
+              {!keurt ? null : typ && na ? <Oordelen keuzes={keuzes} nu={n >= max ? 'goed' : n <= 0 ? 'fout' : 'bijna'} klaar={klaar} geef={(x) => keur(ids, x)} />
                 : fase === 'goed' && (
                   <span className="r-stel">
                     <button type="button" aria-label={`1 punt minder voor ${ids.map(naamVan).join(', ')}`} onClick={() => keur(ids, n - 1)}>−</button>

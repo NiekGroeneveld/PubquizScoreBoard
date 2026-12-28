@@ -199,7 +199,7 @@ export function avondVan(q, ik, spelers) {
   const gelijk = {}
   const vorm = (v) => String(v).toLowerCase().split(',').sort().join()
   for (const [key, wie] of Object.entries(q.vast || {})) {
-    if (key.includes('-') || !wie[ik]?.v || String(wie[ik].v).startsWith('[')) continue
+    if (/[-x]/.test(key) || !wie[ik]?.v || String(wie[ik].v).startsWith('[')) continue
     for (const id of spelers) if (id !== ik && wie[id]?.v && vorm(wie[id].v) === vorm(wie[ik].v)) gelijk[id] = (gelijk[id] || 0) + 1
   }
   const maat = Object.entries(gelijk).sort((a, b) => b[1] - a[1])[0]

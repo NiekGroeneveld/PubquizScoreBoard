@@ -5,7 +5,7 @@ import { useWakker } from '../podium'
 import { QUIZZEN } from '../quizzen'
 import { maakActies } from './acties'
 import { bewaarInhoud, leesBestand, leesGeheim, leesInhoud, maakGeheim, ontsleutel, versleutel } from './inhoud'
-import { maakBeeld, maakQuiz, REGIE, titelVan } from './loop'
+import { alleVragen, maakBeeld, maakQuiz, REGIE, titelVan, vraagVan } from './loop'
 import { useToetsen, useTvVenster, volledig as vulScherm } from './Schermen'
 import { isBrief, leesBrief, maakBrievenbus, openBrieven, schrijfBrief, sluitOp } from './slot'
 import { naamVan, Thema } from './Beeld'
@@ -167,10 +167,11 @@ function Leiding({ gameId, data, stijl, spel, offline, mode }) {
   // A chat goes to the phones once its question is on the TV, not before. It is
   // locked like the rest, because the database is public.
   const stap = quiz?.loop[data.quiz.regie?.i ?? 0]
-  const chatNu = stap?.q != null && quiz.rondes[stap.r].vragen[stap.q].soort === 'wie' ? quiz.rondes[stap.r].vragen[stap.q].key : null
+  const vraagNu = quiz && vraagVan(quiz, stap)
+  const chatNu = vraagNu?.soort === 'wie' ? vraagNu.key : null
   useEffect(() => {
     if (mode !== 'regie' || !quiz || !slot) return
-    for (const vraag of quiz.rondes.flatMap((r) => r.vragen)) {
+    for (const vraag of alleVragen(quiz)) {
       const geheimen = vraag.key === chatNu ? Object.fromEntries(Object.keys(slot).map((id) => [id, chatVoorTelefoon(vraag)])) : vraag.opdracht ? { [vraag.van]: JSON.stringify(vraag.opdrachten) } : vraag.geheim || {}
       for (const [id, tekst] of Object.entries(geheimen)) {
         const wat = `${vraag.key}/${id}`

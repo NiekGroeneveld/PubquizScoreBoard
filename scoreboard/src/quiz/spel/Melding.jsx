@@ -28,6 +28,7 @@ const SPEL = {
 }
 // What only the director has to know.
 const REGIE = {
+  voorbeeld: aan('Voorbeeldvragen', true),
   emoji: aan('Emoji van de telefoons', true),
   geven: (v) => (v === 'zelf' ? 'Jij geeft de punten zelf' : 'Punten komen vanzelf bij het goede antwoord'),
   poort: (v) => (v ? 'Eerst punten geven, dan pas door' : 'Doorgaan zonder punten mag'),

@@ -269,10 +269,16 @@ function useOpHetLaatst(laatste, doe) {
   }, [laatste])
 }
 
-export function Typen({ v, begin, zet, laatste, telefoon, lengte = 60, label = 'Jouw antwoord', plek = 'Typ hier', knop = 'Verander je antwoord' }) {
+// `vast`: confirmed, so locked. `meld` hears the text that was not sent yet.
+export function Typen({ v, begin, zet, laatste, telefoon, vast, meld, lengte = 60, label = 'Jouw antwoord', plek = 'Typ hier', knop = 'Verander je antwoord' }) {
   const [tekst, setTekst] = useState(v || begin || '')
   const verstuurd = Boolean(v) && tekst.trim() === v
   useOpHetLaatst(laatste, () => tekst.trim() && !verstuurd && zet(tekst.trim()))
+  const open = verstuurd ? '' : tekst.trim()
+  useEffect(() => {
+    meld?.(open)
+    return () => meld?.('')
+  }, [meld, open])
   const stuur = (e) => {
     e.preventDefault()
     e.target.querySelector('input').blur()
@@ -281,9 +287,9 @@ export function Typen({ v, begin, zet, laatste, telefoon, lengte = 60, label = '
   return (
     <form className={`typ ${telefoon && verstuurd ? 'verstuurd' : ''}`} onSubmit={stuur}>
       <input aria-label={label} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="send" maxLength={lengte} placeholder={plek} value={tekst} onChange={(e) => setTekst(e.target.value)} />
-      <button className="hoofd" disabled={telefoon && (verstuurd || !tekst.trim())}>{telefoon && verstuurd ? 'Verstuurd ✓' : v ? knop : 'Verstuur'}</button>
+      {!vast && <button className="hoofd" disabled={telefoon && (verstuurd || !tekst.trim())}>{telefoon && verstuurd ? 'Verstuurd ✓' : v ? knop : 'Verstuur'}</button>}
       {v && !(telefoon && verstuurd) && <p className="bewaard">Verstuurd: {v}</p>}
-      {telefoon && <p className="uitleg">{verstuurd ? 'Je mag het nog veranderen.' : v ? 'Dit is nog niet verstuurd.' : 'Spelfouten zijn niet erg.'}</p>}
+      {telefoon && !vast && <p className="uitleg">{verstuurd ? 'Je mag het nog veranderen.' : v ? 'Dit is nog niet verstuurd.' : 'Spelfouten zijn niet erg.'}</p>}
     </form>
   )
 }
@@ -467,7 +473,7 @@ export function Stemmen({ volgorde, tekening, v, zelf, zet }) {
 // `telefoon`: this is the phone of the player, with its own look for some kinds.
 // `laatste`: the last second of the countdown. `chat`: the chat of this
 // question, if this phone could open it.
-export default function Invullen({ vraag, v, zet, concept, vast, telefoon, laatste, chat, max, levens, raak }) {
+export default function Invullen({ vraag, v, zet, concept, vast, telefoon, laatste, chat, max, levens, raak, meld }) {
   // The phone may switch questions while someone is typing.
   useEffect(() => () => document.activeElement?.blur?.(), [vraag.key])
   switch (vraag.soort) {
@@ -486,6 +492,6 @@ export default function Invullen({ vraag, v, zet, concept, vast, telefoon, laats
     case 'lijst':
       return <Opsommen v={v} zet={zet} vast={vast} laatste={laatste} max={max} levens={levens} raak={raak} />
     default:
-      return <Typen v={v} zet={zet} telefoon={telefoon} laatste={laatste} />
+      return <Typen v={v} zet={zet} telefoon={telefoon} laatste={laatste} vast={vast} meld={meld} />
   }
 }

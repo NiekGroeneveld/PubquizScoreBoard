@@ -8,6 +8,13 @@ export function knoppen(b, acties) {
   const { fase, vraag, lijst, regie } = b
   const rij = []
   const knop = (toets, tekst, doe) => rij.push({ toets, tekst, doe })
+  // How to play this round: the players vote, the director can always decide.
+  if (b.poll?.vormen) {
+    b.poll.vormen.forEach((vorm, i) => knop(`${i + 1}`, `Speel: ${b.poll.opties[i]}`, () => acties.kiesVorm(vorm)))
+    return rij
+  }
+  if (!b.poll && b.vb) knop('D', 'Sla dit voorbeeld over', acties.voorbeeldOver)
+  if (fase === 'ronde' && b.inst.voorbeeld && b.ronde.voorbeelden.length) knop('D', 'Begin zonder voorbeeld', acties.voorbeeldenOver)
   if (b.invoer) {
     if (b.telt) {
       knop('+', '10 tellen erbij', acties.langer)
@@ -34,7 +41,7 @@ export function knoppen(b, acties) {
   }
   if (fase === 'dicht' && vraag.soort !== 'teken') knop('G', 'Sla over, toon het goede antwoord', acties.slaOver)
   if (fase === 'goed' && b.onthuld) {
-    if (!b.nagekeken) knop('P', 'Geef iedereen de voorgestelde punten', () => acties.kijkNa())
+    if (!b.nagekeken && !b.vb) knop('P', 'Geef iedereen de voorgestelde punten', () => acties.kijkNa())
     if (b.spelers.some((id) => b.oordeel(id) != null)) knop('W', 'Haal deze punten weer weg', acties.trekIn)
   }
   if (fase === 'lijst') {

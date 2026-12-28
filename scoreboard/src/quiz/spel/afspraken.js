@@ -23,6 +23,7 @@ export const INST = {
   tel: 10, // seconds of the last countdown
   vast: false, // an answer that is sent cannot be changed
   standDicht: false, // no scores between the rounds
+  voorbeeld: true, // a round starts with its examples, which give no points
   emoji: true, // players send emoji to the TV while they wait
   filmStil: false, // videos without sound
   lijst: 'beurt', // 'typ': everyone types a list on their phone, at once
@@ -35,7 +36,8 @@ export const INST = {
   lijstWie: true, // whether the TV shows who had an answer; 'eind': once the list is shown
 }
 
-export const lijstTypt = (inst, key) => (inst.lijstPer?.[key] || inst.lijst) === 'typ'
+// An example can have its own way to play (vraag.vorm).
+export const lijstTypt = (inst, vraag) => (vraag?.vorm || inst.lijstPer?.[vraag?.key] || inst.lijst) === 'typ'
 
 export const isRondeDubbel = (inst, r) => Boolean(inst.dubbel?.[`r${r}`])
 
@@ -89,7 +91,7 @@ export function regelsVan({ ronde, inst, telt, st, vraag }) {
     if (speelt && telt.min && metMin(ronde)) regel('min', `Fout −${telt.min}`, `Fout antwoord: ${punt(telt.min)} eraf`)
     if (speelt && inst.auto && !['teken', 'lijst', 'orde'].includes(ronde.soort)) regel('auto', `${inst.auto} tellen`, `${inst.auto} tellen per vraag`)
     if (speelt && inst.vast && !['teken', 'lijst', 'orde'].includes(ronde.soort)) regel('vast', 'Antwoord is definitief', 'Je antwoord is meteen definitief')
-    if (speelt && inst.lijstClaim && ronde.soort === 'lijst' && lijstTypt(inst, vraag?.key)) regel('claim', 'Wie eerst is, claimt', 'Wie een antwoord als eerste typt, krijgt het punt')
+    if (speelt && inst.lijstClaim && ronde.soort === 'lijst' && lijstTypt(inst, vraag)) regel('claim', 'Wie eerst is, claimt', 'Wie een antwoord als eerste typt, krijgt het punt')
     if (st.s === 'vraag' && vraag?.soort === 'tekst' && !vraag.van) regel('spelling', 'Spelling maakt niet uit', 'Spelling maakt niet uit')
     if (inst.standDicht && st.s !== 'vraag' && st.s !== 'eind') regel('stand', 'Stand geheim', 'De stand blijft geheim tot het einde')
   }
