@@ -116,7 +116,7 @@ function Join({ b, joinUrl }) {
       <QuizTitel b={b} className="t-groot" maat={150} />
       <div className="t-qr">
         <img src={qrSvg(joinUrl)} alt="QR-code om mee te doen" />
-        <p>{stijl.kaal ? 'Scan en kies je naam' : 'Scan en kies je icoon'}</p>
+        <p>{b.data.quiz.nu?.teams ? 'Scan en kies je team' : stijl.kaal ? 'Scan en kies je naam' : 'Scan en kies je icoon'}</p>
       </div>
       <div className={`t-boom ${b.spelers.length > 10 ? 'vol heel' : b.spelers.length > 8 ? 'vol' : ''}`}>
         {b.spelers.map((id) => (

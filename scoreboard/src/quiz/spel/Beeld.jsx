@@ -17,7 +17,7 @@ export function Naam({ id, breed, hoog }) {
   return <span className="naamvak" dangerouslySetInnerHTML={{ __html: html }} />
 }
 
-// Without icons a name stands next to where the face would be, so nothing is lost.
+// Without icons the name plate stands next to where the face would be.
 export function Kop({ id, maat }) {
   const { stijl } = useContext(Thema)
   if (stijl.kaal) return null
@@ -42,7 +42,7 @@ const RAND = { rood: '#D3152C', groen: '#12804F', ivoor: '#C4AC74', blauw: '#3C6
 export function Mini({ id, rand, bij }) {
   const { stijl } = useContext(Thema)
   if (!id) return <span className="mini leeg">?</span>
-  if (stijl.kaal) return bij ? null : <span className="mini-naam" style={{ '--pk': lichtVan(id) }}>{naamVan(id)}</span>
+  if (stijl.kaal) return bij ? null : <span className="mini-naam"><Naam id={id} breed={260} hoog={100} /></span>
   return (
     <span className="mini" style={{ '--pk': lichtVan(id), ...(rand && { '--rand': RAND[rand] || rand }) }}>
       <img alt={naamVan(id)} src={stijl.beeld[id]} />

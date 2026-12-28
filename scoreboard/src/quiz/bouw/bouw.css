@@ -52,4 +52,8 @@
 .start.begin .hoofd{background:linear-gradient(#ffe7a3,#f2c14e 45%,#d59b2f);color:#2a1404}
 .sjabloon-rij{width:100%;display:grid;grid-template-columns:1fr auto;align-items:center;gap:14px}
 
-.bw-spelers.kaal>li{grid-template-columns:1fr}
+.bw-spelers.kaal>li{grid-template-columns:156px 1fr}.bw-plaat{line-height:0}.bw-plaat svg{max-width:100%}
+.bw-soort{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}.bouw .bw-soort button{display:block;padding:12px 14px;text-align:left;font-weight:500;border-width:3px}.bw-soort b{display:block;font-size:17px}.bouw .bw-soort [aria-pressed=true]{border-color:var(--goud);background:#fff5d9}
+.bw-letters{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.bouw .bw-letters button{flex-direction:column;gap:6px;padding:8px;border:3px solid transparent;background:#283156;color:#fff}.bw-letters small{color:#c3cbe6!important;font-size:13px!important}.bouw .bw-letters [aria-pressed=true]{border-color:var(--goud)}
+@media(max-width:620px){.bw-spelers.kaal>li{grid-template-columns:1fr}}
+.bw-tel{align-self:center;font-weight:700}

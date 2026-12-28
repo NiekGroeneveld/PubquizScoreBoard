@@ -1,9 +1,13 @@
+import { LETTERNAMEN } from './lettertypes'
+
 // Who plays. Every quiz can bring its own list (`spelers` in the quiz file):
 //   { naam: 'Noor', kleur: '#FF4D6D', figuur: 'vos' }
 // A quiz without a list is for the nine players of The Boys Quiz 2026.
 //
 // `figuur` is the name of a ready-made figure (beeld/figuren), a picture as a
 // data URL, or nothing: then the player is a balloon with a letter.
+// `letter` is the typeface of a name plate, in a quiz without figures
+// (`"iconen": false`). Who has none gets the first one that is free.
 // `licht` is the colour, readable on a dark screen.
 //
 // The list of the game that is open is in SPELERS. main.jsx sets it before
@@ -18,7 +22,7 @@ export const VRIENDEN = [
   { id: 'mattias', naam: 'Mattias', kleur: '#FF8A1F' },
   { id: 'folker', naam: 'Folker', kleur: '#D9BE8C' },
   { id: 'elise', naam: 'Elise', kleur: '#A45CFF', licht: '#BE8CFF' },
-].map((s) => ({ ...s, licht: s.licht || s.kleur }))
+].map((s, i) => ({ ...s, letter: LETTERNAMEN[i], licht: s.licht || s.kleur }))
 
 export const MIN_SPELERS = 2
 export const MAX_SPELERS = 12
@@ -52,13 +56,16 @@ function lichter(kleur) {
 // is trusted: a colour is a colour and a picture is a picture.
 export function vulAan(lijst) {
   const ids = []
+  const bezet = lijst.map((s) => s?.letter)
+  const vrij = LETTERNAMEN.filter((l) => !bezet.includes(l))
   return lijst.map((s, i) => {
     const naam = String(s?.naam ?? '').trim()
     const id = /^[a-z][a-z0-9]{0,17}$/.test(s?.id || '') && !ids.includes(s.id) ? s.id : maakId(naam, ids)
     ids.push(id)
     const kleur = isKleur(s?.kleur) ? s.kleur : KLEUREN[i % KLEUREN.length]
     const figuur = isPlaatje(s?.figuur) || /^[a-z]+$/.test(s?.figuur || '') ? s.figuur : null
-    return { id, naam, kleur, licht: isKleur(s?.licht) ? s.licht : lichter(kleur), ...(figuur && { figuur }) }
+    const letter = LETTERNAMEN.includes(s?.letter) ? s.letter : vrij.shift() || LETTERNAMEN[i % LETTERNAMEN.length]
+    return { id, naam, kleur, letter, licht: isKleur(s?.licht) ? s.licht : lichter(kleur), ...(figuur && { figuur }) }
   })
 }
 

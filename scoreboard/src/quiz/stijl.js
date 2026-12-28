@@ -1,6 +1,7 @@
 // Visual building blocks of The Boys Quiz 2026: signature names, round
 // portraits and the particle canvas. Taken over from the Kerstnacht and
 // Vuurwerknacht design files, so the scoreboard and the quiz look the same.
+import { naamplaat } from './naamplaat'
 import { eigenLijst, SPELERS } from './spelers'
 
 const van = (id) => SPELERS.find((p) => p.id === id) || { id, naam: id, kleur: '#999999', licht: '#999999' }
@@ -22,7 +23,7 @@ export function laadLetters() {
 }
 
 // K: true for the Christmas edition (snow on the names, glass baubles).
-// A: picture URLs by player id. kaal: no pictures, so names without drawings.
+// A: picture URLs by player id. kaal: no pictures, a name is a plate.
 export function maakStijl(K, A, kaal) {
 var ctx=document.createElement('canvas').getContext('2d');
 function mt(t,font){ctx.font=font;return ctx.measureText(t).width}
@@ -76,13 +77,13 @@ function los(id,u){
  var p=van(id),i=Math.max(0,SPELERS.indexOf(p)),tekst=p.naam||'?',lang=tekst.length>8,l=L[lang?4:i%L.length],m=lang?tekst.indexOf(' ',2):-1,R=m>0?[tekst.slice(0,m),tekst.slice(m+1)]:[tekst],H=(R.length-1)*164,at='letter-spacing="'+l[3]+'"'+(l[1]?' font-style="'+l[1]+'"':'')+' font-weight="'+l[2]+'"';
  var B=R.map(function(r){return mt(r,(l[1]+' '+l[2]+' 160px "'+l[0]+'"').trim())+l[3]*r.length}),w=Math.max.apply(null,B),t=R.map(function(r,n){return txt(esc(r),24+(w-B[n])/2,176+n*164,"'"+l[0]+"'",160,at)}).join(''),dik='color-mix(in srgb,'+p.kleur+' 30%,#05060d)';
  return{w:w+48,h:226+H,b:'<g fill="'+dik+'" stroke="'+dik+'" stroke-width="30" stroke-linejoin="round">'+diep(4,2.6,t)+t+'</g><g fill="#FFF9F0" stroke="#FFF9F0" stroke-width="15" stroke-linejoin="round">'+t+'</g><g fill="'+p.kleur+'">'+t+'</g><g fill="#fff" opacity=".26" clip-path="url(#lb'+u+')">'+t+'</g><clipPath id="lb'+u+'"><rect x="0" y="0" width="'+(w+60)+'" height="116"/>'+(H?'<rect x="0" y="188" width="'+(w+60)+'" height="92"/>':'')+'</clipPath>'+sneeuw('<g stroke="#fff" stroke-width="28" stroke-linejoin="round">'+t+'</g>',u)}}
-function vorm(id,u){return !kaal&&!eigenLijst()&&N[id]?N[id](u):los(id,u)}
+function vorm(id,u){return !eigenLijst()&&N[id]?N[id](u):los(id,u)}
 function naam(id,h,cls){
  var u=++uid,n=vorm(id,u),pad=26,x=(n.x?-n.x:0)-pad,y=(n.y||0)-pad,W=n.w+pad*2+(n.x||0),H=n.h+pad*2;
  var fl=K?'<filter id="sn'+u+'" x="-5%" y="-15%" width="110%" height="130%"><feOffset in="SourceAlpha" dy="15" result="o"/><feComposite in="SourceAlpha" in2="o" operator="out" result="r"/><feOffset in="r" dy="-4"/><feGaussianBlur stdDeviation="3.4"/><feComponentTransfer result="v"><feFuncA type="linear" slope="7" intercept="-2.1"/></feComponentTransfer><feFlood flood-color="#fff"/><feComposite in2="v" operator="in" result="wit"/><feOffset in="v" dy="4" result="vs"/><feFlood flood-color="#9FC4D8"/><feComposite in2="vs" operator="in" result="sch"/><feMerge><feMergeNode in="sch"/><feMergeNode in="wit"/></feMerge></filter>':'';
  return '<svg class="naam '+(cls||'')+'" role="img" aria-label="'+esc(van(id).naam)+'" style="height:'+h+'px;width:'+(h*W/H).toFixed(1)+'px;--pk:'+van(id).licht+'" viewBox="'+[x,y,W,H].join(' ')+'">'+(fl?'<defs>'+fl+'</defs>':'')+n.b+'</svg>'}
 /* fit a name in a box: width is capped, so a long name never outgrows a short one */
-function naamIn(id,maxW,maxH,cls){var n=vorm(id,0),r=(n.w+52+(n.x||0))/(n.h+52);return naam(id,Math.min(maxH,maxW/r),cls)}
+function naamIn(id,maxW,maxH,cls){if(kaal)return naamplaat(van(id),maxW,maxH,cls);var n=vorm(id,0),r=(n.w+52+(n.x||0))/(n.h+52);return naam(id,Math.min(maxH,maxW/r),cls)}
 /* round portrait: glass bauble at Christmas, neon ring at New Year */
 function kop(id,sz){return '<div class="kop" style="--s:'+sz+'px;--pk:'+van(id).licht+'">'+(K?'<i class="dop"></i>':'')+'<div class="bol"><img alt="'+esc(van(id).naam)+'" src="'+A[id]+'"></div></div>'}
 

@@ -43,8 +43,8 @@ export const STIJLEN = {
 }
 
 // The style with the players of the game that is open.
-// `kaal`: a quiz without icons (`"iconen": false`). Then names stand alone and the
-// slides have no figures, gifts, rockets or other pictures (see spel/kaal.css).
+// `kaal`: a quiz without icons (`"iconen": false`). Then everyone is a
+// plate with their name, in their own colour and typeface, and the slides have no figures, gifts, rockets or other pictures (see spel/kaal.css).
 export function stijlVoor(thema, kaal) {
   const stijl = STIJLEN[thema] || STIJLEN.kerstnacht
   if (!eigenLijst() && !kaal) return stijl

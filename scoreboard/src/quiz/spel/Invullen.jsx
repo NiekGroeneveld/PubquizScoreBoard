@@ -112,6 +112,7 @@ function Keuze({ vraag, v, zet }) {
 // Bars with the amounts: drag every name or word to its bar. A tap works too: it
 // goes to the first free bar, or back.
 function Balken({ vraag, v, zet }) {
+  const { stijl } = useContext(Thema)
   // The newest order, also when two taps come faster than the screen.
   const stand = useRef(v)
   useEffect(() => {
@@ -177,8 +178,8 @@ function Balken({ vraag, v, zet }) {
         vraag.opties[LETTERS.indexOf(x)]
       ) : (
         <>
-          <Mini id={x} bij />
-          {naamVan(x)}
+          <Mini id={x} />
+          {!stijl.kaal && naamVan(x)}
         </>
       )}
     </button>
