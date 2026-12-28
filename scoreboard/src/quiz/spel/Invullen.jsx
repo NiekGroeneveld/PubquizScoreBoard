@@ -1,5 +1,6 @@
 // The answer controls. A player uses them on the phone, the director to fill
 // in for someone. `vraag` is what the phones get to see of a question.
+import { leesRij, schrijfRij } from './lijst'
 import { useContext, useEffect, useRef, useState } from 'react'
 import { SPELERS } from '../spelers'
 import { kiesInzet, lees, letter, LETTERS, schrijf } from './loop'
@@ -253,6 +254,42 @@ export function Typen({ v, begin, zet, lengte = 60, label = 'Jouw antwoord', ple
   )
 }
 
+// As many answers as someone can think of, one at a time.
+function Opsommen({ v, zet, vast }) {
+  const rij = leesRij(v)
+  const [tekst, setTekst] = useState('')
+  const nieuw = useRef(rij)
+  // The newest list, also when two answers come faster than the screen.
+  useEffect(() => {
+    nieuw.current = leesRij(v)
+  }, [v])
+  const stuur = (e) => {
+    e.preventDefault()
+    const t = tekst.trim()
+    setTekst('')
+    if (!t || nieuw.current.some((x) => x.toLowerCase() === t.toLowerCase())) return
+    nieuw.current = [...nieuw.current, t]
+    zet(schrijfRij(nieuw.current))
+  }
+  return (
+    <form className="typ som" onSubmit={stuur}>
+      <div>
+        <input aria-label="Nog een antwoord" autoComplete="off" autoCorrect="off" enterKeyHint="send" maxLength={50} placeholder="Typ een antwoord" value={tekst} onChange={(e) => setTekst(e.target.value)} />
+        <button className="hoofd" onPointerDown={(e) => e.preventDefault()}>Erbij</button>
+      </div>
+      <p className="bewaard">{rij.length ? `${rij.length} ${rij.length === 1 ? 'antwoord' : 'antwoorden'} verstuurd` : 'Typ er zo veel als je weet, één voor één.'}</p>
+      <ul>
+        {rij.map((x, i) => (
+          <li key={x}>
+            {x}
+            {!vast && <button type="button" aria-label={`Haal ${x} weg`} onClick={() => { nieuw.current = rij.filter((_, j) => j !== i); zet(schrijfRij(nieuw.current)) }}>×</button>}
+          </li>
+        )).reverse()}
+      </ul>
+    </form>
+  )
+}
+
 const MAX_TEKENING = 24000 // characters, so eight drawings load quickly
 function Tekenen({ v, zet, concept }) {
   const [lijnen, setLijnen] = useState(() => lees('teken', concept?.lees()) || lees('teken', v) || [])
@@ -352,7 +389,7 @@ export function Stemmen({ volgorde, tekening, v, zelf, zet }) {
   )
 }
 
-export default function Invullen({ vraag, v, zet, concept }) {
+export default function Invullen({ vraag, v, zet, concept, vast }) {
   // The phone may switch questions while someone is typing.
   useEffect(() => () => document.activeElement?.blur?.(), [vraag.key])
   switch (vraag.soort) {
@@ -368,6 +405,8 @@ export default function Invullen({ vraag, v, zet, concept }) {
       return <Keuze vraag={vraag} v={v} zet={zet} />
     case 'teken':
       return <Tekenen v={v} zet={zet} concept={concept} />
+    case 'lijst':
+      return <Opsommen v={v} zet={zet} vast={vast} />
     default:
       return <Typen v={v} zet={zet} />
   }

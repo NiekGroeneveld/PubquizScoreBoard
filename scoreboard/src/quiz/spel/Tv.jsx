@@ -42,13 +42,20 @@ const Plaat = ({ naam, className }) => {
   const { stijl } = useContext(Thema)
   return <img className={className} src={stijl.quiz[naam]} alt="" />
 }
+// Which rules of tonight hold for this question, hanging from the top.
+const Regels = ({ b }) => b.regels.length > 0 && (
+  <div className="t-regels">{b.regels.map((r) => <span key={r.k} className={`r-${r.k}`}>{r.kort}</span>)}</div>
+)
 const Kopje = ({ b }) => (
-  <div className="t-kop">
+  <>
+  <Regels b={b} />
+  <div className={`t-kop ${b.regels.length ? 'met' : ''}`}>
     <span className="nr">{b.ronde.naam}</span>
     {b.teller && <span className="t-label">{b.vraag.chat ? '' : `${b.teller.soort} `}{b.teller.n} van {b.teller.van}</span>}
     {b.vraag?.chat && <span className="t-label t-groep">{b.vraag.chat}</span>}
     {b.quiz.voorbeeld && <span className="voorbeeld">Voorbeeld</span>}
   </div>
+  </>
 )
 
 // The photo with a question comes from this computer, like the videos. One that
@@ -204,6 +211,7 @@ function Ronde({ b }) {
         <Titel className={`ronde ${b.ronde.naam.length > 20 ? 'lang' : ''}`}>{b.ronde.naam}</Titel>
         <p className="uitleg">{b.ronde.uitleg}</p>
         <p className="t-regel">{b.ronde.regel}</p>
+        {b.regels.length > 0 && <ul className="t-afspraak">{b.regels.map((r, i) => <li key={r.k} style={{ '--i': i }}>{r.lang}</li>)}</ul>}
       </div>
     </>
   )
@@ -225,6 +233,7 @@ function Rij({ b }) {
               <Naam id={id} breed={Math.min(206, 1700 / b.spelers.length)} hoog={84} />
             </div>
             <b className="t-plus">{n != null && teken(n)}</b>
+            {n != null && b.bonus(id) > 0 && <i className="t-snel">Snelste +{b.bonus(id)}</i>}
           </div>
         )
       })}
@@ -880,7 +889,9 @@ function Antwoorden({ b }) {
 }
 
 /* ---------- a list, one answer each ---------- */
-function Regel({ x, n, wie, toon, plek, vuur }) {
+// `wie`: who had it. `gevonden`: somebody did, while it is still a secret what it is.
+function Regel({ x, n, wie: allen, toon, plek, vuur, gevonden, toonWie }) {
+  const wie = allen[0]
   const open = Boolean(wie)
   const eerder = useRef(open)
   const vak = useRef(null)
@@ -890,14 +901,14 @@ function Regel({ x, n, wie, toon, plek, vuur }) {
   }, [open, wie, vuur])
   const ref = usePassend(plek.letter, 18, [x.naam, x.hint, open || toon])
   return (
-    <div className={`t-regel2 ${open ? 'open' : toon ? 'gemist' : ''}`} style={{ gridArea: `${plek.rij} / ${plek.kolom}`, '--i': n }} ref={vak}>
+    <div className={`t-regel2 ${open ? 'open' : toon ? 'gemist' : gevonden ? 'gevonden' : ''}`} style={{ gridArea: `${plek.rij} / ${plek.kolom}`, '--i': n }} ref={vak}>
       <b className="nr">{n + 1}</b>
       <div className="t-rtekst" ref={ref}>
-        {open || toon ? <b>{x.naam}</b> : <i className="t-streep" />}
+        {open || toon ? <b>{x.naam}</b> : gevonden ? <b className="t-geraden">Geraden</b> : <i className="t-streep" />}
         {x.hint && <span>{x.hint}</span>}
       </div>
       {(open || toon) && x.getal && <em>{x.getal}</em>}
-      {open && <Mini id={wie} />}
+      {open && toonWie && allen.map((id) => <Mini key={id} id={id} />)}
     </div>
   )
 }
@@ -907,6 +918,14 @@ function Lijst({ b, vuur }) {
   const { regels } = vraag
   const hoog = Math.ceil(regels.length / 2)
   const h2 = usePassend(60, 34, [vraag.key])
+  // Typed by everyone: until it is closed, others could copy what they see. A
+  // claimed one is of no use to them any more.
+  const opTv = (n) => {
+    if (!lijst.typ) return { wie: lijst.open[n] && lijst.open[n] !== NIEMAND ? [lijst.open[n]] : [], toon: lijst.toon || lijst.open[n] === NIEMAND }
+    const wie = lijst.wie(n)
+    return lijst.toon || lijst.claim || b.inst.lijstLive === 'naam' ? { wie, toon: lijst.toon } : { wie: [], gevonden: wie.length > 0 }
+  }
+  const binnen = (id) => lijst.van?.[id]?.length || 0
   return (
     <>
       <Decor naam={b.ronde.decor} ver />
@@ -914,20 +933,21 @@ function Lijst({ b, vuur }) {
       <div className="t-lvraag" ref={h2}><h2>{vraag.vraag}</h2></div>
       <div className="t-lijst2" style={{ '--r': hoog }}>
         {regels.map((x, n) => (
-          <Regel key={n} x={x} n={n} wie={lijst.open[n] === NIEMAND ? null : lijst.open[n]} toon={lijst.toon || lijst.open[n] === NIEMAND} vuur={vuur} plek={{ rij: (n % hoog) + 1, kolom: n < hoog ? 1 : 2, letter: hoog > 8 ? 30 : 34 }} />
+          <Regel key={n} x={x} n={n} {...opTv(n)} toonWie={lijst.toonWie} vuur={vuur} plek={{ rij: (n % hoog) + 1, kolom: n < hoog ? 1 : 2, letter: hoog > 8 ? 30 : 34 }} />
         ))}
       </div>
       <div className="t-rij" style={{ '--n': b.spelers.length }}>
         {b.spelers.map((id) => {
           const uit = lijst.uit.includes(id)
-          const n = lijst.klaar ? lijst.punten(id) : lijst.goed(id) * b.ronde.punten || null
+          const n = lijst.klaar ? lijst.punten(id) : lijst.typ ? null : lijst.goed(id) * b.ronde.punten || null
           return (
-            <div key={id} className={`t-plek ${uit && !lijst.klaar ? 'af' : ''} ${id === lijst.beurt || (lijst.af && !lijst.klaar && !uit) ? 'beurt' : ''} ${n != null ? 'telt' : ''} ${n > 0 ? '' : 'nul'}`}>
+            <div key={id} className={`t-plek ${uit && !lijst.klaar ? 'af' : ''} ${!lijst.typ && (id === lijst.beurt || (lijst.af && !lijst.klaar && !uit)) ? 'beurt' : ''} ${lijst.typ && !lijst.klaar && !binnen(id) ? 'wacht' : ''} ${n != null ? 'telt' : ''} ${n > 0 ? '' : 'nul'}`}>
               <div className="t-wie">
                 <Kop id={id} maat={108} />
                 <Naam id={id} breed={Math.min(190, 1700 / b.spelers.length)} hoog={66} />
               </div>
               <b className="t-plus">{n != null && teken(n)}</b>
+              {lijst.typ && !lijst.klaar && <i className="t-snel">{binnen(id)}</i>}
             </div>
           )
         })}
@@ -1052,6 +1072,49 @@ function Stand({ b, vuur }) {
 }
 
 /* ---------- the show ---------- */
+// The score stays a surprise: the rules of the evening, but no numbers.
+function StandDicht({ b }) {
+  const { stijl } = useContext(Thema)
+  return (
+    <>
+      <Decor />
+      <div className="laag" />
+      {b.st.s === 'orde' && <Titel className="t-groot">{b.ronde.naam}</Titel>}
+      <div className="t-geheim">
+        {!stijl.kaal && <Plaat naam={stijl.prop} />}
+        <p>De stand blijft geheim tot het einde</p>
+      </div>
+      <div className="t-rij" style={{ '--n': b.spelers.length }}>
+        {b.spelers.map((id) => (
+          <div key={id} className="t-plek">
+            <div className="t-wie">
+              <Kop id={id} maat={Math.min(130, 1500 / b.spelers.length)} />
+              <Naam id={id} breed={Math.min(206, 1700 / b.spelers.length)} hoog={84} />
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
+  )
+}
+
+// Says it out loud when a rule changes in the middle of something.
+function Nieuws({ b }) {
+  const nu = b.regels.map((r) => r.lang).join('|')
+  const vorig = useRef(nu)
+  const [tekst, setTekst] = useState(null)
+  useEffect(() => {
+    const oud = vorig.current.split('|')
+    vorig.current = nu
+    const nieuw = nu.split('|').filter((x) => x && !oud.includes(x))
+    if (!nieuw.length) return setTekst(null)
+    setTekst(nieuw.at(-1))
+    const t = setTimeout(() => setTekst(null), 5000)
+    return () => clearTimeout(t)
+  }, [nu])
+  return tekst && <p className="t-nieuws" key={tekst}><b>Nieuw</b>{tekst}</p>
+}
+
 const DIAS = { omslag: Omslag, join: Join, spelers: Spelers, ronde: Ronde, inzet: Inzet, orde: Stand, stand: Stand, eind: Stand, lees: Vraag, goed: Vraag, open: Wacht, dicht: Wacht, antw: Antwoorden, stem: Antwoorden, lijst: Lijst }
 // Steps that share a slide change it instead of moving to a new one.
 const dia = (b) => {
@@ -1073,11 +1136,12 @@ function Dia({ b: alles, schaal, className, joinUrl, klein, stand }) {
   const goud = !eigen || !b.ronde.decor || BINNEN.includes(b.ronde.decor)
   const kleur = eigen && b.ronde.kleur
   const vuur = useVuur(podium, stijl, goud ? stijl.goud : stijl.sneeuw, stand)
-  const Soort = DIAS[b.fase]
+  const Soort = b.inst.standDicht && ['stand', 'orde'].includes(b.fase) ? StandDicht : DIAS[b.fase]
   return (
     <div className={`podium s-${b.st.s} ${kleur ? 'gekleurd' : ''} ${eigen && b.beeld ? 'met-beeld' : ''} ${b.regie.vol ? 'vol' : ''} ${className}`} ref={podium} style={kleur ? { ...schaal, '--accent': kleur.accent, '--op': kleur.op, '--titel': kleur.titel } : schaal} data-f={b.fase}>
-      <Soort b={b} vuur={vuur} joinUrl={joinUrl} stil={klein} rust={stand ? 'stand' : className === 'oud'} />
+      <Soort b={b} vuur={vuur} joinUrl={joinUrl} stil={klein || b.inst.filmStil} rust={stand ? 'stand' : className === 'oud'} />
       <Klok b={b} />
+      {className !== 'oud' && !stand && <Nieuws b={b} />}
     </div>
   )
 }

@@ -124,13 +124,18 @@ function Proef() {
   )
 }
 
-export default function Muziek({ b, stil }) {
+// What this computer plays. The settings page has the same switches.
+export function useGeluid() {
   const [keuze, setKeuze] = useState(() => ({ effecten: true, kerst: false, ...leesLokaal(VOORKEUR) }))
   const zet = (nieuw) => {
     maakWakker()
     setKeuze({ ...keuze, ...nieuw })
     bewaarLokaal(VOORKEUR, { effecten: keuze.effecten, ...(nieuw.effecten == null ? {} : { effecten: nieuw.effecten }) })
   }
+  return { keuze, zet }
+}
+
+export default function Muziek({ b, stil, geluid: { keuze, zet } }) {
   const lied = b.st.s === 'vraag' && b.vraag?.spotify ? b.vraag : null
   const [stop, setStop] = useState(null)
   const liedAan = Boolean(lied) && stop !== lied.key
@@ -175,9 +180,10 @@ export default function Muziek({ b, stil }) {
     const klank = van && !stil && keuze.effecten && klankVoor(van, nu)
     if (klank) klink(klank)
   })
-  const over = useKlok(b.fase === 'open' || b.fase === 'stem' ? b.regie.aftelTot : null, b.data.verschil)
+  const over = useKlok(b.telt ? b.regie.aftelTot : null, b.data.verschil)
   useEffect(() => {
-    if (over && keuze.effecten) klink('tik')
+    // Only the end is worth hearing.
+    if (over && over <= 10 && keuze.effecten) klink('tik')
   }, [over, keuze.effecten])
 
   const { verbonden } = b.data

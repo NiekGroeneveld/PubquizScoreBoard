@@ -8,6 +8,7 @@ import { Antwoord, Kop, Naam, naamVan, teken, Thema } from './Beeld'
 import { isBrief, maakSlot, opent, schrijfBrief } from './slot'
 import Invullen, { Gezicht, Inzetten, Stemmen, Typen, Wedden } from './Invullen'
 import { useKlok } from './klok'
+import { metTijden } from './lijst'
 
 function toestelId() {
   let id = leesLokaal('boysquiz:toestel')
@@ -16,6 +17,46 @@ function toestelId() {
     bewaarLokaal('boysquiz:toestel', id)
   }
   return id
+}
+
+// The rules of tonight that differ from usual.
+const Regels = ({ nu, lang }) => nu.regels?.length > 0 && (
+  <p className="afspraak">{nu.regels.map((r) => <span key={r.k}>{lang ? r.lang : r.kort}</span>)}</p>
+)
+
+// Once it is sent, an answer stays. So choosing and sending are two steps here,
+// and what is ready when the time is up goes along by itself.
+function Definitief({ nu, eigen, stuur, over, children }) {
+  const [klad, setKlad] = useState(eigen || null)
+  const klaar = compleet(nu, klad)
+  const laatste = over === 1
+  const stuurNu = useRef(null)
+  stuurNu.current = () => !eigen && klaar && stuur(klad)
+  useEffect(() => {
+    if (laatste) stuurNu.current()
+  }, [laatste])
+  if (eigen && compleet(nu, eigen)) {
+    return (
+      <>
+        {children}
+        <Midden boven={<span className="antwoordje"><Antwoord vraag={nu} v={eigen} /></span>} kop="Je antwoord staat vast">
+          <p>Veranderen kan niet meer.</p>
+        </Midden>
+      </>
+    )
+  }
+  return (
+    <>
+      {children}
+      <Invullen vraag={nu} v={klad} zet={nu.soort === 'tekst' ? stuur : setKlad} />
+      {nu.soort !== 'tekst' && (
+        <div className="onder1">
+          <button type="button" className="hoofd" disabled={!klaar} onClick={() => stuur(klad)}>Dit is mijn antwoord</button>
+          <p className="hulp">Je kunt het daarna niet meer veranderen.</p>
+        </div>
+      )}
+    </>
+  )
 }
 
 const spelersVan = (nu) => (nu?.spelers || '').split(',').filter(Boolean)
@@ -139,7 +180,7 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
   const eigenaar = ik && q.wie?.[ik]
   const elders = Boolean(eigenaar) && eigenaar !== toestel
   const geheim = useGeheim({ gameId, q, spel, ik, meedoen: eigenaar === toestel })
-  const over = useKlok(nu?.f === 'open' || nu?.f === 'stem' ? nu.aftelTot : null, data.verschil)
+  const over = useKlok(nu?.f === 'open' || nu?.f === 'stem' || (nu?.lijst?.typ && !q.gesloten?.[nu.key]) ? nu.aftelTot : null, data.verschil)
 
   const word = (id) => {
     const wijziging = { [`quiz/wie/${id}`]: toestel, [`quiz/geenTel/${id}`]: null }
@@ -203,7 +244,8 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
   // A team shares one phone, so that is spoken to as a group.
   const zeg = (een, team) => (nu?.teams ? team : een)
   const mijn = (k) => (q.gesloten?.[k] ? q.vast : q.antw)?.[k]?.[ik]
-  const stuur = (v) => spel.current.wijzig({ [`quiz/antw/${nu.invoer}/${ik}`]: v === '' ? null : { v, t: Date.now() } })
+  const stuur = (v) => spel.current.wijzig({ [`quiz/antw/${nu.invoer}/${ik}`]: v === '' ? null : { v, t: Date.now() + data.verschil } })
+  const stuurLijst = (v) => spel.current.wijzig({ [`quiz/antw/${key}/${ik}`]: v === '' ? null : metTijden(q.antw?.[key]?.[ik], v, Date.now() + data.verschil) })
   const score = data.scores[ik] || 0
   const prop = (naam) => !stijl.kaal && <img className="prop" alt="" src={stijl.quiz[naam] || stijl.quiz[stijl.prop]} />
 
@@ -292,6 +334,7 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
       return (
         <Midden boven={prop(nu.prop)} kop={nu.naam}>
           <p>{nu.regel}</p>
+          <Regels lang nu={nu} />
         </Midden>
       )
     }
@@ -300,6 +343,13 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
         <Midden boven={<Kop id={ik} maat={130} />} kop={`Speel ${nu.naam}`}>
           <p>{nu.uitleg}</p>
           <p>Kom daarna hier terug.</p>
+        </Midden>
+      )
+    }
+    if (nu.s === 'stand' && nu.standDicht) {
+      return (
+        <Midden boven={<Kop id={ik} maat={170} />} kop="De stand blijft geheim">
+          <p>Pas aan het einde zie je wie er wint.</p>
         </Midden>
       )
     }
@@ -321,6 +371,25 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
           <Inzetten score={score} v={v} zet={stuur} />
           <p className="hulp">{v == null ? 'Goed is erbij, fout is eraf.' : 'Je mag nog wisselen.'}</p>
         </>
+      )
+    }
+    if (nu.lijst?.typ) {
+      const n = q.punten?.[`l_${key}_${ik}`]?.punten || 0
+      if (!q.gesloten?.[key]) {
+        return (
+          <>
+            <h2 className="vraagje">{nu.vraag}</h2>
+            <Regels nu={nu} />
+            <Invullen key={`${key}-${mijn(key)?.door || ''}`} vraag={nu} v={eigen} zet={stuurLijst} vast={nu.vast || nu.lijst.claim} />
+            {nu.lijst.claim && <p className="hulp">Wie een antwoord het eerst goed heeft, krijgt het punt. Wat al weg is, staat op de tv.</p>}
+          </>
+        )
+      }
+      return (
+        <Midden className={`uitslag ${nu.lijst.klaar ? (n > 0 ? 'raak' : 'mis') : ''}`} boven={nu.lijst.klaar && <b className="groot">{teken(n)}</b>} kop={nu.lijst.klaar ? (n > 0 ? 'Lekker!' : 'Helaas') : 'Je antwoorden staan vast'}>
+          {antwoord}
+          <p>{nu.lijst.klaar ? '' : 'Kijk naar de tv.'}</p>
+        </Midden>
       )
     }
     if (nu.lijst) {
@@ -360,10 +429,20 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
         </Midden>
       )
     }
+    if (nu.f === 'open' && nu.vast && nu.soort !== 'teken') {
+      return (
+        <Definitief key={`${key}-${mijn(key)?.door || ''}`} nu={nu} eigen={eigen} stuur={stuur} over={over}>
+          <h2 className="vraagje">{nu.vraag}</h2>
+          <Regels nu={nu} />
+          {nu.uitleg && <p className="hulp">{nu.uitleg}</p>}
+        </Definitief>
+      )
+    }
     if (nu.f === 'open') {
       return (
         <>
           <h2 className="vraagje">{!nu.geheim ? nu.vraag : geheim ? `Teken: ${geheim}` : 'Vraag de spelleider wat je moet tekenen'}</h2>
+          <Regels nu={nu} />
           {nu.uitleg && <p className="hulp">{nu.uitleg}</p>}
           {mijn(key)?.door === 'regie' && <p className="hulp boven">De spelleider vulde dit voor je in. Je mag het veranderen.</p>}
           <Invullen key={`${key}-${mijn(key)?.door || ''}`} vraag={nu} v={eigen} zet={stuur} concept={concept} />
@@ -385,14 +464,16 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
       const oordeel = q.oordeel?.[key]?.[ik]
       // "A": the points of an exercise move along with what the others got.
       const n = oordeel === 'A' ? q.punten?.[`v_${key}_${ik}`]?.punten ?? 0 : oordeel
+      const snel = q.punten?.[`s_${key}_${ik}`]?.punten || 0
       const stemmen = Object.values(q.vast?.[`${key}-stem`] || {}).filter((s) => s.v === ik).length
       return (
         <Midden
           className={`uitslag ${n == null ? '' : n > 0 ? 'raak' : 'mis'}`}
-          boven={n != null && <b className="groot">{teken(n)}</b>}
+          boven={n != null && <b className="groot">{teken(n + snel)}</b>}
           kop={n == null ? 'De spelleider geeft zo de punten' : n > 0 ? 'Lekker!' : 'Helaas'}
         >
           {antwoord}
+          {n != null && snel > 0 && <p><b>Je was de snelste: {teken(snel)}</b></p>}
           <p>{nu.van === ik ? `${nu.eigen === 'tekening' ? 'Je tekende' : 'Jouw opdracht'}: ${nu.goed}` : nu.soort === 'teken' ? `${stemmen} ${stemmen === 1 ? 'stem' : 'stemmen'} op jouw tekening` : `${nu.soort === 'wijs' ? 'Meeste stemmen' : 'Goed antwoord'}: ${nu.goed}`}</p>
         </Midden>
       )

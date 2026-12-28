@@ -1,4 +1,5 @@
 // Small pictures every screen uses: names, faces, drawings and answers.
+import { leesRij } from './lijst'
 import { createContext, useContext, useMemo } from 'react'
 import { SPELERS } from '../spelers'
 import { useBestand } from './media'
@@ -109,6 +110,8 @@ export function Antwoord({ vraag, v }) {
       return <b className={`letter ${a.length > 1 ? 'meer' : ''}`}>{a.split(',').sort().join(' ')}</b>
     case 'wijs':
       return <Mini id={a} />
+    case 'lijst':
+      return <span className="zin">{leesRij(a).join(', ')}</span>
     case 'teken':
       return <Tekening lijnen={a} />
     default:
