@@ -154,7 +154,7 @@ export default function Scherm({ gameId, data, stijl, naam, offline }) {
             </div>
           )
         })}
-        {offline && <p className="los">Geen internet. Voer punten in op deze computer.</p>}
+        {offline && <p className="geen-internet">Geen internet. Voer punten in op deze computer.</p>}
       </div>
     </div>
   )
