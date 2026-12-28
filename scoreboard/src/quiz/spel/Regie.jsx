@@ -9,7 +9,8 @@ import Melding from './Melding'
 import SnelStemmen from './SnelStemmen'
 import Instellingen, { samenvatting } from './Instellingen'
 import { useWakker } from '../podium'
-import { Antwoord, Kop, Naam, naamVan, teken, Tekening, Thema } from './Beeld'
+import { EmojiKnop } from './Emoji'
+import { Antwoord, getal, Kop, Naam, naamVan, teken, Tekening, Thema } from './Beeld'
 import Invullen, { Gezicht, Inzetten, opdrachtKeuzes, Stemmen } from './Invullen'
 import { useKlok } from './klok'
 import { knoppen } from './knoppen'
@@ -38,6 +39,7 @@ const FASE = {
   stand: 'De tussenstand staat op tv',
   orde: 'De stand blijft op tv',
   lijst: 'De lijst staat op tv',
+  overzicht: 'Het overzicht van de rondes staat op tv',
   eind: 'De einduitslag staat op tv',
 }
 
@@ -54,6 +56,17 @@ function volgendeNaam(b) {
       return 'Laat iedereen meedoen'
     case 'join':
       return 'Stel de spelers voor'
+    case 'spelers':
+      return 'Toon het overzicht'
+    case 'overzicht': {
+      const ronde = quiz.rondes[b.regie.onth - 1]
+      return ronde ? `Toon ronde ${ronde.nummer}: ${ronde.naam}` : 'Start ronde 1'
+    }
+    case 'eind': {
+      const { groepen, volgende } = b.finale
+      const g = groepen[volgende?.g]
+      return g ? `Toon plek ${g.plek}: ${g.wie.map(naamVan).join(' en ')}` : { trom: 'Tromgeroffel voor de top 3', duel: 'Tromgeroffel: wie wint?', winnaar: 'Toon de winnaar', alles: 'Toon alle plekken' }[volgende?.s]
+    }
     case 'lees':
       if (vraag.geheim) return 'Start met tekenen'
       if (heeftFilm(vraag) && !b.regie.film) return 'Speel het filmpje'
@@ -96,7 +109,7 @@ function volgendeNaam(b) {
 // The slide that comes after this one, as a title.
 const HIERNA = {
   join: 'Meedoen', spelers: 'De spelers', ronde: 'De titel van de ronde', inzet: 'Inzetten', lees: 'De volgende vraag', open: 'Het wachtscherm', dicht: 'Het wachtscherm',
-  antw: 'Alle antwoorden', stem: 'Stemmen', goed: 'Het goede antwoord', stand: 'De tussenstand', orde: 'De stand', lijst: 'De lijst', eind: 'De einduitslag',
+  antw: 'Alle antwoorden', stem: 'Stemmen', goed: 'Het goede antwoord', stand: 'De tussenstand', orde: 'De stand', lijst: 'De lijst', eind: 'De einduitslag', overzicht: 'Overzicht van de rondes',
 }
 
 const Wie = ({ id, maat = 42 }) => (
@@ -112,7 +125,7 @@ function status(b, id) {
   if (b.fase === 'stem' && b.stem(id)) return ['ja', `Stemt ${letter(b.volgorde.indexOf(b.stem(id)))}`]
   if (b.vraag && b.st.s === 'vraag' && b.fase !== 'stem') {
     if (b.door(id) === 'regie') return ['ja', 'Door jou ingevuld']
-    if (b.heeft(id)) return ['ja', 'Binnen']
+    if (b.heeft(id)) return ['ja', b.zeker(id) ? 'Bevestigd' : 'Binnen']
   }
   if (b.geenTel(id)) return ['geen', 'Geen telefoon']
   if (!b.binnen(id)) return ['weg', 'Doet nog niet mee']
@@ -160,7 +173,7 @@ function Stuur({ b, acties }) {
     <div className="r-stuur">
       <div className="r-knop">
         <button type="button" className="r-terug" disabled={!b.i && !b.regie.groot && !b.poll} onClick={acties.terug}><Toets>←</Toets>Terug</button>
-        {b.fase === 'eind' ? (
+        {b.finale && !b.finale.volgende ? (
           <Zeker className="r-hoofd" vraag="Ja, wis alle punten" onZeker={acties.opnieuw}>Opnieuw beginnen</Zeker>
         ) : (
           <button type="button" className="r-hoofd" disabled={!b.poll && (b.wacht || niemandPunten(b))} onClick={acties.verder}>{verder}<Toets>→</Toets></button>
@@ -328,6 +341,7 @@ function Zij({ b, acties, onOpen }) {
   const rij = ['stand', 'eind'].includes(b.fase) ? [...b.spelers].sort((x, y) => b.score(y) - b.score(x)) : b.spelers
   const nu = (id) => {
     if (beurt) return lijst.uit.includes(id) ? ['weg', 'Ligt eruit'] : id === lijst.beurt ? ['ja', 'Aan de beurt'] : ['nee', 'Doet mee']
+    if (lijst?.max && !lijst.dicht) return lijst.levens[id] ? ['leven', '♥'.repeat(lijst.levens[id])] : ['weg', 'Levens op']
     if (b.vraag || b.st.s === 'inzet') return status(b, id)
     return verbinding(b, id)
   }
@@ -338,7 +352,7 @@ function Zij({ b, acties, onOpen }) {
         {rij.map((id) => {
           const [soort, tekst] = nu(id)
           const uit = beurt && lijst.uit.includes(id)
-          const n = !b.vraag || b.st.s !== 'vraag' ? null : beurt ? lijst.klaar ? lijst.punten(id) : lijst.goed(id) * b.ronde.punten : lijst ? lijst.punten(id) : b.oordeel(id)
+          const n = !b.vraag || b.st.s !== 'vraag' ? null : beurt ? lijst.klaar ? lijst.punten(id) : lijst.genoemd(id) : lijst ? lijst.punten(id) : b.oordeel(id)
           return (
             <li key={id} className={beurt && id === lijst.beurt ? 'nu' : uit ? 'uit' : ''}>
               <i className={`r-stip ${verbinding(b, id)[0]}`} title={verbinding(b, id)[1]} />
@@ -352,7 +366,7 @@ function Zij({ b, acties, onOpen }) {
               {n != null && !(beurt && !n) && <em className={n > 0 ? 'erbij' : n < 0 ? 'eraf' : ''} title="Punten bij deze vraag">{teken(n)}</em>}
               <span className="r-bij">
                 <button type="button" aria-label={`1 punt minder voor ${naamVan(id)}`} onClick={() => acties.erbij(id, -1)}>−</button>
-                <b title="Totaal">{b.score(id)}</b>
+                <b title="Totaal">{getal(b.score(id))}</b>
                 <button type="button" aria-label={`1 punt meer voor ${naamVan(id)}`} onClick={() => acties.erbij(id, 1)}>+</button>
               </span>
             </li>
@@ -390,7 +404,7 @@ function Rij({ b, id, acties, onVul, onPas }) {
       <b className="r-naam">{naamVan(id)}</b>
       <span className="r-ant">
         {eigen && vraag.opdracht && fase === 'goed' ? <b>Zagen drie getuigen deze missie?</b> : isVraag && v && fase !== 'stem' ? <span className="antwoordje"><Antwoord vraag={vraag} v={v} /></span> : <span className={`r-st ${soort}`}>{tekst}</span>}
-        {na && fase !== 'goed' && b.snelste() === id && <span className="r-snel">Snelste goede: {teken(b.rekent.snel)}</span>}
+        {na && fase !== 'goed' && b.snelste() === id && <span className="r-snel">{b.rekent.zeker ? 'Als eerste bevestigd' : 'Snelste goede'}: {teken(b.rekent.snel)}</span>}
       </span>
       {isVraag && fase === 'goed' && <Opbouw b={b} id={id} />}
       <span className="r-act">
@@ -492,7 +506,7 @@ function LijstVorm({ b, acties }) {
     <div className="r-vorm" role="group" aria-label="Zo speel je deze lijst">
       <span>Deze lijst:</span>
       <button type="button" aria-pressed={!lijst.typ} onClick={() => acties.lijstVorm('beurt')}>Om de beurt, hardop</button>
-      <button type="button" aria-pressed={Boolean(lijst.typ)} onClick={() => acties.lijstVorm('typ')}>Iedereen typt</button>
+      <button type="button" aria-pressed={Boolean(lijst.typ)} onClick={() => acties.lijstVorm('typ')}>Samen raden op de telefoon</button>
     </div>
   )
 }
@@ -593,7 +607,7 @@ function taak(b) {
   const { fase, vraag, lijst } = b
   const pijl = LAPTOP ? 'Daarna: de pijl naar rechts.' : 'Daarna: de grote knop.'
   if (lijst?.typ) {
-    if (!lijst.dicht) return ['Iedereen typt', `${lijst.gevonden.size} van de ${vraag.regels.length} gevonden. ${lijst.claim ? 'Wie het eerst is, krijgt het punt.' : 'Elk goed antwoord telt.'}`]
+    if (!lijst.dicht) return [lijst.max ? 'Samen raden' : 'Iedereen typt', `${lijst.gevonden.size} van de ${vraag.regels.length} gevonden. ${lijst.claim ? 'Wie het eerst is, krijgt het punt.' : lijst.max ? 'Tik een antwoord aan als het toch goed of fout is.' : 'Elk goed antwoord telt.'}`]
     return lijst.klaar ? ['De punten zijn gegeven', 'Klopt er iets niet? Tik een antwoord aan.'] : ['Kijk de lijst na', 'Tik een gezicht aan om dat antwoord niet te laten tellen.']
   }
   if (lijst) return lijst.klaar ? ['De lijst is klaar', 'Aanpassen kan nog: tik een antwoord aan.'] : ['Wie noemt wat?', 'Tik het antwoord aan, en dan wie het noemde.']
@@ -601,9 +615,11 @@ function taak(b) {
     case 'omslag': return ['Klaar voor de start', 'Kijk of iedereen er is.']
     case 'join': return ['Laat iedereen meedoen', 'Lukt het iemand niet? Tik op Nodig uit.']
     case 'spelers': return ['Stel de spelers voor', '']
+    case 'overzicht': return ['Dit gaan we doen', 'Elke klik toont een ronde.']
     case 'ronde': return ['Leg de ronde uit', 'Hieronder staan de vragen. Alleen jij ziet ze.']
     case 'inzet': return ['Ze zetten punten in', 'Heeft iemand geen telefoon? Tik op Vul in.']
-    case 'stand': case 'eind': return ['Klopt de stand?', 'Geef hier punten, of haal ze weg.']
+    case 'eind': return ['De einduitslag', b.finale.volgende ? 'Elke klik toont één plek. Alleen jij ziet hier de stand al.' : 'Dit was de quiz.']
+    case 'stand': return ['Klopt de stand?', 'Geef hier punten, of haal ze weg.']
     case 'orde': return ['Wie won?', 'Tik iedereen aan, van beste naar slechtste.']
     case 'lees': return vraag.opdracht ? [`Welke missie deed ${naamVan(vraag.van)}?`, 'Alleen jij ziet deze teksten.'] : ['Lees de vraag voor', pijl]
     case 'open': return ['Wacht op de antwoorden', 'Gelijke antwoorden staan bij elkaar.']
@@ -655,7 +671,7 @@ function Antwoorden({ b, acties, spel, links, onZelf, terugkijken, kort, onKijk,
     )
   }
   if (!b.vraag) {
-    if (['omslag', 'join', 'spelers'].includes(b.fase)) return <Spelers b={b} acties={acties} links={links} spel={spel} />
+    if (['omslag', 'join', 'spelers', 'overzicht'].includes(b.fase)) return <Spelers b={b} acties={acties} links={links} spel={spel} />
     if (b.fase === 'ronde') return <Vragen b={b} acties={acties} onKijk={onKijk} onHeen={onHeen} />
     return <Punten b={b} acties={acties} spel={spel} />
   }
@@ -774,7 +790,7 @@ function Punten({ b, acties, spel }) {
       <div className="raster r-ras">
         {b.spelers.map((id) => (
           <Gezicht key={id} id={id} gekozen={gekozen.includes(id)} onClick={() => setGekozen((g) => (g.includes(id) ? g.filter((x) => x !== id) : [...g, id]))}>
-            <b>{b.score(id)}</b>
+            <b>{getal(b.score(id))}</b>
           </Gezicht>
         ))}
       </div>
@@ -964,6 +980,12 @@ export default function Regie({ b: spelBeeld, acties, spel, offline, links, onBe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aftelTot, b.invoer, b.i, acties])
 
+  // A guess came in: the phones hear whether it was right.
+  const gok = b.lijst?.max ? b.spelers.map((id) => `${id}${b.lijst.raak(id)}`).join() : null
+  useEffect(() => {
+    if (gok) acties.lijstMeld()
+  }, [gok, acties])
+
   // The slide shows the right answer: now its points.
   const { geef } = b.regie
   useEffect(() => {
@@ -1010,7 +1032,7 @@ export default function Regie({ b: spelBeeld, acties, spel, offline, links, onBe
     acties.zoom(zoom ? null : { x: (e.clientX - vak.left) / vak.width, y: (e.clientY - vak.top) / vak.height })
   }
   // The list of phones and invitations has everyone already.
-  const zij = instel || !(tab === 'spelers' || (tab === 'antw' && ['omslag', 'join', 'spelers'].includes(toon.fase)))
+  const zij = instel || !(tab === 'spelers' || (tab === 'antw' && ['omslag', 'join', 'spelers', 'overzicht'].includes(toon.fase)))
   const antwoord = toon.vraag && HEEFT_GOED(toon.vraag) && goedTekst(toon, naamVan)
   return (
     <main className={`regie kerstnacht ${stijl.klasse || ''}`}>
@@ -1063,6 +1085,7 @@ export default function Regie({ b: spelBeeld, acties, spel, offline, links, onBe
         </div>
         <Muziek b={b} stil={Boolean(terug)} geluid={geluid} open={lade === 'geluid'} onOpen={() => setLade(lade === 'geluid' ? null : 'geluid')} />
         {b.i > 1 && !terug && <button type="button" className={b.poll ? 'loopt' : ''} aria-expanded={lade === 'extra'} onClick={() => setLade(lade === 'extra' ? null : 'extra')}>{b.poll ? 'Stemming loopt' : 'Extra’s'}</button>}
+        {!terug && <EmojiKnop b={b} acties={acties} />}
         <button type="button" className="r-instel" aria-expanded={instel} title={afspraken || 'Alles staat op gewoon'} onClick={() => { setLade(null); setInstel(!instel) }}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="2.6" /><circle cx="8" cy="17" r="2.6" /></svg>
           <b>Instellingen</b>

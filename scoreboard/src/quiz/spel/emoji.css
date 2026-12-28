@@ -1,0 +1,8 @@
+/* Emoji from the phones: the row on the phone and the flight over the TV. */
+.e-balk{flex:none;display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:6px 10px calc(6px + env(safe-area-inset-bottom));background:linear-gradient(var(--kop,#5c1523),var(--inkt2,#4a0510))}
+.tel .e-balk button{position:relative;height:46px;padding:0;border:0;border-radius:12px;background:rgb(255 255 255/.12);font-size:26px;line-height:1;user-select:none;-webkit-user-select:none}
+.e-balk i{position:absolute;left:50%;bottom:8px;margin-left:-18px;font-size:34px;font-style:normal;pointer-events:none;z-index:35;animation:e-op .9s ease-out both}@keyframes e-op{to{transform:translateY(-190px) scale(1.5);opacity:0}}
+.t-emoji{position:absolute;inset:0;pointer-events:none;z-index:20}
+.t-emoji span{position:absolute;bottom:-160px;font-size:104px;line-height:1;opacity:0;animation:e-vlieg linear both;will-change:transform}
+.t-emoji img{position:absolute;right:-26px;bottom:-16px;width:66px;height:66px;filter:drop-shadow(0 3px 5px rgba(0,0,0,.7))}.t-emoji b{position:absolute;left:50%;top:100%;translate:-50%;padding:0 12px;border-radius:12px;background:#000a;color:#fff;font-size:26px;line-height:1.4}
+@keyframes e-vlieg{0%{transform:translate(0,0) scale(.5);opacity:0}10%{transform:translate(var(--d),-150px) scale(var(--s));opacity:1}40%{transform:translate(calc(var(--d)*-1),-480px) scale(var(--s)) rotate(-9deg)}70%{transform:translate(var(--d),-800px) scale(var(--s)) rotate(9deg);opacity:1}100%{transform:translate(0,-1080px) scale(var(--s));opacity:0}}
