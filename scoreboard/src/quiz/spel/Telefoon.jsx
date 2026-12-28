@@ -91,6 +91,8 @@ function Klok({ over }) {
 // a bonus. Taking it back costs points, so that takes two taps.
 function Zeker({ regel, vast, klaar, bevestig, terug }) {
   const [weet, setWeet] = useState(false)
+  // Confirming again starts with the first tap again.
+  useEffect(() => setWeet(false), [vast])
   useEffect(() => {
     if (!weet) return
     const t = setTimeout(() => setWeet(false), 5000)
@@ -298,7 +300,12 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
   const stuurLijst = (v) => spel.current.wijzig({ [`quiz/antw/${key}/${ik}`]: v === '' ? null : metTijden(q.antw?.[key]?.[ik], v, Date.now() + data.verschil) })
   const zeker = key && q.zeker?.[key]?.[ik]
   const zetZeker = (t, n) => spel.current.wijzig({ [`quiz/zeker/${key}/${ik}`]: { t, n } })
-  const bevestig = () => zetZeker(Date.now() + data.verschil, zeker?.n || 0)
+  // Text that was typed but not sent goes along with the confirmation.
+  const [getypt, setGetypt] = useState('')
+  const bevestig = () => {
+    const t = Date.now() + data.verschil
+    spel.current.wijzig({ ...(getypt && { [`quiz/antw/${key}/${ik}`]: { v: getypt, t } }), [`quiz/zeker/${key}/${ik}`]: { t, n: zeker?.n || 0 } })
+  }
   const score = data.scores[ik] || 0
   const prop = (naam) => !stijl.kaal && <img className="prop" alt="" src={stijl.quiz[naam] || stijl.quiz[stijl.prop]} />
 
@@ -506,9 +513,9 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
           {vraagje(!nu.geheim ? nu.vraag : geheim ? `Teken: ${geheim}` : 'Vraag de spelleider wat je moet tekenen')}
           {mijn(key)?.door === 'regie' && <p className="hulp boven">De spelleider vulde dit voor je in. Je mag het veranderen.</p>}
           <fieldset disabled={opSlot} className={opSlot ? 'opslot' : ''}>
-            <Invullen key={`${key}-${mijn(key)?.door || ''}`} telefoon laatste={over === 1 && !opSlot} chat={chat} vraag={nu} v={eigen} zet={stuur} concept={concept} />
+            <Invullen key={`${key}-${mijn(key)?.door || ''}`} telefoon vast={opSlot} meld={setGetypt} laatste={over === 1 && !opSlot} chat={chat} vraag={nu} v={eigen} zet={stuur} concept={concept} />
           </fieldset>
-          {nu.zeker && <Zeker regel={nu.zeker} vast={opSlot} klaar={klaar} bevestig={bevestig} terug={() => zetZeker(null, (zeker?.n || 0) + 1)} />}
+          {nu.zeker && <Zeker regel={nu.zeker} vast={opSlot} klaar={klaar || Boolean(getypt)} bevestig={bevestig} terug={() => zetZeker(null, (zeker?.n || 0) + 1)} />}
           {metHulp && (
             <p className={`hulp opgeslagen ${klaar ? 'ja' : ''}`} key={klaar}>{!eigen ? (nu.soort === 'rang' ? 'Bovenaan staat de meeste.' : 'Tik om te kiezen.') : !klaar ? 'Je bent er nog niet.' : los ? 'Bewaard op je telefoon.' : 'Opgeslagen. Je mag nog wisselen.'}</p>
           )}
@@ -535,6 +542,15 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
       // The only one with points is worth a line, once everyone was judged.
       const raders = spelers.filter((id) => id !== nu.van)
       const enige = n > 0 && raders.length > 2 && raders.every((id) => id === ik || (q.oordeel?.[key]?.[id] != null && !(q.oordeel[key][id] > 0)))
+      if (nu.voorbeeld) {
+        const raak = delen?.filter((d) => d.ok).length
+        return (
+          <Midden className="uitslag" kop={!delen || !eigen ? 'Zo werkt het' : raak === delen.length ? 'Goed!' : delen.length > 1 ? `${raak} van de ${delen.length} goed` : 'Mis!'}>
+            {delen ? <Nagekeken nu={nu} v={eigen} /> : <>{eigen && <><small>Jouw antwoord</small>{antwoord}</>}<p className="u-goed">{nu.soort === 'wijs' ? 'Meeste stemmen' : 'Goed antwoord'}: {nu.goed}</p></>}
+            <p>Dit was een voorbeeld. Hierna telt het.</p>
+          </Midden>
+        )
+      }
       if (n == null) {
         return (
           <Midden className="spanning" kop={nu.vanzelf ? 'Kijk naar de tv' : 'De spelleider geeft zo de punten'}>
@@ -610,7 +626,7 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
           <div className="strook weg">Opslaan lukt niet. Zeg het tegen de spelleider.</div>
         ) : null}
       </div>
-      <div className={`ruit ${chatScherm ? 'heel' : ''}`}>{inhoud}</div>
+      <div className={`ruit ${chatScherm ? 'heel' : ''}`}>{nu?.voorbeeld && !q.poll && speelt && eigenaar && <p className="t-vb">Voorbeeld, telt niet mee</p>}{inhoud}</div>
       {nu?.emoji && !q.poll && speelt && eigenaar && <EmojiBalk stuur={(x) => spel.current.emoji(ik, x)} />}
       {speelt && eigenaar && q.grap?.id === ik && <Grap key={q.grap.t} grap={q.grap} verschil={data.verschil} />}
       {speelt && eigenaar && <Punten key={ik} score={score} bekend={data.bekend} klein={bezig} waarom={waarom} vol={heelGoed} />}

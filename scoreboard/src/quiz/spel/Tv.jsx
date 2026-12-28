@@ -58,7 +58,7 @@ const Kopje = ({ b }) => (
     <span className="nr">{b.ronde.naam}</span>
     {b.teller && <span className="t-label">{b.vraag.chat ? '' : `${b.teller.soort} `}{b.teller.n} van {b.teller.van}</span>}
     {b.vraag?.chat && <span className="t-label t-groep">{b.vraag.chat}</span>}
-    {b.quiz.voorbeeld && <span className="voorbeeld">Voorbeeld</span>}
+    {b.vb ? <span className="voorbeeld">Voorbeeld, telt niet mee</span> : b.quiz.voorbeeld && <span className="voorbeeld">Voorbeeld</span>}
   </div>
   {/* A small picture that goes with the question, as an ornament. */}
   {b.vraag?.plaatje && <div className="t-prent"><img src={b.vraag.plaatje} alt="" /></div>}
@@ -400,20 +400,21 @@ function VraagWie({ b, vuur }) {
 
 function VraagMeer({ b }) {
   const { stijl } = useContext(Thema)
-  const { lied, artiest, goed, plek, hoes } = b.vraag
+  const { lied, artiest, goed, plek, hoes, noot } = b.vraag
   const [mis, setMis] = useState(null)
   const titel = usePassend(130, 60, [lied])
   return (
     <>
       <h1 className="titel t-lied" ref={titel}>{lied}</h1>
       <p className="t-artiest">{artiest}</p>
+      {noot && b.onthuld && <p className="t-noot bij-lied">{noot}</p>}
       {!b.beeld && (hoes && mis !== hoes ? <img className="t-hoes" src={hoes} alt="" onError={() => setMis(hoes)} /> : !stijl.kaal && <Plaat naam={stijl.plaat} className="t-plaat" />)}
       <div className={`t-had ${goed.length > 4 ? 'veel' : ''}`}>
         {goed.map((id, i) => (
           <div key={id} style={{ '--i': i }}>
             <Kop id={id} maat={goed.length > 4 ? 140 : 160} />
             <Naam id={id} breed={goed.length > 4 ? 150 : 220} hoog={goed.length > 4 ? 70 : 80} />
-            <b className="nr">#{plek[id]}</b>
+            {plek?.[id] && <b className="nr">#{plek[id]}</b>}
             {isDubbel(b.vraag, id) && <i className="t-dubbel">Dubbel</i>}
             <Koos b={b} wie={kiest(b, id)} wacht={900 + i * 900} />
           </div>
@@ -970,7 +971,7 @@ function Lijst({ b, vuur }) {
       <div className="t-rij" style={{ '--n': b.spelers.length }}>
         {b.spelers.map((id) => {
           const uit = lijst.uit.includes(id)
-          const n = lijst.klaar ? lijst.punten(id) : lijst.typ ? null : lijst.genoemd(id) || null
+          const n = b.vb ? null : lijst.klaar ? lijst.punten(id) : lijst.typ ? null : lijst.genoemd(id) || null
           return (
             <div key={id} className={`t-plek ${uit && !lijst.klaar && !(lijst.typ && lijst.dicht) ? 'af' : ''} ${!lijst.typ && (id === lijst.beurt || (lijst.af && !lijst.klaar && !uit)) ? 'beurt' : ''} ${lijst.typ && !lijst.max && !lijst.klaar && !binnen(id) ? 'wacht' : ''} ${n != null ? 'telt' : ''} ${n > 0 ? '' : 'nul'}`}>
               <div className="t-wie">

@@ -5,7 +5,7 @@ import { isRondeDubbel, lijstTypt, teken } from './afspraken'
 import { magEmoji } from './Emoji'
 import { GRAPPEN } from './grappen'
 import { metTijden } from './lijst'
-import { compleet, goedTekst, heeftFilm, hintsOpen, invoerKey, kandidaten, lijstStand, maakBeeld, moetPunten, niemandPunten, ordePunten, REGIE, SPANNING, vanzelf } from './loop'
+import { compleet, goedTekst, heeftFilm, hintsOpen, invoerKey, kandidaten, lijstStand, maakBeeld, moetPunten, niemandPunten, ordePunten, REGIE, SPANNING, vanzelf, vraagVan as vraagBij } from './loop'
 
 const nu = () => Date.now()
 const lijstVan = (rij) => (rij ? rij.split(',') : [])
@@ -20,6 +20,7 @@ const GEWOON = { groot: null, zoom: null, vol: false, pauze: false }
 
 export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
   const regieVan = (data) => ({ ...REGIE, ...data.quiz.regie })
+  const vraagVan = (st) => vraagBij(quiz, st)
   const beeld = (data = lees(), regie = regieVan(data)) => maakBeeld(quiz, data, alle, regie)
 
   // The state as it will be after `wijziging`.
@@ -42,6 +43,7 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
     if (vraag) {
       Object.assign(p, {
         key: vraag.key,
+        voorbeeld: b.vb || null,
         invoer: invoerKey(st, vraag),
         soort: vraag.soort,
         vraag: vraag.vraag,
@@ -76,8 +78,7 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
   // Points exist only because the director gave them: here, `gegeven` holds an
   // amount per person. It is kept with the question too, also when it is 0.
   function toekennen(data, plek, gegeven, eerst = {}) {
-    const { r, q } = quiz.loop[plek]
-    const { key, van } = quiz.rondes[r].vragen[q]
+    const { key, van } = vraagVan(quiz.loop[plek])
     const wijziging = { ...eerst, [`quiz/telt/${key}`]: beeld(data, { ...regieVan(data), i: plek }).rekent }
     for (const [id, n] of Object.entries(gegeven)) wijziging[`quiz/oordeel/${key}/${id}`] = n
     const na = straks(data, wijziging, { ...regieVan(data), i: plek })
@@ -113,7 +114,7 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
     zet(data, wijziging, verandering)
   }
 
-  const plekVan = (key) => quiz.loop.findIndex((x) => x.f === 'goed' && quiz.rondes[x.r].vragen[x.q].key === key)
+  const plekVan = (key) => quiz.loop.findIndex((x) => x.f === 'goed' && vraagVan(x).key === key)
 
   const intrekken = (key) => ({
     [`quiz/oordeel/${key}`]: null,
@@ -148,7 +149,6 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
     [`quiz/gesloten/${key}`]: true,
     [`quiz/vast/${key}`]: data.quiz.antw?.[key] || null,
   })
-  const vraagVan = (st) => quiz.rondes[st.r].vragen[st.q]
   const INVOER = (st) => st.f === 'open' || st.f === 'stem' || st.s === 'inzet' || (st.f === 'lees' && vraagVan(st).opdracht)
 
   function naar(j, extra = {}) {
@@ -170,10 +170,18 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
     const verandering = { i: j, onth: doel.f === 'goed' || (doel.f === 'lees' && vraagVan(doel).hints) ? 1 : 0, ...GEWOON, tv, film: 0, aftelTot: null, ...extra }
     if (doel.f === 'lees') verandering.namen = vraagVan(doel).soort !== 'teken' && !b.inst.anoniem
     if (doel.f === 'open' && b.inst.auto && vraagVan(doel).soort !== 'teken') verandering.aftelTot = nu() + data.verschil + b.inst.auto * 1000
-    const typt = doel.f === 'lijst' && lijstTypt(b.inst, vraagVan(doel).key)
+    const typt = doel.f === 'lijst' && lijstTypt(b.inst, vraagVan(doel))
     if (typt && b.inst.lijstTijd && !data.quiz.gesloten?.[vraagVan(doel).key]) verandering.aftelTot = nu() + data.verschil + b.inst.lijstTijd * 1000
     zet(data, wijziging, verandering)
   }
+
+  const naarNa = (i) => {
+    const b = beeld()
+    let j = i + 1
+    while (!b.bezoekbaar(j)) j++
+    naar(j)
+  }
+  const stemtVorm = (ronde) => ['beurt', 'typ'].every((vorm) => ronde.voorbeelden.some((v) => v.vorm === vorm))
 
   const iedereen = (b) => Object.fromEntries(b.spelers.filter((id) => b.antwoord(id)).map((id) => [id, true]))
   // Answers can only be on the TV on the step "antw"; from "dicht" we go there.
@@ -194,7 +202,7 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
   // Stores the turns of a list. A line that is given counts right away.
   function zetLijst(gedaan, stand = {}) {
     const data = lees()
-    const { vraag, ronde, spelers, rekent: telt } = beeld(data)
+    const { vb, vraag, ronde, spelers, rekent: telt } = beeld(data)
     const plek = `quiz/lijst/${vraag.key}`
     const { toon, klaar } = { ...data.quiz.lijst?.[vraag.key], ...stand }
     const beurten = gedaan.map((x) => x.join('=')).join(',')
@@ -206,7 +214,7 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
     }
     for (const id of spelers) {
       const groep = `l_${vraag.key}_${id}`
-      const punten = klaar ? na.punten(id) : na.genoemd(id)
+      const punten = vb ? 0 : klaar ? na.punten(id) : na.genoemd(id)
       const oud = data.quiz.punten?.[groep]
       if ((oud?.punten || 0) === punten) continue
       wijziging[`quiz/punten/${groep}`] = punten ? { speler: id, punten, reden: `${ronde.naam}, vraag ${vraag.nummer}`, groep, t: nu() } : null
@@ -256,8 +264,8 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
       return quiz.loop
         .map((st, i) => ({ st, i }))
         .filter(({ st, i }) => {
-          if (st.f !== 'goed' || !b.bezoekbaar(i)) return false
-          const { key } = quiz.rondes[st.r].vragen[st.q]
+          if (st.f !== 'goed' || st.x != null || !b.bezoekbaar(i)) return false
+          const { key } = vraagVan(st)
           return key !== b.vraag?.key && data.quiz.gesloten?.[key]
         })
         .map(({ i }) => i)
@@ -272,10 +280,10 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
     },
     // A quick vote over the slide. A running countdown stops, so the question
     // underneath does not close meanwhile.
-    pollStart(vraag, opties) {
+    pollStart(vraag, opties, vormen = null) {
       const data = lees()
       const t = nu() + data.verschil
-      zet(data, { 'quiz/poll': { id: `p${t}`, vraag, opties, t }, 'quiz/pollstem': null }, { aftelTot: null })
+      zet(data, { 'quiz/poll': { id: `p${t}`, vraag, opties, vormen, t }, 'quiz/pollstem': null }, { aftelTot: null })
     },
     pollToon: () => wijzig({ 'quiz/poll/toon': true }),
     pollWeg: () => wijzig({ 'quiz/poll': null, 'quiz/pollstem': null }),
@@ -297,6 +305,7 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
       const data = lees()
       const b = beeld(data)
       if (b.regie.kijk != null) return zet(data, {}, {})
+      if (b.poll?.toon && b.poll.vormen) return b.poll.winnaars.length === 1 && acties.kiesVorm(b.poll.vormen[b.poll.winnaars[0].k])
       if (b.poll) return b.poll.toon ? acties.pollWeg() : acties.pollToon()
       if (b.fase === 'dicht') return b.inst.toon === 'een' && eerstvolgende(b) ? acties.volgende() : opTv(iedereen(b))
       if (b.fase === 'antw' && b.inst.toon === 'een' && eerstvolgende(b)) return acties.volgende()
@@ -304,9 +313,9 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
       if (b.fase === 'orde' && !b.orde.klaar) return acties.ordeGeef()
       if (b.lijst?.typ && !b.lijst.klaar) {
         if (!b.lijst.dicht) return acties.lijstSluit()
-        return b.lijst.toon ? acties.lijstGeef() : acties.lijstToon()
+        return !b.lijst.toon ? acties.lijstToon() : b.vb ? acties.volgendeStap() : acties.lijstGeef()
       }
-      if (b.lijst && !b.lijst.klaar) return b.lijst.toon ? acties.lijstGeef() : b.lijst.af && acties.lijstToon()
+      if (b.lijst && !b.lijst.klaar) return b.lijst.toon ? (b.vb ? acties.volgendeStap() : acties.lijstGeef()) : b.lijst.af && acties.lijstToon()
       if (b.fase === 'lees' && heeftFilm(b.vraag) && !b.regie.film) return acties.film()
       if (b.fase === 'lees' && b.vraag.hints && hintsOpen(b) < b.vraag.hints.length) return zet(data, {}, { ...GEWOON, onth: hintsOpen(b) + 1 })
       if (b.fase === 'goed' && !b.onthuld) return zet(data, {}, { ...GEWOON, onth: b.regie.onth + 1 })
@@ -323,7 +332,27 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
       const b = beeld()
       let j = b.i + 1
       while (!b.bezoekbaar(j)) j++
+      if (b.vb && quiz.loop[j].x == null && stemtVorm(b.ronde)) return acties.stemVorm()
       return naar(j)
+    },
+    // Past this example, whatever step it is on.
+    voorbeeldOver() {
+      const b = beeld()
+      const laatste = quiz.loop.findLastIndex((st) => st.r === b.st.r && st.x === b.st.x)
+      if (!quiz.loop.slice(laatste).some((st) => st.r === b.st.r && st.x > b.st.x) && stemtVorm(b.ronde)) return acties.stemVorm()
+      naarNa(laatste)
+    },
+    // Straight to the real questions, without a vote either.
+    voorbeeldenOver() {
+      const b = beeld()
+      naarNa(quiz.loop.findLastIndex((st) => st.r === b.st.r && st.x != null))
+    },
+    // After both ways to play a list were shown, the players choose one.
+    stemVorm: () => acties.pollStart('Hoe spelen we deze ronde?', ['Om de beurt', 'Samen raden'], ['beurt', 'typ']),
+    kiesVorm(vorm) {
+      acties.pollWeg()
+      acties.stel({ lijst: vorm, lijstPer: null })
+      acties.voorbeeldenOver()
     },
     terug() {
       const data = lees()
@@ -455,11 +484,13 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
     },
     keur(id, n) {
       const data = lees()
+      if (beeld(data).vb) return
       geefPunten(data, toekennen(data, beeld(data).i, { [id]: n }))
     },
     // The same judgement for everyone who wrote the same.
     keurAlle(ids, n) {
       const data = lees()
+      if (beeld(data).vb) return
       geefPunten(data, toekennen(data, beeld(data).i, Object.fromEntries(ids.map((id) => [id, n]))))
     },
     // Nobody was right. The director says so, and the quiz moves on.
@@ -472,7 +503,7 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
     erbij(id, n) {
       const data = lees()
       const b = beeld(data)
-      const plek = b.st.s === 'vraag' && b.st.f !== 'lijst' ? b : null
+      const plek = b.st.s === 'vraag' && b.st.f !== 'lijst' && !b.vb ? b : null
       if (plek && !b.isA(id) && (b.oordeel(id) != null || (b.fase === 'goed' && b.onthuld))) {
         const basis = b.oordeel(id) ?? b.voorstel(id)
         if (basis !== 'A') return acties.keur(id, basis + n)
@@ -497,6 +528,7 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
     kijkNa(verandering) {
       const data = lees()
       const b = beeld(data)
+      if (b.vb) return
       const nog = b.spelers.filter((id) => b.oordeel(id) == null)
       geefPunten(data, toekennen(data, b.i, Object.fromEntries(nog.map((id) => [id, b.voorstel(id)]))), verandering)
     },

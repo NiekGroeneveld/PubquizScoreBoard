@@ -75,8 +75,7 @@ export function controleer(inhoud, { platen = [], figuren = [] } = {}) {
       return
     }
     eis(Array.isArray(ronde.vragen) && ronde.vragen.length, waar, 'geen vragen')
-    ronde.vragen.forEach((v, i) => {
-      const plek = `${waar}, vraag ${i + 1}`
+    const keur = (ronde, v, plek) => {
       eis([v.beeld, v.beeldantwoord].every((x) => x == null || isTekst(x)), plek, 'beeld is geen bestandsnaam')
       eis(spotify(v.spotify), plek, 'geef bij spotify een link van open.spotify.com')
       if (ronde.soort === 'wie') {
@@ -94,6 +93,7 @@ export function controleer(inhoud, { platen = [], figuren = [] } = {}) {
       }
       if (ronde.soort === 'meer') {
         eis(isTekst(v.lied), plek, 'geen nummer')
+        eis(v.noot == null || isTekst(v.noot), plek, 'noot is geen tekst')
         eis(v.hoes == null || /^https:\/\/[\w.-]+\.(spotifycdn\.com|scdn\.co)\//.test(v.hoes), plek, 'hoes is geen link naar een albumhoes van Spotify')
         eis(v.goed && Object.keys(v.goed).length, plek, 'niemand had dit nummer')
         for (const [id, n] of Object.entries(v.goed)) {
@@ -156,7 +156,18 @@ export function controleer(inhoud, { platen = [], figuren = [] } = {}) {
         for (const x of goed) eis(v.opties.some((_, n) => letter(n) === x), plek, `"${x}" is geen optie`)
         if (v.wie) speler(v.wie, plek)
       }
-    })
+    }
+    ronde.vragen.forEach((v, i) => keur(ronde, v, `${waar}, vraag ${i + 1}`))
+    // Examples: like the questions, but `iedereen` and `meeste` need no answer.
+    eis(ronde.voorbeeld == null || Array.isArray(ronde.voorbeeld), waar, 'voorbeeld is geen lijst van vragen')
+    for (const [i, v] of (ronde.voorbeeld || []).entries()) {
+      const plek = `${waar}, voorbeeld ${i + 1}`
+      const soort = v?.soort || ronde.soort
+      eis(['wie', 'meer', 'keuze', 'wijs', 'tekst', 'rang', 'lijst'].includes(soort), plek, `een voorbeeld kan niet van de soort "${soort}" zijn`)
+      eis(v.vorm == null || (soort === 'lijst' && ['beurt', 'typ'].includes(v.vorm)), plek, 'vorm is "beurt" of "typ", bij een lijst')
+      const los = { ...v, ...(v.iedereen && { goed: { [spelers[0].id]: 1 } }), ...(v.meeste && Array.isArray(v.berichten) && { berichten: v.berichten.map((b) => [spelers[0].id, ...b.slice(1)]) }) }
+      keur({ ...ronde, soort }, los, plek)
+    }
   })
   return inhoud
 }

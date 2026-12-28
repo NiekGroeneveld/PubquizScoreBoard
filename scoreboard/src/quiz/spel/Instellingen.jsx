@@ -136,6 +136,7 @@ export default function Instellingen({ b, acties, geluid, onKlaar }) {
 
       <h3>Antwoorden</h3>
       <div className="i-vak">
+        {b.quiz.rondes.some((r) => r.voorbeelden.length > 0) && <Aan titel="Voorbeeldvraag bij elke ronde" uitleg="Een oefenvraag zonder punten. Overslaan kan ook per keer, met D." v={inst.voorbeeld} zet={zet('voorbeeld')} />}
         <Keuze titel="Antwoorden vrijgeven" uitleg="Wat Volgende doet als iedereen klaar is. Jij bepaalt altijd wanneer." v={inst.toon} zet={zet('toon')} opties={[['samen', 'Allemaal tegelijk'], ['een', 'Eén voor één']]} />
         <Keuze titel="Namen bij de antwoorden" uitleg="Zonder namen moet de groep raden van wie het is. Tonen kan daarna met N." v={inst.anoniem} zet={zet('anoniem')} opties={[[false, 'Meteen'], [true, 'Pas als ik het zeg']]} />
         <Keuze titel="Antwoord veranderen" uitleg="Of spelers nog mogen wisselen tot jij sluit." v={inst.vast} zet={zet('vast')} opties={[[false, 'Mag'], [true, 'Mag niet']]} />

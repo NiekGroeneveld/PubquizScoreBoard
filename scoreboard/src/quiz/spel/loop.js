@@ -116,6 +116,13 @@ function maakVraag(ronde, vraag, r, v, naam, isSpeler) {
 // Everyone draws at once; then each drawing is a question of its own.
 const schetsVragen = ({ geheim }) => [{ geheim }, ...Object.entries(geheim).map(([speler, goed]) => ({ speler, goed }))]
 
+// The question of a step: one of the round, or one of its examples (st.x).
+export const vraagVan = (quiz, st) => {
+  const ronde = quiz.rondes[st?.r]
+  return (st?.x != null ? ronde.voorbeelden[st.x] : st?.q != null ? ronde.vragen[st.q] : null) || null
+}
+export const alleVragen = (quiz) => quiz.rondes.flatMap((r) => [...r.voorbeelden, ...r.vragen])
+
 export function maakQuiz(inhoud, naam = (id) => id) {
   let nummer = 0
   const spelers = spelersVan(inhoud)
@@ -139,6 +146,8 @@ export function maakQuiz(inhoud, naam = (id) => id) {
       nummer: ++nummer,
       regelMet: (w) => (ronde.inzet ? 'Goed: je inzet erbij. Fout: je inzet eraf' : regels[ronde.soort](ronde.soort === 'lijst' ? w.beurt : w.punten, { ...w, raders, kaal: inhoud.iconen === false })),
       vragen: vragen.map((v, i) => maakVraag(ronde, v, r, i, naam, isSpeler)),
+      // Examples can be of another kind than the round, and never give points.
+      voorbeelden: (ronde.voorbeeld || []).map((v, i) => ({ ...maakVraag({ ...ronde, soort: v.soort || ronde.soort }, v.iedereen ? { ...v, goed: {} } : v, r, i, naam, isSpeler), key: `r${r}x${i}`, plek: null })),
     }
   })
   const loop = [{ s: 'omslag' }, { s: 'join' }, { s: 'spelers' }]
@@ -150,10 +159,11 @@ export function maakQuiz(inhoud, naam = (id) => id) {
       if (r === rondes.length - 1) loop.push({ s: 'eind' })
       return
     }
+    const fasenVan = (vraag) => (vraag.soort === 'lijst' ? [...(vraag.beeld ? ['lees'] : []), 'lijst'] : vraag.geheim ? ['lees', 'open'] : ['lees', 'open', 'dicht', 'antw', ...(vraag.soort === 'teken' ? ['stem'] : []), 'goed'])
+    ronde.voorbeelden.forEach((vraag, x) => fasenVan(vraag).forEach((f) => loop.push({ s: 'vraag', r, x, f })))
     ronde.vragen.forEach((vraag, q) => {
       if (ronde.inzet) loop.push({ s: 'inzet', r, q })
-      const fasen = vraag.soort === 'lijst' ? [...(vraag.beeld ? ['lees'] : []), 'lijst'] : vraag.geheim ? ['lees', 'open'] : ['lees', 'open', 'dicht', 'antw', ...(vraag.soort === 'teken' ? ['stem'] : []), 'goed']
-      for (const f of fasen) {
+      for (const f of fasenVan(vraag)) {
         loop.push({ s: 'vraag', r, q, f })
       }
     })
@@ -312,6 +322,18 @@ export const kandidaten = (vraag) => (vraag.woorden ? vraag.woorden.map((_, i) =
 // How many times "next" it takes to show the whole right answer.
 export const stappen = (vraag) => (vraag.soort === 'wie' || vraag.soort === 'rang' ? vraag.goed.length : 1)
 
+// The senders of an example are 1, 2, ...: each becomes the player most people
+// chose. Before the answers are in, anyone will do.
+function metMeeste(vraag, spelers, vast) {
+  const goed = []
+  vraag.goed.forEach((_, n) => {
+    const stemmen = (id) => Object.values(vast || {}).filter((a) => lees('wie', a.v)?.[n] === id).length
+    const rij = hussel(spelers, vraag.key).filter((id) => !goed.includes(id))
+    goed.push(rij.sort((a, b) => stemmen(b) - stemmen(a))[0])
+  })
+  return { ...vraag, gekozen: Boolean(vast), goed, berichten: vraag.berichten.map(([wie, ...rest]) => [goed[vraag.goed.indexOf(wie)], ...rest]) }
+}
+
 export function maakBeeld(quiz, data, alleSpelers, regie) {
   const q = data.quiz
   const i = Math.min(regie.i, quiz.loop.length - 1)
@@ -325,11 +347,15 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
   // The exercise a player did: one of the card, or the letter after those, for
   // one they made up.
   const betVan = (v) => (v?.opdracht ? record(`${v.key}-bet`, v.van)?.v : null)
-  const basis = st.q == null ? null : ruweRonde.vragen[st.q]
+  const vb = st.x != null
+  let basis = vraagVan(quiz, st)
+  // An example names nobody: everyone is right, or whoever most people chose.
+  if (basis?.iedereen) basis = { ...basis, goed: spelers }
+  if (basis?.meeste) basis = metMeeste(basis, spelers, q.gesloten?.[basis.key] ? q.vast?.[basis.key] : null)
   // What the director set for tonight, and what that means for this question.
   const inst = { ...INST, ...regie.inst }
   const telt = teltVan(q, inst, st, basis, ruweRonde)
-  const typt = ruweRonde?.soort === 'lijst' && lijstTypt(inst, basis?.key)
+  const typt = ruweRonde?.soort === 'lijst' && lijstTypt(inst, basis)
   let ronde = ruweRonde
   if (ronde) {
     const waard = Object.fromEntries(['punten', 'alles', 'naast', 'beurt', 'bonus'].map((k) => [k, telt[k] * telt.maal]))
@@ -474,7 +500,8 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
   // question about someone who is not there, or one the director skips.
   const bezoekbaar = (j) => {
     const stap = quiz.loop[j]
-    const v = stap?.q == null ? null : quiz.rondes[stap.r].vragen[stap.q]
+    const v = vraagVan(quiz, stap)
+    if (stap?.x != null && !inst.voorbeeld) return false
     if (v && q.over?.[v.key]) return false
     if (!v?.van) return true
     if (!spelers.includes(v.van)) return false
@@ -484,7 +511,7 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
 
   // "Tekening 2 van 6": only counts what the evening really shows.
   const teller = () => {
-    if (!vraag || vraag.geheim) return null
+    if (!vraag || vraag.geheim || vb) return null
     const rij = ronde.vragen.filter((v) => !v.geheim && !q.over?.[v.key] && (!v.van || (spelers.includes(v.van) && (!v.tekening || record(v.tekening, v.van)))))
     const n = rij.findIndex((v) => v.key === vraag.key) + 1
     return n && rij.length > 1 ? { soort: vraag.tekening ? 'Tekening' : 'Vraag', n, van: rij.length } : null
@@ -523,6 +550,7 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
   const allesBinnen = invoer && (lijst ? lijst.vol : st.f === 'stem' ? spelers.every(heeft) : raders.every(heeft))
 
   return {
+    vb,
     invoer, telt: invoer && Boolean(regie.aftelTot), allesBinnen,
     quiz, data, regie, i, st, teller: teller(), bet, ruweBet, betKlaar, raders, bezoekbaar,
     tekening: vraag?.tekening ? record(vraag.tekening, vraag.van)?.v : null,
@@ -557,12 +585,12 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
 }
 
 // The right answer is there, but not everyone has their points.
-export const moetPunten = (b) => b.inst.poort && b.fase === 'goed' && b.onthuld && !b.nagekeken
+export const moetPunten = (b) => b.inst.poort && !b.vb && b.fase === 'goed' && b.onthuld && !b.nagekeken
 
 // What the director judges, and nobody has a point or is about to get one: the
 // quiz stays here until the director says that nobody was right.
 export const niemandPunten = (b) =>
-  b.inst.poort && b.fase === 'goed' && b.onthuld && !b.kanNakijken && !b.data.quiz.niemand?.[b.vraag.key] &&
+  b.inst.poort && !b.vb && b.fase === 'goed' && b.onthuld && !b.kanNakijken && !b.data.quiz.niemand?.[b.vraag.key] &&
   !b.spelers.some((id) => {
     const n = b.oordeel(id) ?? b.voorstel(id)
     return (n === 'A' ? b.eigenPunten(true) : n) > 0
@@ -572,12 +600,13 @@ export const niemandPunten = (b) =>
 // points come after that, so nobody knows it before the slide does.
 export const SPANNING = (vraag) => ({ keuze: 2700, meer: 900 + 900 * (vraag.goed?.length || 0), wie: 1800, rang: 1000, wijs: 1300, lijst: 1800 }[vraag.soort] || 1000)
 // Can the points come by themselves, without the director?
-export const vanzelf = (b) => b.inst.geven === 'vanzelf' && Boolean(b.vraag) && (b.lijst ? b.lijst.toon && !b.lijst.klaar : b.onthuld && !b.nagekeken && b.kanNakijken && b.vraag.soort !== 'teken')
+export const vanzelf = (b) => b.inst.geven === 'vanzelf' && !b.vb && Boolean(b.vraag) && (b.lijst ? b.lijst.toon && !b.lijst.klaar : b.onthuld && !b.nagekeken && b.kanNakijken && b.vraag.soort !== 'teken')
 
 export const zoveelStemmen = (n) => (n === 1 ? '1 stem' : `${n} stemmen`)
 
 export function goedTekst(b, naam) {
   const { vraag } = b
+  if (vraag.meeste && !vraag.gekozen) return 'wie de meesten kiezen'
   switch (vraag.soort) {
     case 'wie':
       return vraag.goed.length > 1 ? vraag.goed.map((g, i) => `${vraag.slots[i][1]} is ${naam(g)}`).join(', ') : naam(vraag.goed[0])

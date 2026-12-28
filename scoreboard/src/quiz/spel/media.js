@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { isEmoji } from '../emoji'
 import { PLATEN } from '../plaatjes'
-import { FILM } from './loop'
+import { alleVragen, FILM } from './loop'
 
 const sleutel = (naam) => naam.trim().toLowerCase().normalize('NFC')
 const kanaal = 'BroadcastChannel' in window ? new BroadcastChannel('boysquiz:media') : null
@@ -124,7 +124,7 @@ export function useBestand(naam) {
 // Music under a video: a file, next to the built-in "kerst".
 export const muziekVan = (vraag) => (typeof vraag.stil === 'string' && vraag.stil !== 'kerst' ? vraag.stil : null)
 export const bestandenVan = (vraag) => [...(vraag.media || []), ...(vraag.antwoordfoto ? [vraag.antwoordfoto] : []), ...(muziekVan(vraag) ? [vraag.stil] : []), ...[vraag.beeld, vraag.beeldantwoord, ...(vraag.berichten || []).map((bericht) => bericht[3])].filter(Boolean), ...(vraag.hints || [])].filter((naam) => !PLATEN[naam] && !isEmoji(naam))
-export const mediaVan = (quiz) => [...new Set(quiz.rondes.flatMap((r) => r.vragen.flatMap(bestandenVan)))]
+export const mediaVan = (quiz) => [...new Set(alleVragen(quiz).flatMap(bestandenVan))]
 
 // What the files of these names are like: {naam: 'ja' | 'nee' | 'weg'}.
 export function useStatus(namen) {
