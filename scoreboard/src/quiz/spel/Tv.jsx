@@ -1211,7 +1211,7 @@ const DIAS = { omslag: Omslag, join: Join, spelers: Spelers, overzicht: Overzich
 // Steps that share a slide change it instead of moving to a new one.
 const dia = (b) => {
   const { st, fase } = b
-  const groep = b.finale ? { winnaar: 'winnaar', duel: 'duel' }[b.finale.nu.s] || fase : { dicht: 'open', stem: 'antw' }[fase] || fase
+  const groep = b.finale ? { winnaar: 'winnaar', duel: 'duel' }[b.finale.nu.s] || fase : (b.heel ? 'film' : { dicht: 'open', stem: 'antw' }[fase]) || fase
   return [groep, st.r ?? '', st.q ?? ''].join('-')
 }
 
@@ -1228,9 +1228,9 @@ function Dia({ b: alles, schaal, className, joinUrl, klein, stand }) {
   const goud = !eigen || !b.ronde.decor || BINNEN.includes(b.ronde.decor)
   const kleur = eigen && b.ronde.kleur
   const vuur = useVuur(podium, stijl, goud ? stijl.goud : stijl.sneeuw, stand)
-  const Soort = b.inst.standDicht && ['stand', 'orde'].includes(b.fase) ? StandDicht : DIAS[b.fase]
+  const Soort = b.heel ? Vraag : b.inst.standDicht && ['stand', 'orde'].includes(b.fase) ? StandDicht : DIAS[b.fase]
   return (
-    <div className={`podium s-${b.st.s} ${kleur ? 'gekleurd' : ''} ${eigen && b.beeld ? 'met-beeld' : ''} ${b.regie.vol ? 'vol' : ''} ${className}`} ref={podium} style={kleur ? { ...schaal, '--accent': kleur.accent, '--op': kleur.op, '--titel': kleur.titel } : schaal} data-f={b.fase}>
+    <div className={`podium s-${b.st.s} ${kleur ? 'gekleurd' : ''} ${eigen && b.beeld ? 'met-beeld' : ''} ${b.regie.vol ? 'vol' : ''} ${b.kijkt || b.heel ? 'kijkt' : ''} ${className}`} ref={podium} style={kleur ? { ...schaal, '--accent': kleur.accent, '--op': kleur.op, '--titel': kleur.titel } : schaal} data-f={b.fase}>
       <Soort b={b} vuur={vuur} joinUrl={joinUrl} stil={klein || b.inst.filmStil} rust={stand ? 'stand' : className === 'oud'} />
       <Klok b={b} />
     </div>

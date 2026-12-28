@@ -244,7 +244,7 @@ Met `"inzet": true` op de ronde zet iedereen eerst punten in, en ziet daarna pas
 - `antwoordfoto`: een andere foto of een filmpje bij het antwoord.
 - `bal`: `{ "x": 0.5, "y": 0.4, "r": 0.08 }` verbergt een plek achter een kerstbal tot het antwoord. Zeg de spelleider dat aanwijzen in de quizmaker makkelijker gaat, bij Meer opties.
 
-**`video`: een filmpje dat stopt.** `stop` is het aantal seconden waarop het stopt. Bij het antwoord speelt het hele filmpje.
+**`video`: een filmpje dat stopt.** `stop` is het aantal seconden waarop het stopt. Op tv staat eerst alleen het filmpje, daarna komt de vraag. Als iedereen klaar is, speelt het hele filmpje. Pas daarna komen de antwoorden, en dan het goede antwoord.
 
 ```json
 { "bestand": "sprong.mp4", "vraag": "Haalt hij de overkant?", "stop": 4.5, "opties": ["Ja", "Nee"], "goed": "B" }

@@ -134,3 +134,4 @@
 /* More room for the settings while they are open. */
 @media(min-width:981px){.regie:has(.r-inst){--bv:clamp(84px,14vh,150px)}.regie:has(.r-inst) :is(.r-antw,.r-tel){display:none}}
 .i-ruim.i-keuze{grid-template-columns:1fr}.i-ruim.i-keuze>div{justify-content:flex-start}
+.regie .r-onder>.r-stem{align-self:center;min-height:38px;margin:0 8px;padding:0 16px;border-radius:19px;background:var(--goud);color:#2a1404;font-weight:700}.regie .r-onder>.r-stem.r-stem.loopt{background:#fff;color:#4a0510}

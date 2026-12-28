@@ -324,6 +324,7 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
   }
 
   let inhoud
+  let stem = null
   if (!nu) {
     inhoud = <Midden boven={prop(stijl.prop)} kop="Nog heel even">De quiz is nog niet klaargezet.</Midden>
   } else if (bezet) {
@@ -374,9 +375,11 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
         </div>
       </>
     )
-  } else if (q.poll) {
-    inhoud = <StemTelefoon key={q.poll.id} poll={q.poll} spelers={spelers} ik={ik} v={q.pollstem?.[q.poll.id]?.[ik]} zet={(v) => spel.current.wijzig({ [`quiz/pollstem/${q.poll.id}/${ik}`]: v })} />
-  } else inhoud = speel()
+  } else {
+    // A vote lies over the question. What someone is typing stays there.
+    inhoud = speel()
+    if (q.poll) stem = <StemTelefoon key={q.poll.id} poll={q.poll} spelers={spelers} ik={ik} v={q.pollstem?.[q.poll.id]?.[ik]} zet={(v) => spel.current.wijzig({ [`quiz/pollstem/${q.poll.id}/${ik}`]: v })} />
+  }
 
   function speel() {
     const eigen = key && mijn(key)?.v
@@ -494,8 +497,8 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
     }
     if (nu.f === 'lees') {
       return (
-        <Midden className="lees" boven={nu.van ? <Kop id={nu.van} maat={130} /> : prop(nu.prop)} kop={nu.vraag}>
-          <p>{nu.van ? `Denk vast na: wat deed ${naamVan(nu.van)} vanavond?` : STRAKS[nu.soort] || 'Je kunt zo antwoorden.'}</p>
+        <Midden className="lees" boven={nu.van ? <Kop id={nu.van} maat={130} /> : prop(nu.prop)} kop={nu.kijkt ? 'Kijk naar de tv' : nu.vraag}>
+          <p>{nu.kijkt ? 'Eerst het filmpje, dan de vraag.' : nu.van ? `Denk vast na: wat deed ${naamVan(nu.van)} vanavond?` : STRAKS[nu.soort] || 'Je kunt zo antwoorden.'}</p>
         </Midden>
       )
     }
@@ -631,7 +634,7 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
           <div className="strook weg">Opslaan lukt niet. Zeg het tegen de spelleider.</div>
         ) : null}
       </div>
-      <div className={`ruit ${chatScherm ? 'heel' : ''}`}>{nu?.voorbeeld && !q.poll && speelt && eigenaar && <p className="t-vb">Voorbeeld, telt niet mee</p>}{inhoud}</div>
+      <div className={`ruit ${chatScherm ? 'heel' : ''} ${stem ? 'stemt' : ''}`}>{nu?.voorbeeld && !q.poll && speelt && eigenaar && <p className="t-vb">Voorbeeld, telt niet mee</p>}{inhoud}{stem && <div className="stem">{stem}</div>}</div>
       {nu?.emoji && !q.poll && speelt && eigenaar && <EmojiBalk stuur={(x) => spel.current.emoji(ik, x)} />}
       {speelt && eigenaar && q.grap?.id === ik && <Grap key={q.grap.t} grap={q.grap} verschil={data.verschil} />}
       {speelt && eigenaar && <Punten key={ik} score={score} bekend={data.bekend} klein={bezig} waarom={waarom} vol={heelGoed} />}

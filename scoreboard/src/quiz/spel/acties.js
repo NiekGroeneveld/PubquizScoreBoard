@@ -5,7 +5,7 @@ import { instVan, isRondeDubbel, lijstTypt, teken } from './afspraken'
 import { magEmoji } from './Emoji'
 import { GRAPPEN } from './grappen'
 import { metTijden, ookKey } from './lijst'
-import { alleVragen, compleet, goedTekst, heeftFilm, hintsOpen, invoerKey, kandidaten, kanMeteen, lijstStand, maakBeeld, moetPunten, niemandPunten, ordePunten, REGIE, SPANNING, vanzelf, vraagVan as vraagBij } from './loop'
+import { alleVragen, compleet, filmEerst, goedTekst, heeftFilm, heelFilm, hintsOpen, invoerKey, kandidaten, kanMeteen, lijstStand, maakBeeld, moetPunten, niemandPunten, ordePunten, REGIE, SPANNING, vanzelf, vraagVan as vraagBij } from './loop'
 
 const nu = () => Date.now()
 const lijstVan = (rij) => (rij ? rij.split(',') : [])
@@ -47,9 +47,11 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
         invoer: invoerKey(st, vraag),
         vroeg: b.vroeg || null,
         soort: vraag.soort,
-        vraag: vraag.vraag,
-        opties: vraag.opties || vraag.woorden || null,
-        uitleg: vraag.uitleg || null,
+        // Not before the TV has it.
+        kijkt: b.kijkt || null,
+        vraag: b.kijkt ? null : vraag.vraag,
+        opties: (!b.kijkt && (vraag.opties || vraag.woorden)) || null,
+        uitleg: (!b.kijkt && vraag.uitleg) || null,
         balken: vraag.balken || null,
         slots: vraag.slots ? vraag.slots.map((s) => s[0]) : null,
         // Who can be tapped in a ranking, in the fixed order.
@@ -169,7 +171,9 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
     const inst = instVan(b.regie.inst, doel.r)
     const key = vraagVan(doel)?.key
     // A question that already gave points stays closed until it is opened by hand.
-    const vroeg = inst.meteen && kanMeteen(doel, vraagVan(doel)) && !Object.keys(data.quiz.oordeel?.[key] || {}).length
+    // A video starts without its question.
+    const kijkt = doel.f === 'lees' && filmEerst(vraagVan(doel)) && !extra.onth
+    const vroeg = inst.meteen && !kijkt && kanMeteen(doel, vraagVan(doel)) && !Object.keys(data.quiz.oordeel?.[key] || {}).length
     for (const k of invoerVan(b.st, b.vroeg)) Object.assign(wijziging, sluit(data, k))
     for (const k of invoerVan(doel, vroeg)) {
       wijziging[`quiz/gesloten/${k}`] = null
@@ -184,8 +188,8 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
     // The time starts with the answering, or on the waiting slide after something
     // that is watched first. A clock that runs already goes on.
     const { soort, hints, opdracht } = vraagVan(doel) || {}
-    const kijkt = heeftFilm(vraagVan(doel)) || hints || opdracht
-    if (inst.auto && soort !== 'teken' && (doel.f === 'open' || (vroeg && !kijkt))) {
+    const later = (heeftFilm(vraagVan(doel)) && !extra.onth) || hints || opdracht
+    if (inst.auto && soort !== 'teken' && (doel.f === 'open' || (vroeg && !later))) {
       const loopt = doel.f === 'open' && b.vroeg && b.vraag.key === key && b.regie.aftelTot
       verandering.aftelTot = loopt || nu() + data.verschil + inst.auto * 1000
     }
@@ -326,6 +330,7 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
       if (b.regie.kijk != null) return zet(data, {}, {})
       if (b.poll?.toon && b.poll.vormen) return b.poll.winnaars.length === 1 && acties.kiesVorm(b.poll.vormen[b.poll.winnaars[0].k])
       if (b.poll) return b.poll.toon ? acties.pollWeg() : acties.pollToon()
+      if (b.fase === 'dicht' && heelFilm(b.vraag) && !b.heel) return acties.film()
       if (b.fase === 'dicht') return b.inst.toon === 'een' && eerstvolgende(b) ? acties.volgende() : opTv(iedereen(b))
       if (b.fase === 'antw' && b.inst.toon === 'een' && eerstvolgende(b)) return acties.volgende()
       if (b.invoer && !b.telt && !b.allesBinnen) return acties.aftellen(b.inst.tel)
@@ -335,7 +340,8 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
         return !b.lijst.toon ? acties.lijstToon() : b.vb ? acties.volgendeStap() : acties.lijstGeef()
       }
       if (b.lijst && !b.lijst.klaar) return b.lijst.toon ? (b.vb ? acties.volgendeStap() : acties.lijstGeef()) : b.lijst.af && acties.lijstToon()
-      if (b.fase === 'lees' && heeftFilm(b.vraag) && !b.regie.film) return acties.film()
+      if (b.kijkt) return b.regie.film ? acties.toonVraag() : acties.film()
+      if (b.fase === 'lees' && heeftFilm(b.vraag) && !filmEerst(b.vraag) && !b.regie.film) return acties.film()
       if (b.fase === 'lees' && b.vraag.hints && hintsOpen(b) < b.vraag.hints.length) return zet(data, {}, { ...GEWOON, onth: hintsOpen(b) + 1 })
       if (b.fase === 'goed' && !b.onthuld) return zet(data, {}, { ...GEWOON, onth: b.regie.onth + 1 })
       if (b.st.s === 'spelers' && b.regie.onth <= quiz.rondes.length) return zet(data, {}, { ...GEWOON, onth: b.regie.onth + 1 })
@@ -385,6 +391,8 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
       if (b.regie.onth > 1 && (b.fase === 'goed' || (b.fase === 'lees' && b.vraag.hints))) {
         return zet(data, {}, { ...GEWOON, onth: b.regie.onth - 1 })
       }
+      if (b.heel) return zet(data, {}, { ...GEWOON, film: 0 })
+      if (b.fase === 'lees' && filmEerst(b.vraag) && !b.kijkt) return naar(b.i)
       if (b.fase === 'overzicht') return zet(data, {}, { ...GEWOON, onth: b.regie.onth - 1 })
       if (b.finale?.n) return zet(data, {}, { ...GEWOON, onth: b.finale.n - 1 })
       // Skipping the vote forwards means skipping it backwards too.
@@ -393,12 +401,17 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
       while (!b.bezoekbaar(j)) j--
       // Back to a question with hints: they were all open.
       const doel = quiz.loop[j]
-      return naar(j, doel?.s === 'spelers' ? { onth: quiz.rondes.length + 1 } : doel?.f === 'lees' && vraagVan(doel).hints ? { onth: vraagVan(doel).hints.length } : {})
+      return naar(j, doel?.s === 'spelers' ? { onth: quiz.rondes.length + 1 } : doel?.f === 'lees' && vraagVan(doel).hints ? { onth: vraagVan(doel).hints.length } : doel?.f === 'lees' && filmEerst(vraagVan(doel)) && j === b.i - 1 ? { onth: 1 } : {})
     },
     // Plays the video on the TV, again if it already did.
     film() {
       const data = lees()
       zet(data, {}, { film: (regieVan(data).film || 0) + 1, pauze: false })
+    },
+    // The question joins its video, and the phones open.
+    toonVraag() {
+      const { i, regie } = beeld()
+      naar(i, { onth: 1, film: regie.film || 0 })
     },
     pauzeer() {
       const data = lees()
@@ -426,6 +439,7 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
       })
       const { fase } = nu
       if (fase === 'lijst' && !nu.lijst.toon) proef.lijstToon()
+      else if (nu.kijkt) proef.toonVraag()
       else if (nu.wacht || fase === 'open' || fase === 'stem' || (fase === 'lees' && heeftFilm(nu.vraag))) {
         let j = nu.i + 1
         while (!nu.bezoekbaar(j)) j++

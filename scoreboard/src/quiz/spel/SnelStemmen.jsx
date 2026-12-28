@@ -6,24 +6,40 @@ import { zoveelStemmen } from './loop'
 import { KLAAR } from './stemmen'
 import './stemmen.css'
 
+// How many choices of their own.
+const MEEST = 5
+
 /* ---------- the director ---------- */
 export default function SnelStemmen({ b, acties }) {
   const { poll } = b
   const [tekst, setTekst] = useState('')
-  const [soort, setSoort] = useState('speler')
+  const [soort, setSoort] = useState('janee')
+  const [eigen, setEigen] = useState(['', ''])
+  const keuzes = [...new Set(eigen.map((x) => x.trim()).filter(Boolean))]
+  const kan = tekst.trim() && (soort !== 'eigen' || keuzes.length > 1)
   const start = (vraag, opties) => {
     acties.pollStart(vraag, opties)
     setTekst('')
+    setEigen(['', ''])
   }
   if (!poll) {
     return (
       <section className="ss" aria-label="Snel stemmen">
-        <form onSubmit={(e) => { e.preventDefault(); if (tekst.trim()) start(tekst.trim(), soort === 'speler' ? null : ['Ja', 'Nee']) }}>
-          <input aria-label="Vraag om over te stemmen" placeholder="Waar gaat het over?" maxLength={90} autoComplete="off" value={tekst} onChange={(e) => setTekst(e.target.value)} />
+        <form onSubmit={(e) => { e.preventDefault(); if (kan) start(tekst.trim(), { speler: null, janee: ['Ja', 'Nee'], eigen: keuzes }[soort]) }}>
+          <input aria-label="Vraag om over te stemmen" placeholder="Typ je vraag" maxLength={90} autoComplete="off" autoFocus value={tekst} onChange={(e) => setTekst(e.target.value)} />
           <div className="ss-soort" role="group" aria-label="Waar stemmen ze op?">
-            {[['speler', 'Op een speler'], ['janee', 'Ja of nee']].map(([k, naam]) => <button key={k} type="button" aria-pressed={soort === k} onClick={() => setSoort(k)}>{naam}</button>)}
+            {[['janee', 'Ja of nee'], ['eigen', 'Eigen keuzes'], ['speler', 'Op een speler']].map(([k, naam]) => <button key={k} type="button" aria-pressed={soort === k} onClick={() => setSoort(k)}>{naam}</button>)}
           </div>
-          <button className="ss-start" disabled={!tekst.trim()}>Start de stemming</button>
+          {soort === 'eigen' && (
+            <div className="ss-eigen">
+              {/* There is always one empty place more, up to five. */}
+              {eigen.map((x, i) => <input key={i} aria-label={`Keuze ${i + 1}`} placeholder={`Keuze ${i + 1}`} maxLength={24} autoComplete="off" value={x} onChange={(e) => {
+                const nieuw = eigen.map((y, j) => (j === i ? e.target.value : y))
+                setEigen(nieuw.length < MEEST && nieuw.every(Boolean) ? [...nieuw, ''] : nieuw)
+              }} />)}
+            </div>
+          )}
+          <button className="ss-start" disabled={!kan}>Start de stemming</button>
         </form>
         <div className="ss-klaar">
           <p>Of kies er een. Die start meteen.</p>
@@ -43,15 +59,16 @@ export default function SnelStemmen({ b, acties }) {
   return (
     <section className="ss" aria-label="Snel stemmen">
       <p className="ss-nu"><b>{poll.vraag}</b><span role="status">{poll.n} van {b.spelers.length} stemden</span></p>
+      {!poll.toon && !poll.vormen && <p className="ss-wie">Alleen jij ziet de stemmen. Aan de punten verandert niets.</p>}
       <ul>
         {poll.alle.filter((x) => x.wie.length || !x.speler).sort((x, y) => y.wie.length - x.wie.length).map((x) => (
           <li key={x.k}><b>{x.tekst || naamVan(x.speler)}</b><span>{x.wie.map(naamVan).join(', ') || 'niemand'}</span><b>{x.wie.length}</b></li>
         ))}
       </ul>
       <div className="ss-knop">
-        {!poll.toon && <button type="button" className="ss-start" onClick={acties.pollToon}>Toon de uitslag</button>}
+        {!poll.toon && <button type="button" className="ss-start" onClick={acties.pollToon}>Toon de uitslag op tv</button>}
         {poll.toon && winnaars.map((x) => <button key={x.k} type="button" onClick={() => acties.erbij(x.speler, 1)}>+1 voor {naamVan(x.speler)}</button>)}
-        {vormen || <button type="button" className={poll.toon ? 'ss-start' : ''} onClick={acties.pollWeg}>{poll.toon ? 'Klaar, terug naar de quiz' : 'Stop zonder uitslag'}</button>}
+        {vormen || <button type="button" className={poll.toon ? 'ss-start' : ''} onClick={acties.pollWeg}>{poll.toon ? 'Klaar, terug naar de quiz' : 'Sluit, zonder de uitslag te tonen'}</button>}
       </div>
     </section>
   )
@@ -95,7 +112,7 @@ export function StemTv({ b }) {
       <p className="t-pollkop">Snel stemmen</p>
       <h2 className={poll.vraag.length > 40 ? 'lang' : ''}>{poll.vraag}</h2>
       {poll.toon ? (
-        <ul className={!poll.opties ? '' : poll.opties.some((o) => o.length > 6) ? 'groot breed' : 'groot'}>
+        <ul className={!poll.opties ? '' : poll.opties.some((o) => o.length > 6) ? `groot breed ${poll.opties.length > 3 ? 'veel' : ''}` : 'groot'}>
           {[...poll.alle].filter((x) => !x.speler || x.wie.length).sort((x, y) => y.wie.length - x.wie.length).map((x, i) => (
             <li key={x.k} className={x.wie.length === poll.meest ? 'wint' : ''} style={{ '--i': i, '--deel': x.wie.length / poll.meest }}>
               {x.speler ? <Kop id={x.speler} maat={84} /> : <b>{x.tekst}</b>}
