@@ -1,6 +1,7 @@
 // Checks a quiz up front, so a typo shows now and not halfway the evening.
 // scripts/controleer-quiz.mjs does the same outside the browser.
 import { isEmoji } from '../emoji'
+import { LETTERNAMEN } from '../lettertypes'
 import { isKleur, isPlaatje, maakId, MAX_NAAM, MAX_SPELERS, MIN_SPELERS, spelersVan } from '../spelers'
 import { goedeLetters, letter, SOORTEN, soortVan } from './soorten'
 
@@ -38,6 +39,7 @@ export function controleer(inhoud, { platen = [], figuren = [] } = {}) {
       eis(/^[a-z][a-z0-9]{0,17}$/.test(s.id), waar, `id "${s.id}" mag alleen kleine letters en cijfers hebben`)
       eis(lijst.findIndex((x) => x.id === s.id) === i, waar, `"${s.id}" staat er twee keer in`)
       eis(s.kleur == null || isKleur(s.kleur), waar, 'geef kleur als #rrggbb')
+      eis(s.letter == null || LETTERNAMEN.includes(s.letter), waar, `lettertype "${s.letter}" bestaat niet. Kies uit: ${LETTERNAMEN.join(', ')}`)
       eis(s.figuur == null || isPlaatje(s.figuur) || figuren.includes(s.figuur), waar, `figuur "${String(s.figuur).slice(0, 30)}" bestaat niet. Kies uit: ${figuren.join(', ')}`)
     })
   }
@@ -47,6 +49,7 @@ export function controleer(inhoud, { platen = [], figuren = [] } = {}) {
   // A picture is a file on the computer, or one that comes with the program.
   const plaatje = (x) => isTekst(x) && (isBestand(x) || platen.includes(x))
   eis(inhoud?.iconen == null || typeof inhoud.iconen === 'boolean', 'Iconen', 'geef true of false')
+  eis(inhoud?.teams == null || typeof inhoud.teams === 'boolean', 'Teams', 'geef true of false')
   eis(inhoud?.titel == null || isTekst(inhoud.titel), 'Titel', 'is geen tekst')
   if (!Array.isArray(inhoud?.rondes) || !inhoud.rondes.length) throw new Error('Er staan geen rondes in')
   const spotify = (link) => link == null || /^https:\/\/open\.spotify\.com\/[\w/-]+/.test(link)

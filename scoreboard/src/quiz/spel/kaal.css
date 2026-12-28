@@ -1,6 +1,9 @@
-/* A quiz without icons: only names, words and bars, in both editions. The
+/* A quiz without figures ("iconen": false): everyone is a plate with their name,
+   in their own colour and typeface (naamplaat.js), in both editions. The
    pictures of a question itself (a photo, a hint) stay. */
-.mini-naam{display:inline-block;color:var(--pk);font-weight:700;line-height:1.1;overflow-wrap:anywhere}
+.mini-naam{display:inline-block;width:var(--plaat,110px);max-width:100%;line-height:0;vertical-align:middle}
+.mini-naam .naam.naam{width:100%!important;height:auto!important;margin:0}
+.kaal.kaal .plaat{filter:drop-shadow(0 4px 8px rgba(0,0,0,.45))}
 /* the title in the middle, names under it */
 .kaal .s-omslag .titel.groot.groot{top:270px}
 .kaal .s-omslag .onder.onder{top:560px}
@@ -30,15 +33,13 @@
 .kaal .t-rij .t-wie{height:90px;align-content:center}
 .kaal .t-plek.klaar::before{right:auto;left:50%;top:-56px;translate:-50%}
 .kaal .t-plek.beurt::before{top:-50px}
-.kaal .a-cel .mini-naam{font-size:min(44px,calc(300px/var(--n)));text-align:center;padding:0 6px}
-.kaal .t-inh .mini-naam{font-size:56px}.kaal .t-doek .mini-naam{font-size:120px}
-.kaal .zie .mini-naam,.kaal .t-doek .mini-naam{color:color-mix(in srgb,var(--pk) 55%,#000)}
-.kaal .a-rest .mini-naam+.mini-naam::before{content:'· ';color:#fff}
+.kaal .a-cel .mini-naam{--plaat:min(230px,92%)}.kaal .a-nr .k-kleur{font-size:32px}
+.kaal .t-inh .mini-naam{--plaat:250px}.kaal .t-doek .mini-naam{--plaat:560px}.kaal .a-rest .mini-naam{--plaat:120px}
 .k-dicht{font-size:120px;line-height:1;color:var(--goud)}
-.kaal .t-regel2 .mini-naam{font-size:30px}
+.kaal .t-regel2 .mini-naam{--plaat:150px;flex:none}
 
 /* many names under one name: one below the other */
-.kaal .a-personen .veel{grid-template-columns:1fr}.kaal .a-personen .veel .a-wie{width:auto;height:48px;align-content:center}.kaal .a-personen .veel .naam{scale:.8}
+.kaal .a-personen{grid-auto-columns:minmax(0,1fr)}.kaal .a-personen .veel{grid-template-columns:1fr}.kaal .a-personen .veel .a-wie{width:auto;height:48px;align-content:center}.kaal .a-personen .veel .naam{scale:.8}
 
 /* scores: bars, with the title above them */
 .kaal.kaal .titel.stand{left:70px;right:auto;bottom:auto;top:34px;font-size:96px;text-align:left}
@@ -50,7 +51,6 @@
 
 /* phones and the director */
 .kaal .gez{min-height:68px;justify-content:center}
-.kaal .slots .mini-naam{color:inherit}
-.regie.kaal .mini-naam,.tel.kaal .mini-naam{color:inherit;font-size:16px}
-.regie.kaal .mini-naam:has(+.mini-naam)::after,.tel.kaal .mini-naam:has(+.mini-naam)::after{content:','}
-.kaal .r-tel i{flex-wrap:wrap;justify-content:center}.kaal .r-tel em{width:auto;height:auto;border-radius:8px;padding:2px 9px;font-style:normal;font-size:14px;font-weight:700;color:#fff}
+.regie.kaal .mini-naam{--plaat:76px}.kaal .b-stuk .mini-naam{--plaat:104px}
+.regie.kaal .plaat,.tel.kaal .plaat{filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+.kaal .r-tel i{flex-wrap:wrap;justify-content:center}.kaal .r-tel em{width:auto;height:auto;border:0;border-radius:8px;background:none;line-height:0}

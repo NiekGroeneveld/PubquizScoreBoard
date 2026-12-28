@@ -26,7 +26,7 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
   // never the text of a chat message, because the database is public.
   function publiek(b) {
     const { st, ronde, vraag } = b
-    const p = { s: st.s, f: st.f || null, spelers: b.spelers.join(','), aftelTot: b.regie.aftelTot || null }
+    const p = { s: st.s, f: st.f || null, spelers: b.spelers.join(','), aftelTot: b.regie.aftelTot || null, teams: quiz.teams || null }
     if (ronde) Object.assign(p, { naam: ronde.naam, regel: ronde.regel, prop: ronde.prop || null, uitleg: ronde.uitleg || null })
     if (vraag) {
       Object.assign(p, {

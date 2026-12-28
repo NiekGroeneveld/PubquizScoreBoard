@@ -160,7 +160,7 @@ function Stuur({ b, acties }) {
 
 function Gezichtje({ id }) {
   const { stijl } = useContext(Thema)
-  return stijl.kaal ? <span>{naamVan(id)}</span> : <img alt={naamVan(id)} src={stijl.beeld[id]} />
+  return stijl.kaal ? <Naam id={id} breed={78} hoog={30} /> : <img alt={naamVan(id)} src={stijl.beeld[id]} />
 }
 
 function Meldingen({ b, acties, laat, offline }) {

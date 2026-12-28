@@ -200,6 +200,8 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
 
   const spelers = spelersVan(nu)
   const key = nu?.key
+  // A team shares one phone, so that is spoken to as a group.
+  const zeg = (een, team) => (nu?.teams ? team : een)
   const mijn = (k) => (q.gesloten?.[k] ? q.vast : q.antw)?.[k]?.[ik]
   const stuur = (v) => spel.current.wijzig({ [`quiz/antw/${nu.invoer}/${ik}`]: v === '' ? null : { v, t: Date.now() } })
   const score = data.scores[ik] || 0
@@ -221,10 +223,10 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
     inhoud = (
       <>
         <Midden boven={<Kop id={bezet} maat={120} />} kop={`${naamVan(bezet)} speelt al op een andere telefoon`}>
-          <p>Ben jij {naamVan(bezet)}? Dan ga je hier verder, met dezelfde punten.</p>
+          <p>{zeg('Ben jij', 'Zijn jullie')} {naamVan(bezet)}? Dan {zeg('ga je', 'gaan jullie')} hier verder, met dezelfde punten.</p>
         </Midden>
         <div className="onder1">
-          <button type="button" className="hoofd" onClick={() => word(bezet)}>Ja, ik ben {naamVan(bezet)}</button>
+          <button type="button" className="hoofd" onClick={() => word(bezet)}>{zeg('Ja, ik ben', 'Ja, wij zijn')} {naamVan(bezet)}</button>
           <button type="button" onClick={() => setBezet(null)}>Nee, kies een ander</button>
         </div>
       </>
@@ -232,7 +234,7 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
   } else if (!ik || kiest || !spelers.includes(ik)) {
     inhoud = (
       <>
-        <h2 className="vraagje">Wie ben jij?</h2>
+        <h2 className="vraagje">{zeg('Wie ben jij?', 'Welk team zijn jullie?')}</h2>
         <div className="raster">
           {spelers.map((id) => {
             const vol = q.wie?.[id] && q.wie[id] !== toestel
@@ -250,7 +252,7 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
         </Midden>
         <div className="onder1">
           <button type="button" className="hoofd" onClick={() => word(ik)}>Hier verder spelen</button>
-          <button type="button" onClick={() => setKiest(true)}>Ik ben iemand anders</button>
+          <button type="button" onClick={() => setKiest(true)}>{zeg('Ik ben iemand anders', 'Wij zijn een ander team')}</button>
         </div>
       </>
     )
@@ -258,10 +260,10 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
     // The director made this icon free, or the quiz was set up again.
     inhoud = (
       <>
-        <Midden boven={<Kop id={ik} maat={150} />} kop={`Ben jij ${naamVan(ik)}?`} />
+        <Midden boven={<Kop id={ik} maat={150} />} kop={`${zeg('Ben jij', 'Zijn jullie')} ${naamVan(ik)}?`} />
         <div className="onder1">
-          <button type="button" className="hoofd" onClick={() => word(ik)}>Ja, doe mee</button>
-          <button type="button" onClick={() => setKiest(true)}>Ik ben iemand anders</button>
+          <button type="button" className="hoofd" onClick={() => word(ik)}>{zeg('Ja, doe mee', 'Ja, wij doen mee')}</button>
+          <button type="button" onClick={() => setKiest(true)}>{zeg('Ik ben iemand anders', 'Wij zijn een ander team')}</button>
         </div>
       </>
     )
@@ -277,11 +279,11 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
     if (nu.s === 'omslag' || nu.s === 'join' || nu.s === 'spelers') {
       return (
         <>
-          <Midden boven={<Kop id={ik} maat={170} />} kop="Je doet mee">
+          <Midden boven={<Kop id={ik} maat={170} />} kop={zeg('Je doet mee', 'Jullie doen mee')}>
             <p>De quiz begint zo. Houd deze pagina open.</p>
           </Midden>
           <div className="onder1">
-            <button type="button" onClick={() => setKiest(true)}>Ik ben iemand anders</button>
+            <button type="button" onClick={() => setKiest(true)}>{zeg('Ik ben iemand anders', 'Wij zijn een ander team')}</button>
           </div>
         </>
       )
@@ -304,7 +306,7 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
     if (nu.s === 'stand' || nu.s === 'eind') {
       const boven = spelers.filter((id) => (data.scores[id] || 0) > score).sort((a, b) => data.scores[a] - data.scores[b])
       return (
-        <Midden boven={<Kop id={ik} maat={170} />} kop={nu.s === 'eind' && !boven.length ? 'Je hebt gewonnen!' : `Je staat ${boven.length + 1}e`}>
+        <Midden boven={<Kop id={ik} maat={170} />} kop={nu.s === 'eind' && !boven.length ? zeg('Je hebt gewonnen!', 'Jullie hebben gewonnen!') : `${zeg('Je staat', 'Jullie staan')} ${boven.length + 1}e`}>
           <p>
             {score} punten{boven.length ? `. Nog ${data.scores[boven[0]] - score} tot ${naamVan(boven[0])}` : ''}
           </p>
@@ -315,7 +317,7 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
       const v = q.antw?.[nu.invoer]?.[ik]?.v
       return (
         <>
-          <h2 className="vraagje">Hoeveel durf je?</h2>
+          <h2 className="vraagje">{zeg('Hoeveel durf je?', 'Hoeveel durven jullie?')}</h2>
           <Inzetten score={score} v={v} zet={stuur} />
           <p className="hulp">{v == null ? 'Goed is erbij, fout is eraf.' : 'Je mag nog wisselen.'}</p>
         </>
@@ -325,8 +327,8 @@ export default function Telefoon({ gameId, data, quiz: spel }) {
       const { beurt, af } = nu.lijst
       const erin = (nu.lijst.nog || '').split(',').includes(ik)
       return (
-        <Midden boven={<Kop id={af || !beurt ? ik : beurt} maat={170} />} kop={af ? (erin ? 'Jij bent nog over!' : 'De lijst is klaar') : beurt === ik ? 'Jij bent aan de beurt' : `${naamVan(beurt)} is aan de beurt`}>
-          <p>{af ? 'Kijk naar de tv.' : beurt === ik ? 'Noem er één hardop.' : erin ? 'Jij doet nog mee. Denk vast na.' : 'Jij ligt eruit.'}</p>
+        <Midden boven={<Kop id={af || !beurt ? ik : beurt} maat={170} />} kop={af ? (erin ? zeg('Jij bent nog over!', 'Jullie zijn nog over!') : 'De lijst is klaar') : beurt === ik ? zeg('Jij bent aan de beurt', 'Jullie zijn aan de beurt') : `${naamVan(beurt)} is aan de beurt`}>
+          <p>{af ? 'Kijk naar de tv.' : beurt === ik ? 'Noem er één hardop.' : erin ? zeg('Jij doet nog mee. Denk vast na.', 'Jullie doen nog mee. Denk vast na.') : zeg('Jij ligt eruit.', 'Jullie liggen eruit.')}</p>
         </Midden>
       )
     }

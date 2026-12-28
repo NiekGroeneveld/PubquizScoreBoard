@@ -35,7 +35,7 @@ function schoonVraag(vraag) {
 
 export function schoon(q) {
   const uit = Object.fromEntries(Object.entries(q).filter(([, x]) => !leeg(x)))
-  if (q.spelers) uit.spelers = q.spelers.filter((s) => !leeg(s.naam)).map((s) => ({ id: s.id, naam: s.naam.trim(), kleur: s.kleur, ...(s.figuur && { figuur: s.figuur }) }))
+  if (q.spelers) uit.spelers = q.spelers.filter((s) => !leeg(s.naam)).map((s) => ({ id: s.id, naam: s.naam.trim(), kleur: s.kleur, ...(s.letter && { letter: s.letter }), ...(s.figuur && { figuur: s.figuur }) }))
   uit.rondes = (q.rondes || []).map((ronde) => {
     const r = Object.fromEntries(Object.entries(ronde).map(([k, x]) => [k, net(x)]).filter(([, x]) => !leeg(x) && x !== false))
     if (r.vragen) r.vragen = r.vragen.map(schoonVraag)

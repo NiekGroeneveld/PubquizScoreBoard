@@ -52,6 +52,10 @@
 .start.begin .hoofd{background:linear-gradient(#ffe7a3,#f2c14e 45%,#d59b2f);color:#2a1404}
 .sjabloon-rij{width:100%;display:grid;grid-template-columns:1fr auto;align-items:center;gap:14px}
 
-.bw-spelers.kaal>li{grid-template-columns:1fr}
+.bw-spelers.kaal>li{grid-template-columns:156px 1fr}.bw-plaat{line-height:0}.bw-plaat svg{max-width:100%}
+.bw-soort{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}.bouw .bw-soort button{display:block;padding:12px 14px;text-align:left;font-weight:500;border-width:3px}.bw-soort b{display:block;font-size:17px}.bouw .bw-soort [aria-pressed=true]{border-color:var(--goud);background:#fff5d9}
+.bw-letters{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.bouw .bw-letters button{flex-direction:column;gap:6px;padding:8px;border:3px solid transparent;background:#283156;color:#fff}.bw-letters small{color:#c3cbe6!important;font-size:13px!important}.bouw .bw-letters [aria-pressed=true]{border-color:var(--goud)}
+@media(max-width:620px){.bw-spelers.kaal>li{grid-template-columns:1fr}}
+.bw-tel{align-self:center;font-weight:700}
 .spellen{width:100%;margin-bottom:14px;text-align:left}.spellen h2{font-size:17px;margin:14px 0 8px}.spellen ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .spellen li{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;padding:14px;border-radius:12px;background:rgba(255,255,255,.08)}.spellen li>div{grid-column:1/-1}.spellen b,.spellen small{display:block}.spellen small{margin-top:3px;font-size:14px;opacity:.85}.spellen .knop{margin:0;padding:12px 8px}.spellen .knop.pas-op{background:#a80e22;color:#fff;box-shadow:none}

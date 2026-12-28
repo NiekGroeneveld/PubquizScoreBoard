@@ -26,15 +26,18 @@ Kies het thema: `vuurwerknacht` (oud en nieuw) of `kerstnacht` (kerst).
 
 ### 2. De spelers
 
-Vraag de namen van iedereen die meespeelt, 2 tot 12. Teams mogen ook, dan is elk team een speler. Een naam heeft hoogstens 14 tekens. Vraag ook wie de spelleider is, en of die zelf in de lijst staat. De spelleider speelt niet mee.
+Vraag eerst: **"Speelt iedereen voor zichzelf, of spelen jullie in teams?"** Allebei kan met 2 tot 12. Vraag dan de namen. Bij teams is elk team een speler met één telefoon: zet `"teams": true` bovenaan in de quiz, geef elk team een `id` zoals `team1`, en stel leuke teamnamen voor als ze die nog niet hebben. Naamplaten (stap 3) passen goed bij teams. Een naam heeft hoogstens 14 tekens. Vraag ook wie de spelleider is, en of die zelf in de lijst staat. De spelleider speelt niet mee.
 
 Geef iedereen een eigen kleur die duidelijk anders is dan die van de rest.
 
-### 3. De figuren en iconen: vraag dit altijd
+### 3. Figuren of naamplaten: vraag dit altijd
 
-Vraag letterlijk: **"Wil je figuren van de spelers in de quiz, of liever een ontwerp zonder iconen?"** Leg uit dat elk figuur groot op tv staat, bij de punten en op de telefoons. Er zijn vier manieren, en de quiz is met alle vier af:
+Vraag letterlijk: **"Wil je figuren van de spelers in de quiz, of liever naamplaten?"** Leg uit dat je hieraan overal ziet wie wie is: groot op tv, bij de punten en op de telefoons. Er zijn vier manieren, en de quiz is met alle vier af:
 
-**Zonder iconen.** Strak en rustig: alleen namen, woorden en balken voor de punten. Geen figuren, geen ballonnen en geen plaatje bij een ronde, op tv, telefoon en laptop. Zet `"iconen": false` bovenaan in de quiz en laat `figuur` en `prop` weg. De achtergrond blijft, en foto's en hints die bij een vraag horen ook. Vraag dan niet verder naar figuren.
+**Naamplaten.** Iedereen krijgt een plaat met de naam of teamnaam, in een eigen kleur en een eigen lettertype. Er zijn verder geen figuren en geen plaatjes bij de rondes. De achtergrond blijft, en foto's en hints die bij een vraag horen ook. Zet `"iconen": false` bovenaan in de quiz en geef elke speler een `letter`:
+- `rond` (dik en rond), `pixel` (oud computerspel), `sierlijk` (schuin en chic), `smal` (hoog en smal), `schrift` (schoolschrift), `blok` (zwaar met voetjes), `neon` (dunne neonbuis), `romeins` (sierlijke hoofdletters), `vaart` (schuin en snel), `dik` (extra breed), `western` (saloon), `strak` (gewoon en modern)
+
+Stel voor iedereen een kleur en een lettertype voor die bij de persoon of het team passen, en laat dat goedkeuren. Geef niemand hetzelfde lettertype, en kies kleuren die ook van een afstand duidelijk verschillen. Vraag dan niet verder naar figuren.
 
 **A. Een ballon met een letter.** Geen figuren, wel vrolijk: iedereen krijgt een glimmende ballon in de eigen kleur met de eerste letter. Laat `figuur` weg.
 
@@ -98,7 +101,8 @@ Zeg wat de spelleider nog doet:
 
 - `id` is de naam in kleine letters, zonder spaties, accenten of leestekens. In de vragen verwijs je naar een speler met die `id`.
 - `titel`, `ondertitel`, `spelleider`, `figuur` en `muziek` (een link van open.spotify.com) mogen weg.
-- `"iconen": false` maakt een ontwerp zonder iconen. Laat het weg voor een quiz met iconen.
+- `"iconen": false` geeft naamplaten in plaats van figuren, met per speler `"letter": "neon"` (zie stap 3). Laat allebei weg voor een quiz met figuren.
+- `"teams": true` spreekt de telefoons aan als team. Laat het weg als iedereen voor zichzelf speelt.
 - Staat de spelleider niet bij de spelers, laat `spelleider` dan weg.
 
 ### Elke ronde
