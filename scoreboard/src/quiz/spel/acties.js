@@ -1,7 +1,7 @@
 // Everything the director can do. Each action returns the changes to store as
 // one update, so a step and its consequences always arrive together.
 import { pasToe, telPunten } from '../opslag'
-import { isRondeDubbel, lijstTypt, teken } from './afspraken'
+import { instVan, isRondeDubbel, lijstTypt, teken } from './afspraken'
 import { magEmoji } from './Emoji'
 import { GRAPPEN } from './grappen'
 import { metTijden } from './lijst'
@@ -169,10 +169,11 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
     // Back to the answers, or on to the vote: everything is on the TV.
     const tv = doel.f === 'antw' || doel.f === 'stem' ? iedereen(b) : null
     const verandering = { i: j, onth: doel.f === 'goed' || (doel.f === 'lees' && vraagVan(doel).hints) ? 1 : 0, ...GEWOON, tv, film: 0, aftelTot: null, ...extra }
-    if (doel.f === 'lees') verandering.namen = vraagVan(doel).soort !== 'teken' && !b.inst.anoniem
-    if (doel.f === 'open' && b.inst.auto && vraagVan(doel).soort !== 'teken') verandering.aftelTot = nu() + data.verschil + b.inst.auto * 1000
-    const typt = doel.f === 'lijst' && lijstTypt(b.inst, vraagVan(doel))
-    if (typt && b.inst.lijstTijd && !data.quiz.gesloten?.[vraagVan(doel).key]) verandering.aftelTot = nu() + data.verschil + b.inst.lijstTijd * 1000
+    const inst = instVan(b.regie.inst, doel.r)
+    if (doel.f === 'lees') verandering.namen = vraagVan(doel).soort !== 'teken' && !inst.anoniem
+    if (doel.f === 'open' && inst.auto && vraagVan(doel).soort !== 'teken') verandering.aftelTot = nu() + data.verschil + inst.auto * 1000
+    const typt = doel.f === 'lijst' && lijstTypt(inst, vraagVan(doel))
+    if (typt && inst.lijstTijd && !data.quiz.gesloten?.[vraagVan(doel).key]) verandering.aftelTot = nu() + data.verschil + inst.lijstTijd * 1000
     zet(data, wijziging, verandering)
   }
 
@@ -466,13 +467,20 @@ export function maakActies({ quiz, spelers: alle, naam, lees, wijzig }) {
       const b = beeld(data)
       const verandering = { inst: { ...b.regie.inst, ...nieuw } }
       // Names follow at once, except for drawings, which start without.
-      if ('anoniem' in nieuw && b.vraag?.soort !== 'teken') verandering.namen = !nieuw.anoniem
+      const { anoniem } = instVan(verandering.inst, b.st.r)
+      if (anoniem !== b.inst.anoniem && b.vraag?.soort !== 'teken') verandering.namen = !anoniem
       zet(data, {}, verandering)
     },
     // Other points for one round; null goes back to what the quiz says.
     waarde(r, veld, n) {
       const { inst } = beeld()
       acties.stel({ per: { ...inst.per, [`r${r}`]: veld ? { ...inst.per?.[`r${r}`], [veld]: n } : null } })
+    },
+    // Something else for one round; without a value it follows the whole quiz.
+    stelRonde(r, k, v) {
+      const { ronde } = beeld().regie.inst || {}
+      const { [k]: weg, ...rest } = ronde?.[`r${r}`] || {}
+      acties.stel({ ronde: { ...ronde, [`r${r}`]: v == null ? rest : { ...rest, [k]: v } } })
     },
     dubbel(r) {
       const { inst } = beeld()

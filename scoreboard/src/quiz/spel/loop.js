@@ -7,7 +7,7 @@ import { maakFinale } from './finale'
 import { typStand } from './lijst'
 import { afstand, kaal } from './tekst'
 import { stemming } from './stemmen'
-import { INST, lijstTypt, metMin, regelsVan, teltVan } from './afspraken'
+import { instVan, lijstTypt, metMin, regelsVan, teltVan } from './afspraken'
 import { SPELERS, spelersVan } from '../spelers'
 import { isBrief, leesBrief } from './slot'
 import { goedeLetters, letter, LETTERS, soortVan } from './soorten'
@@ -356,7 +356,7 @@ export function maakBeeld(quiz, data, alleSpelers, regie) {
   if (basis?.iedereen) basis = { ...basis, goed: spelers }
   if (basis?.meeste) basis = metMeeste(basis, spelers, q.gesloten?.[basis.key] ? q.vast?.[basis.key] : null)
   // What the director set for tonight, and what that means for this question.
-  const inst = { ...INST, ...regie.inst }
+  const inst = instVan(regie.inst, st.r)
   const telt = teltVan(q, inst, st, basis, ruweRonde)
   const typt = ruweRonde?.soort === 'lijst' && lijstTypt(inst, basis)
   let ronde = ruweRonde
