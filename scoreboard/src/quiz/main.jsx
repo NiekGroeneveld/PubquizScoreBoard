@@ -9,12 +9,14 @@ import Invoer from './Invoer'
 import Sjablonen from './Sjablonen'
 import Spellen from './Spellen'
 import Bouwer from './bouw/Bouwer'
+import Proefscherm from './bouw/Proefscherm'
 import Spel from './spel/Spel'
 import Maker, { Laden } from './Maker'
 import './letters.css'
 import './quiz.css'
 
 // ?maak                   make a quiz of your own (see bouw/)
+// ?proef=tv|speel         inside the maker: how a question will look
 // ?game=<id>              enter points (phone)
 // ?game=<id>&mode=speel   a player joins the quiz on a phone
 // ?game=<id>&mode=regie   the director runs the quiz
@@ -166,5 +168,5 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 }
 
 laadLetters().then(() => {
-  ReactDOM.createRoot(document.getElementById('root')).render(<Vangnet>{gameId ? <Quiz /> : params.has('maak') ? <Bouwer /> : <Start />}</Vangnet>)
+  ReactDOM.createRoot(document.getElementById('root')).render(<Vangnet>{gameId ? <Quiz /> : params.has('proef') && window.parent.boysProef ? <Proefscherm mode={params.get('proef')} /> : params.has('maak') ? <Bouwer /> : <Start />}</Vangnet>)
 })

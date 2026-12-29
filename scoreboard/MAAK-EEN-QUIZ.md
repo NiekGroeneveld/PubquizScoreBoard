@@ -85,7 +85,8 @@ Zeg wat de spelleider nog doet:
 
 1. Plak de JSON in de quizmaker. Komt er een foutmelding, plak die dan hier terug, dan maak jij hem goed.
 2. Zet eigen foto's, filmpjes en figuren erin (die kunnen niet in JSON).
-3. Start de quiz en speel hem één keer alleen door. Wis daarna alles met Opnieuw beginnen.
+3. Loop de vragen langs. Naast elke vraag staat hoe die eruitziet op de tv en op een telefoon.
+4. Start de quiz en speel hem één keer alleen door. Wis daarna alles met Opnieuw beginnen.
 
 ## De quiz als JSON
 
