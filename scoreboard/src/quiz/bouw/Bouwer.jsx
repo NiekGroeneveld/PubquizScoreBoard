@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { FIGUREN, figuurVan } from '../figuren'
 import { bewaarLokaal, leesLokaal } from '../opslag'
-import { QUIZZEN } from '../quizzen'
+import { VOORBEELDEN } from '../quizzen'
 import { KLEUREN, maakId, MAX_NAAM, MAX_SPELERS, MIN_SPELERS, spelersVan } from '../spelers'
 import { STIJLEN } from '../stijlen'
 import { begin } from '../spel/begin'
@@ -23,6 +23,7 @@ import { LETTERNAMEN } from '../lettertypes'
 import { naamplaat } from '../naamplaat'
 import { Kies, Tekst } from './velden'
 import '../spel/nieuw.css'
+import '../spel/sjabloon.css'
 import './bouw.css'
 
 const PLEK = 'boysquiz:bouw'
@@ -34,21 +35,29 @@ function uitLink() {
   if (!wat) return null
   return (wat.startsWith('quiz:') ? sjablonen().find((s) => s.naam === wat.slice(5)) : leesInhoud(wat)) || null
 }
+// ?maak&thema=<style>: chosen on the start page.
+const gekozen = () => {
+  const thema = new URLSearchParams(window.location.search).get('thema')
+  return Object.hasOwn(STIJLEN, thema || '') ? thema : null
+}
 const kopie = (inhoud) => {
   const { voorbeeld, ...rest } = structuredClone(inhoud)
   return { ...rest, ...(voorbeeld && { naam: `Mijn ${rest.naam.toLowerCase()}` }) }
 }
 
 function Begin({ bezig, link, onKies, onHulp }) {
+  const thema = gekozen()
+  const voorbeeld = VOORBEELDEN[thema || LEEG.thema]
+  const leeg = () => ({ ...structuredClone(LEEG), ...(thema && { thema }) })
   return (
     <section className="bw-begin">
       <h2>Maak je eigen pubquiz</h2>
       <p>Met je eigen namen, je eigen vragen en als je wilt een figuur voor iedereen. Wat je maakt, blijft in deze browser tot je de quiz start.</p>
       {link && <button type="button" className="bw-groot" onClick={() => onKies(kopie(link))}><b>Bewerk een kopie van {link.naam || 'deze quiz'}</b></button>}
       {bezig && <button type="button" className="bw-groot" onClick={() => onKies(bezig)}><b>Ga verder met {bezig.naam || 'je quiz'}</b>Je was hier al aan bezig.</button>}
-      <button type="button" className="bw-groot" onClick={() => onKies(kopie(QUIZZEN.vuurwerknacht))}><b>Begin met het voorbeeld voor oud en nieuw</b>Er staan al rondes en vragen in. Zet er je eigen namen in en verander wat je wilt.</button>
-      <button type="button" className="bw-groot" onClick={() => onKies(structuredClone(LEEG))}><b>Begin leeg</b>Je maakt alles zelf.</button>
-      <button type="button" className="bw-groot" onClick={() => { onKies(bezig || structuredClone(LEEG)); onHulp() }}><b>Laat een AI helpen</b>Die stelt je vragen en schrijft de quiz. Jij plakt hem hier terug.</button>
+      <button type="button" className="bw-groot" onClick={() => onKies(kopie(voorbeeld))}><b>Begin met {thema ? `een voorbeeld in ${STIJLEN[thema].label}` : 'het voorbeeld voor oud en nieuw'}</b>Er staan al rondes en vragen in. Zet er je eigen namen in en verander wat je wilt.</button>
+      <button type="button" className="bw-groot" onClick={() => onKies(leeg())}><b>Begin leeg</b>Je maakt alles zelf.</button>
+      <button type="button" className="bw-groot" onClick={() => { onKies(bezig || leeg()); onHulp() }}><b>Laat een AI helpen</b>Die stelt je vragen en schrijft de quiz. Jij plakt hem hier terug.</button>
       {bezig && <p className="bw-let">Kies je iets anders dan verdergaan, dan vervangt dat {bezig.naam || 'je quiz'}. Bewaar die eerst bij stap 4 als je hem nog nodig hebt.</p>}
     </section>
   )
@@ -65,7 +74,7 @@ function DeQuiz({ q, zet }) {
       <fieldset className="bw-themas">
         <legend>Thema</legend>
         {Object.entries(STIJLEN).map(([id, s]) => (
-          <button key={id} type="button" aria-pressed={q.thema === id} style={{ backgroundImage: `url(${s.quiz.dak || s.decor})` }} onClick={() => zet({ thema: id })}>{id === 'vuurwerknacht' ? 'Oud en nieuw' : 'Kerst'}</button>
+          <button key={id} type="button" aria-pressed={q.thema === id} style={{ backgroundImage: `url(${s.decor})` }} onClick={() => zet({ thema: id })}><span>{s.label}<small>{s.groep}</small></span></button>
         ))}
       </fieldset>
       <Tekst label="Achtergrondmuziek" hulp="Een link van een afspeellijst op open.spotify.com. Mag leeg blijven." v={q.muziek} zet={(muziek) => zet({ muziek })} plek="https://open.spotify.com/playlist/..." />

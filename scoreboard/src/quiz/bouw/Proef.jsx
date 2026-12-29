@@ -7,13 +7,15 @@ import { STIJLEN } from '../stijlen'
 import { FASEN, maakProef, proefInhoud } from './proef'
 
 const PLEK = 'boysquiz:proefbeeld'
-const THEMAS = { vuurwerknacht: 'Oud en nieuw', kerstnacht: 'Kerst' }
 
-// What the two frames read. There is one maker on a page.
+// What the two frames read. There is one maker or start page (Begin.jsx) on a page.
 const horen = new Set()
 let beeld = null
 let huidig = null
-const roep = (nieuw) => {
+export const zetHuidig = (h) => {
+  huidig = h
+}
+export const roep = (nieuw) => {
   beeld = { ...beeld, ...nieuw }
   horen.forEach((f) => f())
 }
@@ -28,7 +30,7 @@ window.boysProef = {
 }
 
 // A frame as large as a real screen, made to fit.
-function Scherm({ mode, titel, breed }) {
+export function Scherm({ mode, titel, breed }) {
   const vak = useRef(null)
   const [schaal, setSchaal] = useState(0)
   useEffect(() => {
@@ -114,7 +116,7 @@ function Beeld({ q: vers, doel: versDoel, zetThema, onDicht }) {
             <button type="button" disabled={!proef || proef.einde()} onClick={() => proef.verder()}>Verder</button>
           </div>
           <div className="bw-knoppen" role="group" aria-label="Thema bekijken">
-            {Object.entries(THEMAS).map(([id, naam]) => <button key={id} type="button" aria-pressed={thema === id} onClick={() => setAnder(id === eigen ? null : id)}>{naam}</button>)}
+            {Object.entries(STIJLEN).map(([id, { label: naam }]) => <button key={id} type="button" aria-pressed={thema === id} onClick={() => setAnder(id === eigen ? null : id)}>{naam}</button>)}
             {thema !== eigen && <button type="button" onClick={() => { zetThema(thema); setAnder(null) }}>Neem dit thema</button>}
           </div>
           <label className="bw-veld bw-extra"><span>Telefoon van</span><select value={ik} onChange={(e) => setGekozen(e.target.value)}>{spelers.map((s, i) => <option key={s.id} value={s.id}>{s.naam || `Speler ${i + 1}`}</option>)}</select></label>

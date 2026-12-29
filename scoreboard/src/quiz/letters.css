@@ -12,3 +12,6 @@
 @font-face{font-family:'Familjen Grotesk';font-style:normal;font-weight:500;font-display:block;src:url(./fonts/familjen-grotesk-500.woff2) format('woff2')}
 @font-face{font-family:'Familjen Grotesk';font-style:normal;font-weight:700;font-display:block;src:url(./fonts/familjen-grotesk.woff2) format('woff2')}
 @font-face{font-family:'Bodoni Moda';font-style:italic;font-weight:400 900;font-display:block;src:url(./fonts/bodoni-moda.woff2) format('woff2')}
+@font-face{font-family:'Jersey 10';font-style:normal;font-weight:400;font-display:block;src:url(./fonts/jersey-10.woff2) format('woff2')}
+@font-face{font-family:'Limelight';font-style:normal;font-weight:400;font-display:block;src:url(./fonts/limelight.woff2) format('woff2')}
+@font-face{font-family:'Orbitron';font-style:normal;font-weight:900;font-display:block;src:url(./fonts/orbitron.woff2) format('woff2')}

@@ -11,7 +11,7 @@ const FONTS = [
   '400 40px "Press Start 2P"', '400 40px "Holtwood One SC"', '400 40px "Alfa Slab One"',
   '400 40px "Titan One"', 'italic 900 40px "Kanit"', '400 40px "Anton"',
   '900 40px "Cinzel Decorative"', '400 40px "Chango"', '400 40px "Playwrite NL"',
-  'italic 800 40px "Bodoni Moda"', '400 40px "Tilt Neon"', '700 40px "Familjen Grotesk"',
+  'italic 800 40px "Bodoni Moda"', '400 40px "Jersey 10"', '400 40px "Limelight"', '900 40px "Orbitron"', '400 40px "Tilt Neon"', '700 40px "Familjen Grotesk"',
 ]
 
 // Names are measured while drawing, so every font has to be in first.

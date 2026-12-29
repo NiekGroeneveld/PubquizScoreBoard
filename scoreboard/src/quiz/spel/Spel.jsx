@@ -18,6 +18,7 @@ import './spel.css'
 import './regie.css'
 import './tv.css'
 import './nieuw.css'
+import './sjabloon.css'
 import './kaal.css'
 import './telefoon.css'
 

@@ -40,7 +40,8 @@ function laatstGetoond(gameId) {
 }
 
 export default function Scherm({ gameId, data, stijl, naam, offline }) {
-  const kerst = naam !== 'vuurwerknacht'
+  const { toren } = stijl
+  const kerst = naam !== 'vuurwerknacht' && !toren
   const schaal = useSchaal()
   // Opens with the score it showed last, then moves to the current one, so
   // the room sees what changed since the previous round.
@@ -106,7 +107,7 @@ export default function Scherm({ gameId, data, stijl, naam, offline }) {
   }, [winst])
 
   return (
-    <div className={`quiz ${kerst ? 'kerstnacht' : 'vuurwerknacht'}`}>
+    <div className={`quiz ${toren ? `kerstnacht ${stijl.klasse}` : kerst ? 'kerstnacht' : 'vuurwerknacht'}`}>
       <div className="podium" ref={podium} style={schaal}>
         <div className="decor" style={{ backgroundImage: `url(${stijl.decor})` }} />
         <div className="laag" />
@@ -127,7 +128,9 @@ export default function Scherm({ gameId, data, stijl, naam, offline }) {
                 data-speler={s.id}
                 style={{ left: plek[i], '--y': `${y(score)}px`, '--i': i, '--pk': s.licht }}
               >
-                {kerst ? (
+                {toren ? (
+                  <i className="s-toren" style={{ '--b': '150px' }} />
+                ) : kerst ? (
                   <i className="draad" />
                 ) : (
                   <>
@@ -142,7 +145,7 @@ export default function Scherm({ gameId, data, stijl, naam, offline }) {
                     <b>{getal}</b>
                   </div>
                 ) : (
-                  <b className="sc">{getal}</b>
+                  <b className={toren ? 's-score' : 'sc'}>{getal}</b>
                 )}
                 {plus}
               </div>

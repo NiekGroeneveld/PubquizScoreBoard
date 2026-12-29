@@ -22,7 +22,10 @@ Regels voor jou:
 
 Vraag: wat is de gelegenheid, hoe laat begint het en hoe lang moet de quiz duren? Reken op 2 tot 3 minuten per vraag en 5 minuten per tekenronde. Voor een uur zijn dat ongeveer 4 rondes met samen 20 vragen.
 
-Kies het thema: `vuurwerknacht` (oud en nieuw) of `kerstnacht` (kerst).
+Kies het thema:
+- Kerst: `kerstnacht` (rood gordijn en goud) of `kersttrui` (alles gebreid, met sjaals als stand).
+- Oud en nieuw: `vuurwerknacht` (neon en vuurpijlen) of `middernacht` (petrol en goud, jaren twintig).
+- Het hele jaar: `quizavond` (warme kleuren op donkerblauw) of `zeshoek` (neon zeshoeken op zwart).
 
 ### 2. De spelers
 
@@ -119,7 +122,7 @@ Zeg wat de spelleider nog doet:
 ```
 
 - `prop` is het grote plaatje bij de titel. Oud en nieuw: `klok`, `loep`, `ballonnen`, `plaat`, `beker`, `microfoon`, `film`, `klapbord`, `vraag`, `knaller`, `fles`, `tekenen`. Kerst: `boom`, `ronde-1` tot en met `ronde-5`.
-- `decor` is de achtergrond. Oud en nieuw: `dak`, `club`, `kamer`, `gracht`, `skyline`. Kerst: `gordijn`, `takken`, `dorp`, `haard`, `kanaal`, `diner`, `bergtop`, `ijs`, `comedy`.
+- `decor` is de achtergrond. Oud en nieuw: `dak`, `club`, `kamer`, `gracht`, `skyline`. Kerst: `gordijn`, `takken`, `dorp`, `haard`, `kanaal`, `diner`, `bergtop`, `ijs`, `comedy`. Kersttrui: `noors`, `dennen`, `dorpje`, `ruiten`. Middernacht: `twaalf`, `stad`, `waaiers`, `bubbels`. Quizavond: `lampen`, `cirkels`, `vragen`, `blokken`. Zeshoek: `raat`, `podium`, `tunnel`. Een achtergrond van een ander thema mag blijven staan, dan kiest het programma er zelf een van dit thema.
 - `kleur` geeft de ronde een eigen kleur: `{ "accent": "#4FA8FF", "op": "#04162B", "titel": "#D5EAFF" }`. `op` is de tekst op het accent, `titel` is licht.
 - `instellingen` geeft de ronde eigen spelregels (zie hieronder).
 

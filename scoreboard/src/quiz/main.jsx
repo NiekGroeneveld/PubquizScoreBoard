@@ -1,13 +1,12 @@
 import { Component, useEffect, useMemo, useRef, useState } from 'react'
 import ReactDOM from 'react-dom/client'
-import { openQuiz, maakQuiz } from './opslag'
-import { STIJLEN, stijlVoor } from './stijlen'
+import { openQuiz } from './opslag'
+import { stijlVoor } from './stijlen'
 import { zetSpelers } from './spelers'
 import { laadLetters } from './stijl'
 import Scherm from './Scherm'
 import Invoer from './Invoer'
-import Sjablonen from './Sjablonen'
-import Spellen from './Spellen'
+import Begin from './Begin'
 import Bouwer from './bouw/Bouwer'
 import Proefscherm from './bouw/Proefscherm'
 import Spel from './spel/Spel'
@@ -27,27 +26,6 @@ const params = new URLSearchParams(window.location.search)
 const gameId = params.get('game')
 const mode = params.get('mode')
 const SPEL = ['speel', 'regie', 'tv']
-
-function Start() {
-  return (
-    <main className="start begin">
-      <h1>Pubquiz</h1>
-      <a className="knop hoofd" href="?maak">Maak je eigen quiz</a>
-      <Spellen />
-      <Sjablonen />
-      {Object.entries(STIJLEN).map(([style, s]) => (
-        <button
-          key={style}
-          className="knop licht"
-          onClick={() => window.location.assign(`?game=${maakQuiz({ style })}${s.quiz ? '&mode=regie' : ''}`)}
-        >
-          Nieuwe quiz: {s.label}, met voorbeeldvragen
-        </button>
-      ))}
-      <a href="../">Naar het gewone scorebord</a>
-    </main>
-  )
-}
 
 // If a screen breaks during the evening it opens again by itself. Everything is
 // stored, so it comes back where it was.
@@ -168,5 +146,5 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 }
 
 laadLetters().then(() => {
-  ReactDOM.createRoot(document.getElementById('root')).render(<Vangnet>{gameId ? <Quiz /> : params.has('proef') && window.parent.boysProef ? <Proefscherm mode={params.get('proef')} /> : params.has('maak') ? <Bouwer /> : <Start />}</Vangnet>)
+  ReactDOM.createRoot(document.getElementById('root')).render(<Vangnet>{gameId ? <Quiz /> : params.has('proef') && window.parent.boysProef ? <Proefscherm mode={params.get('proef')} /> : params.has('maak') ? <Bouwer /> : <Begin />}</Vangnet>)
 })

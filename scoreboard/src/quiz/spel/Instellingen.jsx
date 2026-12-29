@@ -4,6 +4,7 @@
 // each round with only what does something there.
 import { useContext, useEffect, useRef, useState } from 'react'
 import { getal, INST, instVan, isRondeDubbel, lijstTypt, metZeker, puntenVan, puntVelden, regelsVan, rondeKeuzes } from './afspraken'
+import { eigenMuziek } from '../stijlen'
 import { Thema } from './Beeld'
 
 // What is on now, in a few words for the button that opens this page.
@@ -110,7 +111,7 @@ function HeleQuiz({ b, inst, acties, geluid }) {
       <div className="i-vak">
         <Aan titel="Geluidseffecten" uitleg="Zoals het tikken en het juichen." v={geluid.keuze.effecten} zet={(v) => geluid.zet({ effecten: v })} />
         <Keuze titel="Geluid van de filmpjes" uitleg="Uit laat alleen het beeld zien." v={inst.filmStil} zet={zet('filmStil')} opties={[[true, 'Uit'], [false, 'Aan']]} />
-        {(b.data.stijl !== 'vuurwerknacht' || b.quiz.muziek) && <Aan titel="Muziek op de achtergrond" uitleg="Stopt vanzelf bij een filmpje of een nummer." v={geluid.keuze.kerst} zet={(v) => geluid.zet({ kerst: v })} />}
+        {(eigenMuziek(b.data.stijl) || b.quiz.muziek) && <Aan titel="Muziek op de achtergrond" uitleg="Stopt vanzelf bij een filmpje of een nummer." v={geluid.keuze.kerst} zet={(v) => geluid.zet({ kerst: v })} />}
       </div>
     </>
   )

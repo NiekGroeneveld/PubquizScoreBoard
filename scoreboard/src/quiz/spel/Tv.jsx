@@ -107,7 +107,7 @@ function Omslag({ b }) {
   return (
     <>
       <Decor />
-      <QuizTitel b={b} className="groot" maat={stijl.raket ? 200 : 170} />
+      <QuizTitel b={b} className="groot" maat={stijl.raket ? 200 : stijl.toren ? 210 : 170} />
       <p className="onder">{b.quiz.ondertitel || stijl.editie}</p>
       {alle.map((id, i) => (
         <div key={id} className="lid" style={{ left: plek(i) - maat / 2, width: maat, height: maat, top: (i % 2 ? 512 : 604) + (480 - maat) * (i % 2 ? 0 : 0.8), zIndex: i % 2 ? 1 : 2, '--i': i }}>
@@ -302,6 +302,16 @@ function Cadeau({ id, papier, x, y, maat, open, wacht = 0, vuur }) {
         <div className="bordje">
           <Naam id={id} breed={maat * 0.8} hoog={maat * 0.27} />
         </div>
+      </div>
+    )
+  }
+  if (stijl.toren) {
+    // A card that opens like the door of an advent calendar.
+    return (
+      <div className={`ver s-luik ver-${papier} ${uit ? 'uit' : schud ? 'schud' : ''}`} style={{ left: x - maat * 0.4, top: y - maat * 0.8, width: maat * 0.8, height: maat * 0.8, '--s': `${maat}px`, '--pk': lichtVan(id) }}>
+        <div className="s-kamer"><img src={stijl.beeld[id]} alt="" /></div>
+        <b className="s-deur">?</b>
+        <div className="s-bord"><Naam id={id} breed={maat * 0.8} hoog={maat * 0.26} /></div>
       </div>
     )
   }
@@ -851,7 +861,7 @@ function PerSpeler({ b, wat }) {
       {b.spelers.map((id, i) => <Wie key={id} b={b} id={id} i={i} />)}
       {rijen.map((rij, r) => (
         <Fragment key={rij}>
-          <span className="a-nr">{soort === 'wie' ? (stijl.kaal ? <b className={`k-kleur ver-${rij}`}>{KLEURNAAM[rij]}</b> : stijl.raket ? <img className={`ver-${rij} t-pijl`} src={stijl.raket} alt="" /> : <Plaat naam={`cadeau-${rij}-dicht`} />) : <b>{rij}</b>}</span>
+          <span className="a-nr">{soort === 'wie' ? (stijl.kaal ? <b className={`k-kleur ver-${rij}`}>{KLEURNAAM[rij]}</b> : stijl.toren ? <b className={`s-tegel ver-${rij}`}>?</b> : stijl.raket ? <img className={`ver-${rij} t-pijl`} src={stijl.raket} alt="" /> : <Plaat naam={`cadeau-${rij}-dicht`} />) : <b>{rij}</b>}</span>
           {b.spelers.map((id, i) => {
             const x = wat(id)?.[r]
             return (
@@ -926,7 +936,7 @@ function Antwoorden({ b }) {
               ) : stijl.kaal ? (
                 <b className="k-dicht">?</b>
               ) : (
-                <Plaat naam={stijl.raket ? 'vraag' : `cadeau-${i % 2 ? 'groen' : 'rood'}-dicht`} className="t-pakje" />
+                <Plaat naam={stijl.raket || stijl.toren ? 'vraag' : `cadeau-${i % 2 ? 'groen' : 'rood'}-dicht`} className="t-pakje" />
               )}
               <div className="t-van">
                 {namen && <Kop id={id} maat={84} />}
@@ -1065,7 +1075,7 @@ function Stand({ b }) {
   const max = Math.max(...alle)
   const y = (n) => {
     const deel = max === min ? 0.5 : (n - min) / (max - min)
-    return stijl.kaal ? 760 - deel * (stijl.raket ? 440 : 340) : stijl.raket ? stijl.hoogte(deel) : max === min ? 540 : 570 - deel * 400
+    return stijl.kaal ? 760 - deel * (stijl.raket || stijl.toren ? 440 : 340) : stijl.raket || stijl.toren ? stijl.hoogte(deel) : max === min ? 540 : 570 - deel * 400
   }
 
   const stap = Math.min(260, 1582 / Math.max(1, b.spelers.length - 1))
@@ -1087,6 +1097,12 @@ function Stand({ b }) {
               <i className="k-staaf" style={{ width: Math.min(150, stap - 24) }} />
               <b className="k-score"><Getal van={oud[id] || 0} naar={waarde(id)} /></b>
             </>
+          ) : stijl.toren ? (
+            <>
+              <i className="s-toren" style={{ '--b': `${Math.min(150, stap - 22)}px` }} />
+              <Kop id={id} maat={Math.min(158, stap - 14)} />
+              <b className="s-score"><Getal van={oud[id] || 0} naar={waarde(id)} /></b>
+            </>
           ) : stijl.raket ? (
             <>
               <i className="spoor" />
@@ -1106,7 +1122,7 @@ function Stand({ b }) {
           )}
         </div>
       ))}
-      {(stijl.raket || stijl.kaal) && b.spelers.map((id, i) => (
+      {(stijl.raket || stijl.toren || stijl.kaal) && b.spelers.map((id, i) => (
         <div key={id} className="grond" style={{ left: 960 + (i - (b.spelers.length - 1) / 2) * stap }}>
           <Naam id={id} breed={Math.min(200, stap - 8)} hoog={96} />
         </div>

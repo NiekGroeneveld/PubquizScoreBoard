@@ -2,6 +2,7 @@
 // points are given until the director does it here.
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { SPELERS } from '../spelers'
+import { STIJLEN } from '../stijlen'
 import { openPakket } from './pakket'
 import { FILM, filmEerst, goedeLetters, goedTekst, half, heeftFilm, heelFilm, hintsOpen, kandidaten, lees, letter, moetPunten, niemandPunten, NIEMAND, ordePunten, vraagVan, WINNAAR } from './loop'
 import { GRAPPEN, zoveel } from './grappen'
@@ -101,7 +102,7 @@ function volgendeNaam(b) {
     case 'inzet':
       return 'Sluit de inzet, toon de vraag'
     case 'goed':
-      if (!b.onthuld) return vraag.soort === 'rang' ? `Toon plek ${vraag.goed.length - b.regie.onth}` : b.data.quiz.iconen === false ? 'Toon de volgende naam' : b.data.stijl === 'vuurwerknacht' ? 'Steek de volgende vuurpijl af' : 'Open het volgende cadeau'
+      if (!b.onthuld) return vraag.soort === 'rang' ? `Toon plek ${vraag.goed.length - b.regie.onth}` : b.data.quiz.iconen === false ? 'Toon de volgende naam' : b.data.stijl === 'vuurwerknacht' ? 'Steek de volgende vuurpijl af' : STIJLEN[b.data.stijl]?.toren ? 'Open de volgende kaart' : 'Open het volgende cadeau'
       if (b.vb) return naVoorbeeld
       if (niemandPunten(b)) return 'Nog niemand heeft punten'
       if (moetPunten(b)) return 'Geef de punten en ga door'
@@ -907,7 +908,7 @@ function Punten({ b, acties, spel }) {
 function QuizTab({ b, acties, spel, links, tv, onBestand }) {
   const [melding, setMelding] = useState('')
   const kies = useRef(null)
-  const stof = b.data.stijl === 'vuurwerknacht' ? 'Goudstof staat' : 'Sneeuw en goudstof staan'
+  const stof = b.data.stijl === 'vuurwerknacht' || (STIJLEN[b.data.stijl]?.toren && !STIJLEN[b.data.stijl].sneeuwt) ? 'Goudstof staat' : 'Sneeuw en goudstof staan'
   const kopieer = (tekst, wat) =>
     navigator.clipboard.writeText(tekst).then(
       () => setMelding(`${wat} gekopieerd`),

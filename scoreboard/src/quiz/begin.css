@@ -1,0 +1,77 @@
+/* The start page: dark and quiet, so the styles are the colour. The accent is
+   that of the style in view. */
+.bg{--accent:#f4c860;--op:#1a1203;--creme:#f4f1ea;--wijn:#5b5e6b;--groen:#f4f1ea;--inkt:#f4f1ea;min-height:100%;padding:0 max(24px,calc(50vw - 640px)) 72px;display:flex;flex-direction:column;color:#f4f1ea;background:#0a0a0d;font:500 17px/1.5 'Familjen Grotesk',Arial,sans-serif}
+.bg.t-vuurwerknacht{--accent:#ff7ab8}.bg.t-kersttrui{--accent:#ff6b78}.bg.t-middernacht{--accent:#e0bf78}.bg.t-quizavond{--accent:#f5b841}.bg.t-zeshoek{--accent:#00e5ff}
+.bg *{min-width:0}
+.bg :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.bg header{display:flex;justify-content:space-between;align-items:flex-start;padding:26px 0}
+.bg header a{color:inherit;padding:10px 0;text-underline-offset:4px}
+/* The logo stands still here; on a phone it moves (Maker.jsx). */
+.bg-logo{--s:1.75px;display:flex;align-items:flex-start;gap:calc(var(--s)*4)}
+.bg-logo img{width:calc(var(--s)*85);height:calc(var(--s)*34);display:block}
+.bg-logo span{display:flex;align-items:flex-end;gap:calc(var(--s)*2.7);height:calc(var(--s)*25.5)}
+.bg-logo i{width:calc(var(--s)*3);height:calc(var(--s)*18);border-radius:calc(var(--s)*1.5);background:#8cc63f}
+.bg-logo i:nth-child(2){background:#39b54a;height:calc(var(--s)*21.1)}.bg-logo i:nth-child(3){background:#009245;height:calc(var(--s)*23.5)}.bg-logo i:nth-child(4){background:#006837;height:calc(var(--s)*25.5)}
+
+.bg-kop{padding:28px 0 44px;display:grid;justify-items:start;gap:16px}
+.bg h1{font-size:clamp(42px,7.2vw,92px);font-weight:700;line-height:.98;letter-spacing:-.035em;text-wrap:balance}
+.bg-kop p{max-width:58ch;font-size:19px;color:#c9c7c2}
+.bg-knop{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:12px 24px;border:0;border-radius:12px;font:700 17px/1.2 'Familjen Grotesk',Arial,sans-serif;text-align:center;text-decoration:none;cursor:pointer;color:var(--op);background:var(--accent);transition:background-color .3s}
+.bg-knop:hover{filter:brightness(1.1)}
+.bg-knop.licht{color:#f4f1ea;background:none;box-shadow:inset 0 0 0 2px #5b5e6b}
+
+.bg h2{font-size:30px;line-height:1.1;letter-spacing:-.02em}
+.bg-lijst{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:14px 0 22px}
+.bg-lijst fieldset{border:0;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bg-lijst legend{padding:0 0 8px;font-size:15px;color:#a9a8a6}
+.bg-kaart{position:relative;aspect-ratio:16/10;padding:8px;border:0;border-radius:12px;overflow:hidden;display:grid;place-items:center;text-align:center;color:#fff;background-size:cover;background-position:50% 0;cursor:pointer;box-shadow:0 0 0 2px #0a0a0d,0 0 0 3px #3a3b45;transition:box-shadow .2s}
+.bg-kaart::before{content:'';position:absolute;inset:0;background:rgb(0 0 0/.35)}
+.bg-kaart b{position:relative;font-size:22px;line-height:1.02;text-shadow:0 2px 10px #000,0 0 4px rgb(0 0 0/.7);text-wrap:balance}
+.bg-kaart[aria-pressed=true]{box-shadow:0 0 0 3px #0a0a0d,0 0 0 7px var(--accent)}
+.k-kerstnacht b{font:italic 700 25px/1 'Bodoni Moda',Didot,serif;color:#ffe3a1}
+.k-vuurwerknacht b{font:400 20px/1.05 'Tilt Neon',sans-serif;text-shadow:0 0 5px #ff5fa8,0 0 16px #ff5fa8}
+.k-kersttrui b{font:400 34px/.85 'Jersey 10',sans-serif;color:#fff6e3}
+.k-middernacht b{font:400 20px/1.05 'Limelight',sans-serif;color:#f3dda6}
+.k-quizavond b{font:400 25px/1.05 'Anton',sans-serif;text-transform:uppercase}
+.k-zeshoek b{font:900 17px/1.1 'Orbitron',sans-serif;text-transform:uppercase;text-shadow:0 0 5px #00e5ff,0 0 16px #00e5ff}
+
+.bg-schermen{position:relative;padding-right:17%}
+.bg-tv,.bg-gsm{position:relative;overflow:hidden;background:#000 center/cover}
+.bg-tv{aspect-ratio:16/9;border-radius:14px;box-shadow:0 0 0 9px #1b1c23,0 0 0 10px #3a3b45,0 40px 90px rgb(0 0 0/.7)}
+.bg-gsm{position:absolute;right:0;bottom:-26px;width:18.5%;aspect-ratio:1/2;border-radius:22px;box-shadow:0 0 0 7px #1b1c23,0 0 0 8px #4a4c58,0 24px 50px rgb(0 0 0/.8)}
+.bg iframe{position:absolute;inset:0;border:0;transform-origin:0 0}
+.bg-tv iframe{width:1280px;height:720px}.bg-gsm iframe{width:390px;height:780px}
+.bg-podium{margin-top:34px;padding:0 10px}
+.bg-momenten{display:flex;flex-wrap:wrap;gap:8px;margin:28px 22% 0 0}
+.bg-momenten button{min-height:44px;padding:0 16px;border:0;border-radius:99px;font:700 15px/1 'Familjen Grotesk',Arial,sans-serif;color:#f4f1ea;background:#23242c;cursor:pointer}
+.bg-momenten [aria-pressed=true]{color:#0a0a0d;background:#f4f1ea}
+.bg-over{display:flex;align-items:center;gap:12px;margin-top:26px;padding-top:22px;border-top:1px solid #2b2c35}
+.bg-over div{flex:1}.bg-over h3{font-size:22px;line-height:1.2}.bg-over p{color:#c9c7c2}
+
+/* The quizzes of this computer. With something in it, it stands first. */
+.bg-jouw{order:2;max-width:560px;margin-top:56px;padding-top:26px;border-top:1px solid #2b2c35}
+.bg:has(.bg-jouw .knop:not(.licht)) .bg-jouw{order:0;max-width:none;width:100%;margin:0 0 44px;padding:20px 22px 12px;border:0;border-radius:16px;background:#17181f}
+.bg-stijl{order:1}
+.bg-jouw>p{margin:6px 0 16px;color:#c9c7c2}
+.bg-jouw .knop{color:#0a0a0d}.bg-jouw .knop.licht{color:#f4f1ea}
+.bg-jouw .knop small{display:block;font-size:14px;font-weight:500;opacity:.8;margin-top:2px}
+.bg-jouw a:not(.knop){color:inherit;display:inline-block;padding:4px 0 14px}
+.bg-jouw .spellen{margin-bottom:18px}.bg-jouw .spellen h2{font-size:22px;margin-bottom:6px}
+
+@media(max-width:860px){
+ .bg-kop{padding:14px 0 34px}
+ .bg-lijst{grid-template-columns:1fr;gap:12px}
+ .bg-over{flex-direction:column;align-items:stretch}
+}
+@media(max-width:560px){
+ .bg{padding-inline:18px}
+ .bg-logo{--s:1.4px}
+ .bg-kop p{font-size:17px}.bg-kop .bg-knop{justify-self:stretch}
+ .bg-kaart{aspect-ratio:16/8}
+ .bg-podium{padding:0 6px;margin-top:26px}
+ /* The phone stands under the TV here, with the buttons next to it. */
+ .bg-podium{position:relative}.bg-schermen{padding-right:0;position:static}
+ .bg-tv{border-radius:8px;box-shadow:0 0 0 5px #1b1c23,0 0 0 6px #3a3b45}
+ .bg-gsm{position:relative;bottom:auto;width:46%;margin-top:18px;border-radius:14px;box-shadow:0 0 0 5px #1b1c23,0 0 0 6px #4a4c58}
+ .bg-momenten{position:absolute;right:6px;bottom:0;width:calc(54% - 28px);margin:0;display:grid}
+}
