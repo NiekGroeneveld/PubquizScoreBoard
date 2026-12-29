@@ -20,13 +20,13 @@ function Opties({ v, zet, een }) {
   return (
     <div className="bw-lijst">
       <span>Antwoorden. {een ? 'Kies' : 'Vink aan'} wat goed is.</span>
-      {opties.map((o, i) => (
+      <div className="bw-opties">{opties.map((o, i) => (
         <div key={i} className="bw-optie">
           <input type={een ? 'radio' : 'checkbox'} aria-label={`Antwoord ${letter(i)} is goed`} checked={goed.includes(letter(i))} onChange={() => tik(letter(i))} />
           <b>{letter(i)}</b>
           <input aria-label={`Antwoord ${letter(i)}`} value={o} onChange={(e) => zet({ opties: wissel(opties, i, e.target.value) })} />
         </div>
-      ))}
+      ))}</div>
       <div className="bw-rij">
         {opties.length < 6 && <button type="button" onClick={() => zet({ opties: [...opties, ''] })}>Antwoord erbij</button>}
         {opties.length > 2 && <button type="button" onClick={() => zet({ opties: opties.slice(0, -1), goed: goed.filter((x) => x !== letter(opties.length - 1)) })}>Laatste weg</button>}

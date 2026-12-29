@@ -15,6 +15,7 @@ import { metVersie } from '../spel/versie'
 import { keurInstellingen } from '../spel/vooraf'
 import { HeleQuiz } from './Instellingen'
 import Hulp from './Hulp'
+import Proef from './Proef'
 import { maakFiguur } from './figuur'
 import Rondes from './Rondes'
 import { schoon } from './schoon'
@@ -285,6 +286,10 @@ export default function Bouwer() {
     if (ronde) setOpen(Number(ronde[1]) - 1)
     setStap(ronde || /rondes/.test(fout.message) ? 'rondes' : /^Spel(er|leider)/.test(fout.message) ? 'spelers' : 'quiz')
   }
+  // What the preview shows: what is being edited, or the slide that goes with this step.
+  const [kijk, setKijk] = useState(null)
+  const ronde = stap === 'rondes' ? q?.rondes[open] : null
+  const doel = stap === 'spelers' ? { s: 'spelers' } : !ronde ? null : kijk?.r === open ? kijk : ronde.vragen?.length ? { r: open, q: 0 } : { r: open }
   const plek = STAPPEN.findIndex(([id]) => id === stap)
 
   return (
@@ -297,11 +302,13 @@ export default function Bouwer() {
       {!q ? (
         <Begin bezig={bezig} link={link} onKies={setQ} onHulp={() => setHulp(true)} />
       ) : (
-        <>
+        <div className="bw-werk">
+        <div className="bw-blad">
           {hulp && (
             <Hulp
               inhoud={inhoud}
               onQuiz={(nieuw) => {
+                setKijk(null)
                 // The helper never sees pictures of people, so those stay.
                 const eigen = (s) => (q.spelers || []).find((o) => o.figuur?.startsWith('data:') && (o.id === s.id || o.naam.trim().toLowerCase() === s.naam.toLowerCase()))
                 setQ({ ...nieuw, spelers: nieuw.spelers && spelersVan(nieuw).map(({ licht, ...s }) => ({ ...s, ...(!s.figuur && eigen(s) && { figuur: eigen(s).figuur }) })) })
@@ -319,13 +326,15 @@ export default function Bouwer() {
           {vol && <p className="bw-fout">Er is te weinig ruimte in deze browser om dit te bewaren. Kies kleinere eigen plaatjes.</p>}
           {stap === 'quiz' && <DeQuiz q={q} zet={zet} />}
           {stap === 'spelers' && <Spelers q={q} zet={zet} onHulp={() => setHulp(true)} />}
-          {stap === 'rondes' && <Rondes q={q} zet={zet} open={open} setOpen={setOpen} fout={fout} />}
+          {stap === 'rondes' && <Rondes q={q} zet={zet} open={open} setOpen={setOpen} fout={fout} onKijk={setKijk} />}
           {stap === 'klaar' && <Klaar inhoud={inhoud} fout={fout} onHeen={heen} />}
           <footer>
             {plek > 0 ? <button type="button" onClick={() => setStap(STAPPEN[plek - 1][0])}>Terug</button> : <span />}
             {plek < STAPPEN.length - 1 && <button type="button" className="hoofd" onClick={() => setStap(STAPPEN[plek + 1][0])}>Verder: {STAPPEN[plek + 1][1].toLowerCase()}</button>}
           </footer>
-        </>
+        </div>
+        <Proef q={q} doel={doel} zetThema={(thema) => zet({ thema })} />
+        </div>
       )}
     </main>
   )

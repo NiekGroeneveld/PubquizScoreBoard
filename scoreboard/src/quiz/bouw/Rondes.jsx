@@ -38,7 +38,7 @@ function gewoon(r) {
 }
 
 // The questions of a round, or its examples (`voorbeeld`).
-function Vragen({ r, pas, veld, spelers, gasten }) {
+function Vragen({ r, pas, veld, spelers, gasten, onKijk }) {
   const voorbeeld = veld === 'voorbeeld'
   const vragen = r[veld] || []
   const mix = r.soort === 'tekst' || r.soort === 'keuze'
@@ -48,12 +48,12 @@ function Vragen({ r, pas, veld, spelers, gasten }) {
     // With what there is by then: choosing a file takes a moment.
     const zet = (w) => pas((oud) => ({ [veld]: oud[veld].map((x, i) => (i === n ? { ...x, ...(typeof w === 'function' ? w(x) : w) } : x)) }))
     return (
-      <article key={`${vragen.length}-${n}`} className={voorbeeld ? 'oefen' : ''}>
+      <article key={`${vragen.length}-${n}`} className={voorbeeld ? 'oefen' : ''} onFocus={(e) => { e.stopPropagation(); onKijk({ [voorbeeld ? 'x' : 'q']: n }) }} onPointerDown={() => onKijk({ [voorbeeld ? 'x' : 'q']: n })}>
         <div className="bw-kop">
           <b>{wat} {n + 1}</b>
           {!voorbeeld && mix && <button type="button" onClick={() => zet(eigen === 'keuze' ? { soort: 'tekst', opties: undefined, goed: '' } : { soort: 'keuze', opties: ['', '', '', ''], goed: 'A', ook: undefined })}>{eigen === 'keuze' ? 'Maak hier typen van' : 'Maak hier meerkeuze van'}</button>}
-          <button type="button" disabled={!n} aria-label="Eerder" onClick={() => pas({ [veld]: schuif(vragen, n, n - 1) })}>↑</button>
-          <button type="button" disabled={n === vragen.length - 1} aria-label="Later" onClick={() => pas({ [veld]: schuif(vragen, n, n + 1) })}>↓</button>
+          <button type="button" disabled={!n} aria-label="Eerder" onClick={() => { pas({ [veld]: schuif(vragen, n, n - 1) }); onKijk({ [voorbeeld ? 'x' : 'q']: n - 1 }) }}>↑</button>
+          <button type="button" disabled={n === vragen.length - 1} aria-label="Later" onClick={() => { pas({ [veld]: schuif(vragen, n, n + 1) }); onKijk({ [voorbeeld ? 'x' : 'q']: n + 1 }) }}>↓</button>
           <Weg wat={`${wat.toLowerCase()} ${n + 1}`} onKlik={() => pas({ [veld]: zonder(vragen, n) })} />
         </div>
         {voorbeeld && <Kies label="Soort vraag" v={eigen} zet={(soort) => pas({ [veld]: wissel(vragen, n, nieuwVoorbeeld(r, soort, spelers)) })} opties={VOORBEELD.map((s) => [s, SOORT[s].naam])} />}
@@ -64,7 +64,7 @@ function Vragen({ r, pas, veld, spelers, gasten }) {
 }
 const nieuwVoorbeeld = (r, soort, spelers) => ({ ...(soort !== r.soort && { soort }), ...SOORT[soort].nieuw(spelers) })
 
-function Ronde({ r, i, aantal, zet, weg, verplaats, open, onOpen, spelers, gasten, thema, fout }) {
+function Ronde({ r, i, aantal, zet, weg, verplaats, open, onOpen, spelers, gasten, thema, fout, onKijk }) {
   const soort = SOORT[r.soort] || { naam: r.soort, wat: '' }
   // The round above closes when this one opens, which would push it out of sight.
   const kaart = useRef(null)
@@ -88,10 +88,12 @@ function Ronde({ r, i, aantal, zet, weg, verplaats, open, onOpen, spelers, gaste
       </div>
       {fout && <p className="bw-fout">{fout}</p>}
       {open && (
-        <div className="bw-ronde">
+        <div className="bw-ronde" onFocus={() => onKijk({})}>
           <p className="bw-hulp">{soort.wat}</p>
-          <Tekst label="Naam van de ronde" v={r.naam} zet={(naam) => pas({ naam })} />
-          <Tekst label="Uitleg op tv" v={r.uitleg} zet={(uitleg) => pas({ uitleg })} />
+          <div className="bw-rij">
+            <Tekst label="Naam van de ronde" v={r.naam} zet={(naam) => pas({ naam })} />
+            <Tekst label="Uitleg op tv" v={r.uitleg} zet={(uitleg) => pas({ uitleg })} />
+          </div>
           <details>
             <summary>Plaatje, achtergrond en kleur</summary>
             <div className="bw-props">{props.map((n) => <button key={n} type="button" aria-label={`Plaatje ${n}`} aria-pressed={r.prop === n} onClick={() => pas({ prop: n })}><img src={STIJLEN[thema].quiz[n]} alt="" loading="lazy" /></button>)}</div>
@@ -114,13 +116,13 @@ function Ronde({ r, i, aantal, zet, weg, verplaats, open, onOpen, spelers, gaste
           {r.soort !== 'orde' && (
             <Meer titel="Voorbeeldvraag" n={r.voorbeeld?.length} telt="gemaakt">
               <p className="bw-hulp">Een oefenvraag aan het begin van de ronde. Die geeft geen punten, en de spelleider kan hem overslaan.{r.soort === 'lijst' && ' Zet er twee in, één per manier van spelen. Dan stemmen de spelers daarna hoe ze de ronde spelen.'}</p>
-              <Vragen r={r} pas={pas} veld="voorbeeld" spelers={spelers} gasten={gasten} />
+              <Vragen r={r} pas={pas} veld="voorbeeld" spelers={spelers} gasten={gasten} onKijk={onKijk} />
               <button type="button" onClick={() => pas({ voorbeeld: [...(r.voorbeeld || []), nieuwVoorbeeld(r, VOORBEELD.includes(r.soort) ? r.soort : 'keuze', spelers)] })}>Voorbeeld erbij</button>
             </Meer>
           )}
-          {soort.nieuw && <Vragen r={r} pas={pas} veld="vragen" spelers={spelers} gasten={gasten} />}
+          {soort.nieuw && <Vragen r={r} pas={pas} veld="vragen" spelers={spelers} gasten={gasten} onKijk={onKijk} />}
           <div className="bw-rij">
-            {soort.nieuw && <button type="button" className="hoofd" onClick={() => pas({ vragen: [...vragen, soort.nieuw(spelers)] })}>Vraag erbij</button>}
+            {soort.nieuw && <button type="button" className="hoofd" onClick={() => { pas({ vragen: [...vragen, soort.nieuw(spelers)] }); onKijk({ q: vragen.length }) }}>Vraag erbij</button>}
             <Weg wat="deze ronde" tekst="Ronde weg" onKlik={weg} />
           </div>
         </div>
@@ -129,7 +131,8 @@ function Ronde({ r, i, aantal, zet, weg, verplaats, open, onOpen, spelers, gaste
   )
 }
 
-export default function Rondes({ q, zet, open, setOpen, fout }) {
+// `onKijk`: tells which question, example or round is being edited.
+export default function Rondes({ q, zet, open, setOpen, fout, onKijk }) {
   const [kiest, setKiest] = useState(!q.rondes.length)
   const spelers = spelersVan(q).map((s, i) => ({ ...s, naam: s.naam || `Speler ${i + 1}` }))
   const { rondes } = q
@@ -161,6 +164,7 @@ export default function Rondes({ q, zet, open, setOpen, fout }) {
           <Ronde
             key={i} r={r} i={i} aantal={rondes.length} spelers={spelers} gasten={gasten} thema={q.thema} open={open === i} onOpen={() => setOpen(open === i ? -1 : i)}
             fout={Number(mist) === i + 1 ? wat : ''}
+            onKijk={(wat) => onKijk({ r: i, ...wat })}
             zet={(n) => zet((oud) => ({ rondes: oud.rondes.map((x, k) => (k === i ? n(x) : x)) }))}
             weg={() => { zet({ rondes: zonder(rondes, i) }); setOpen(-1) }}
             verplaats={(n) => { zet({ rondes: schuif(rondes, i, i + n) }); setOpen(open === i ? i + n : -1) }}
