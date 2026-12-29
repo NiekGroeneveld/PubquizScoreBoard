@@ -75,8 +75,10 @@ function Ronde({ r, i, aantal, zet, weg, verplaats, open, onOpen, spelers, gaste
   const vragen = r.vragen || []
   const mix = r.soort === 'tekst' || r.soort === 'keuze'
   const beelden = Object.keys(STIJLEN[thema]?.quiz || {})
-  const decors = thema === 'vuurwerknacht' ? [['dak', 'Dak met vuurwerk'], ['club', 'Zaal met gordijn'], ['kamer', 'Huiskamer'], ['gracht', 'Gracht'], ['skyline', 'Huisjes']] : [['gordijn', 'Gordijn'], ['takken', 'Takken'], ['dorp', 'Dorp'], ['haard', 'Haard'], ['kanaal', 'Kanaal'], ['diner', 'Diner'], ['bergtop', 'Bergtop'], ['ijs', 'IJs'], ['comedy', 'Podium']]
-  const props = beelden.filter((n) => n === r.prop || (!decors.some(([d]) => d === n) && !n.startsWith('cadeau')))
+  const decors = Object.entries(STIJLEN[thema]?.decors || {})
+  // A round from another style keeps a background that this style has something for.
+  const isDecor = (n) => Object.values(STIJLEN).some((x) => x.decors[n])
+  const props = beelden.filter((n) => n === r.prop || (!isDecor(n) && !n.startsWith('cadeau')))
   const punten = gewoon(r)
   const anders = ['punten', 'naast', 'alles', 'beurt', 'bonus', 'inzet', 'kleur'].filter((k) => r[k] != null && r[k] !== false).length + Object.keys(r.instellingen || {}).length
   return (
@@ -152,7 +154,9 @@ export default function Rondes({ q, zet, open, setOpen, fout, onKijk }) {
   const [, mist, wat] = /^Ronde (\d+)(?:, )?:? ?(.*)$/.exec(fout?.message || '') || []
   const kies = (soort) => {
     const s = SOORT[soort]
-    zet({ rondes: [...rondes, { soort, naam: s.naam, uitleg: '', prop: q.thema === 'vuurwerknacht' ? s.prop : 'boom', decor: q.thema === 'vuurwerknacht' ? ['dak', 'club', 'kamer', 'gracht'][rondes.length % 4] : 'gordijn', ...(s.nieuw && { vragen: [s.nieuw(spelers)] }), ...(soort === 'schets' && { geheim: {} }) }] })
+    const stijl = STIJLEN[q.thema] || STIJLEN.kerstnacht
+    const decors = Object.keys(stijl.decors).slice(0, 4)
+    zet({ rondes: [...rondes, { soort, naam: s.naam, uitleg: '', prop: stijl.quiz[s.prop] ? s.prop : stijl.prop, decor: q.thema === 'kerstnacht' ? 'gordijn' : decors[rondes.length % decors.length], ...(s.nieuw && { vragen: [s.nieuw(spelers)] }), ...(soort === 'schets' && { geheim: {} }) }] })
     setOpen(rondes.length)
     setKiest(false)
   }

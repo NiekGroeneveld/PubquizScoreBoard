@@ -4,6 +4,7 @@
 // only a preview until someone presses play inside the player itself.
 import { useEffect, useRef, useState } from 'react'
 import { bewaarLokaal, leesLokaal } from '../opslag'
+import { eigenMuziek } from '../stijlen'
 import { useKlok } from './klok'
 import { heeftFilm } from './loop'
 import { klankVoor, maakWakker, moment, speel, wekMetKlik } from './geluid'
@@ -162,7 +163,7 @@ export default function Muziek({ b, stil, geluid: { keuze, zet }, open, onOpen }
   const liedKnop = () => setStop(liedAan ? lied.key : null)
   // The app has the whole song. "spotify:track:..." opens it right there.
   const app = lied && `spotify:${new URL(lied.spotify).pathname.split('/').filter((x) => x && !x.startsWith('intl-')).join(':')}`
-  const kerstKnop = () => (b.data.stijl !== 'vuurwerknacht' || b.quiz.muziek) && zet({ kerst: !keuze.kerst })
+  const kerstKnop = () => (eigenMuziek(b.data.stijl) || b.quiz.muziek) && zet({ kerst: !keuze.kerst })
   const effectKnop = () => zet({ effecten: !keuze.effecten })
   useEffect(() => {
     const toets = (e) => {
@@ -189,15 +190,14 @@ export default function Muziek({ b, stil, geluid: { keuze, zet }, open, onOpen }
   }, [over, keuze.effecten])
 
   const { verbonden } = b.data
-  // Only the Christmas edition has music of its own.
-  const eigenMuziek = b.data.stijl === 'vuurwerknacht'
-  const achtergrond = eigenMuziek ? 'Achtergrondmuziek' : 'Kerstmuziek'
+  const kerstlijst = eigenMuziek(b.data.stijl)
+  const achtergrond = kerstlijst ? 'Kerstmuziek' : 'Achtergrondmuziek'
   return (
     <section className="r-muziek" aria-label="Geluid">
       {lied ? (
         <button type="button" className={liedAan ? 'aan' : ''} onClick={liedKnop}><Toets>K</Toets>{liedAan ? 'Stop het nummer' : 'Speel het nummer'}</button>
       ) : (
-        (!eigenMuziek || b.quiz.muziek) && <button type="button" className={keuze.kerst ? 'aan' : ''} onClick={kerstKnop}><Toets>K</Toets>{achtergrond} {keuze.kerst ? 'uit' : 'aan'}</button>
+        (kerstlijst || b.quiz.muziek) && <button type="button" className={keuze.kerst ? 'aan' : ''} onClick={kerstKnop}><Toets>K</Toets>{achtergrond} {keuze.kerst ? 'uit' : 'aan'}</button>
       )}
       <button type="button" onClick={effectKnop}><Toets>E</Toets>Effecten {keuze.effecten ? 'uit' : 'aan'}</button>
       <button type="button" aria-expanded={open} onClick={onOpen}>Geluid{fragment && (liedAan || keuze.kerst) && <i className="r-let" title="Spotify speelt maar 30 seconden" />}</button>

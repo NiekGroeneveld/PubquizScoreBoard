@@ -22,9 +22,10 @@ export const BOARD_STYLES = [
 ]
 
 // These styles have their own page (quiz/), players and way of scoring.
-const QUIZ_PAGE_STYLES = ['kerstnacht', 'vuurwerknacht']
+// The last four are chosen on the start page of quiz/ or in its maker.
+const QUIZ_PAGE_STYLES = ['kerstnacht', 'vuurwerknacht', 'kersttrui', 'middernacht', 'quizavond', 'zeshoek']
 // Of those, the ones with a full quiz: a new game opens on the director screen.
-export const HAS_DIRECTOR = ['kerstnacht', 'vuurwerknacht']
+export const HAS_DIRECTOR = QUIZ_PAGE_STYLES
 
 export function hasQuizPage(style) {
   return QUIZ_PAGE_STYLES.includes(style)
