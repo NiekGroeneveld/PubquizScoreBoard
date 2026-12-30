@@ -25,7 +25,8 @@ import '../spel/sjabloon.css'
 import '../spel/kaal.css'
 import './kijk.css'
 
-const wat = new URLSearchParams(window.location.search).get('kijk') || ''
+const params = new URLSearchParams(window.location.search)
+const wat = params.get('kijk') || ''
 // The key leaves the address, so it is not in a screenshot. This tab keeps it,
 // for a reload.
 function leesSleutel() {
@@ -36,7 +37,8 @@ function leesSleutel() {
   }
   return wat ? null : uitLink || sessionStorage.getItem('boysquiz:kijksleutel')
 }
-const sleutel = leesSleutel()
+// Every page loads this file, and on the start page the key is for Sjablonen.jsx.
+const sleutel = params.has('kijk') ? leesSleutel() : null
 const hier = () => (wat.startsWith('quiz:') ? sjablonen().find((s) => s.naam === wat.slice(5)) : wat.startsWith('voorbeeld:') && Object.hasOwn(VOORBEELDEN, wat.slice(10)) ? VOORBEELDEN[wat.slice(10)] : null) || null
 
 // After a reload it opens where it was.
