@@ -11,7 +11,7 @@ import { bewaarLokaal, leesLokaal } from '../opslag'
 import { naar64, van64 } from './inhoud'
 import { haal, mediaVan } from './media'
 import { maakQuiz } from './loop'
-import { openPakket, sjablonen } from './pakket'
+import { openPakket, pakketLezer, sjablonen } from './pakket'
 
 const PLEK = 'boysquiz:online'
 const tekst = new TextEncoder()
@@ -90,4 +90,28 @@ export async function haalOnline({ sleutel, naam, versie, delen }, onStap = () =
   }
   await openPakket(new Blob(stukken), (n, van) => onStap(`Filmpjes en foto's klaarzetten: ${n} van ${van}`))
   bewaar(sleutel, { naam, versie })
+}
+
+// For looking through a quiz (kijk/), mostly by somebody else. It opens as soon
+// as the questions are here; the videos and photos follow while they look. It
+// does not become one of the quizzes of this browser.
+export async function bekijkOnline(sleutel, onInhoud, onStap) {
+  if (!/^[\w-]{43}$/.test(sleutel)) throw new Error('De link is niet compleet. Kopieer hem helemaal.')
+  const plek = `boysquiz:kijkt:${(await map(sleutel)).slice(0, 12)}`
+  const eerder = leesLokaal(plek)
+  const heeftAlles = async (inhoud) => {
+    for (const naam of mediaVan(maakQuiz(inhoud))) if (!(await haal(naam).catch(() => null))) return false
+    return true
+  }
+  const { versie, delen } = JSON.parse(new TextDecoder().decode(await lees(sleutel, 'kop')))
+  if (eerder?.versie === versie && (await heeftAlles(eerder.inhoud))) return onInhoud(eerder.inhoud)
+  const lezer = pakketLezer((inhoud) => {
+    bewaarLokaal(plek, { versie, inhoud })
+    onInhoud(inhoud)
+  })
+  for (let n = 0; n < delen; n++) {
+    onStap(`Ophalen: deel ${n + 1} van ${delen}`)
+    const deel = `${versie}-${n}`
+    await lezer(await lees(sleutel, deel).catch(() => new Promise((r) => setTimeout(r, 1500)).then(() => lees(sleutel, deel))))
+  }
 }
