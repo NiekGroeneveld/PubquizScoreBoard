@@ -7,7 +7,10 @@ import { PLATEN } from '../plaatjes'
 import { alleVragen, FILM, youtubeId } from './loop'
 
 const sleutel = (naam) => naam.trim().toLowerCase().normalize('NFC')
-const kanaal = 'BroadcastChannel' in window ? new BroadcastChannel('boysquiz:media') : null
+// Somebody who only looks through a quiz (?kijk) must not disturb a game that
+// runs in another window.
+const los = new URLSearchParams(window.location.search).has('kijk')
+const kanaal = 'BroadcastChannel' in window && !los ? new BroadcastChannel('boysquiz:media') : null
 const horen = new Set()
 if (kanaal) kanaal.onmessage = (e) => horen.forEach((f) => f(e.data))
 // Tells this window and the others on this computer.

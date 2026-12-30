@@ -30,6 +30,7 @@ function Sjabloon({ inhoud, nieuw, onHaal }) {
         {vragen} vragen. {!namen.length ? 'Klaar om te spelen' : mis ? `${mis} van ${namen.length} filmpjes en foto's ontbreken` : "Alle filmpjes en foto's staan klaar"}
       </small>
     </button>
+    <a href={`?kijk=quiz:${encodeURIComponent(inhoud.naam || '')}`}>Bekijk</a>{' '}
     <a href={`?maak=quiz:${encodeURIComponent(inhoud.naam || '')}`}>Bewerk</a>
     </div>
   )

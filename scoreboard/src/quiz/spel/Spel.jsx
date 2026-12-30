@@ -63,7 +63,7 @@ const Melding = ({ kop, children }) => (
 // Every picture is in memory before the first slide, so a slide never opens
 // half empty when the wifi is slow or gone.
 const geladen = []
-function useBeelden(stijl) {
+export function useBeelden(stijl) {
   const [klaar, setKlaar] = useState(false)
   useEffect(() => {
     let weg = false

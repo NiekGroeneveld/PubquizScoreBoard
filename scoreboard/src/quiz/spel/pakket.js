@@ -55,3 +55,29 @@ export async function maakPakket(inhoud) {
   const kop = new TextEncoder().encode(JSON.stringify({ inhoud, bestanden: bestanden.map(({ naam, blob }) => ({ naam, type: blob.type, maat: blob.size })) }))
   return new Blob([MERK, String(kop.length).padStart(12, '0'), kop, ...bestanden.map((b) => b.blob)])
 }
+
+// Reads a package that comes in pieces. The questions are known after the first
+// piece; every file is kept as soon as it is complete.
+export function pakketLezer(onInhoud) {
+  let rest = new Blob([])
+  let bestanden = null
+  return async (stuk) => {
+    rest = new Blob([rest, stuk])
+    if (!bestanden) {
+      const kop = await rest.slice(0, KOP).text()
+      if (!kop.startsWith(MERK)) throw new Error('Dit is geen quizbestand')
+      const eind = KOP + Number(kop.slice(MERK.length))
+      if (rest.size < eind) return
+      const { inhoud, bestanden: lijst } = JSON.parse(await rest.slice(KOP, eind).text())
+      onInhoud(leesBestand(JSON.stringify(inhoud)))
+      bestanden = lijst
+      rest = rest.slice(eind)
+    }
+    while (bestanden.length && rest.size >= bestanden[0].maat) {
+      const { naam, type, maat } = bestanden.shift()
+      // One that is here already stays as it is, also how the director set it.
+      if ((await haal(naam).catch(() => null))?.blob.size !== maat) await bewaarBestanden([new File([await rest.slice(0, maat).arrayBuffer()], naam, { type })])
+      rest = rest.slice(maat)
+    }
+  }
+}

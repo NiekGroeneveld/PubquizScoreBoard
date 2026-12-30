@@ -114,6 +114,7 @@ export default function Begin() {
               <p>{stijl.wat}</p>
             </div>
             <a className="bg-knop" href={`?maak&thema=${thema}`}>Maak een quiz in deze stijl</a>
+            <a className="bg-knop licht" href={`?kijk=voorbeeld:${thema}`}>Bekijk het voorbeeld</a>
             <button type="button" className="bg-knop licht" onClick={() => begin(VOORBEELDEN[thema])}>Speel het voorbeeld</button>
           </div>
         </div>
